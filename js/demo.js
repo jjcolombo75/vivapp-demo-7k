@@ -175,6 +175,7 @@
 //#bloque 315
   // ===== v46 · T7: pantalla bloqueada simulada y tocable (actividad en vivo y notificaciones de un toque) y panel del acompañante =====
   // Simula al sistema operativo, no una pantalla del socio. Nada de salud y "Tu sede" en lugar del nombre.
+  var LK_LOCK = 0;
   var BLOQ = false, LK_OLV = false, LK_FIN = false, NOTI = { chk:false, lun:false, olv:false };
   const lk = document.createElement('div'); lk.className = 'lock'; lk.id = 'lockScr'; lk.hidden = true; lk.setAttribute('role', 'dialog'); lk.setAttribute('aria-label', 'Pantalla bloqueada (simulada)');
   $('.app').appendChild(lk);
@@ -186,12 +187,13 @@
     const st = steps()[S.step], fi = curF(), pr = salaProg();
     let h = '<div class="lkcard lkact">' + lkHd('Tu sede · en curso') + '<div class="lkprog">' + pr.map(p => '<i><b style="width:' + Math.round(p * 100) + '%"></b></i>').join('') + '</div>';
     if (S.pausa) return h + '<b>En pausa</b><span>Abrí la app para seguir.</span></div>';
-    if (!MANUAL && S.vence) return h + '<b>' + (S.repreg ? mtRepTxt(st) : mtPropTxt(st)) + '</b>' + lkBt(fi >= 0 ? [['listo', 'Listo', 1], ['cambiar', 'Cambiar']] : [['listo', 'Listo', 1]]) + '</div>';
+    if (!MANUAL && S.vence) return h + '<b>' + (S.repreg ? mtRepTxt(st) : mtPropTxt(st)) + '</b>' + lkBt([['listo', 'Listo', 1]]) + '</div>';
     if (st === 'act') return h + '<b>Activación · ' + S.P.act.min + ' min</b>' + lkBt([['listo', 'Listo', 1]]) + '</div>';
     if (st === 'car') return h + '<b>' + S.P.car.maq + ' · ' + S.carMin + ' min</b><span class="lkbig">' + mmss(S.crono) + '</span>' + lkBt([['listo', 'Listo · terminar', 1]]) + '</div>';
     const f = fx(fi), F = S.F[fi];
-    if (S.rest > 0) { const nx = F.sets.indexOf(false) >= 0 ? 'serie ' + (F.sets.indexOf(false) + 1) + ' de ' + f.sr : (fi + 1 < S.F.length ? fx(fi + 1).n + (S.F[fi + 1].kg ? ' · ' + fmtKg(S.F[fi + 1].kg) + ' kg' : '') : 'el cardio'); return h + '<span>Descanso</span><span class="lkbig">' + mmss(S.rest) + '</span><span>Siguiente: ' + nx + '</span>' + lkBt([['saltear', 'Saltear']]) + '</div>'; }
-    return h + '<b>' + f.n + '</b><span class="lkbig">' + f.sr + ' × ' + F.reps[0] + (F.kg ? ' · ' + fmtKg(F.kg) + ' kg' : '') + '</span>' + lkBt([['listo', 'Listo', 1], ['cambiar', 'Cambiar']]) + '</div>';
+    if (S.rest > 0) { const nx = F.sets.indexOf(false) >= 0 ? 'serie ' + (F.sets.indexOf(false) + 1) + ' de ' + f.sr : (fi + 1 < S.F.length ? fx(fi + 1).n + (S.F[fi + 1].kg ? ' · ' + fmtKg(S.F[fi + 1].kg) + ' kg' : '') : 'el cardio'); return h + '<span>Descanso</span><span class="lkbig">' + mmss(S.rest) + '</span><span>Sigue: ' + nx + '</span>' + lkBt([['menos', '−15 s'], ['mas', '+15 s'], ['saltear', 'Saltear']]) + '</div>'; }
+    const j = Math.max(0, F.sets.indexOf(false)), enP = enPrep(st);
+    return h + '<b>' + f.n + (enP ? '' : ' · serie ' + (j + 1) + ' de ' + F.reps.length) + '</b><span class="lkbig">' + numAhora(f, F, j) + '</span>' + lkBt([['listo', enP ? 'Empezar' : 'Listo', 1]]) + '</div>';
   }
   function lockRen(){
     if (!BLOQ) return;
@@ -212,7 +214,9 @@
   lk.addEventListener('click', e => {
     const b = e.target.closest('[data-lk]'); if (!b) return; const v = b.dataset.lk;
     if (v === 'abrir') return lockCerrar();
-    if (v === 'listo' && SALA) { const st = steps()[SALA.step]; salaListo(); if (st === 'car') LK_FIN = true; }
+    if (Date.now() < LK_LOCK) return;   // T36: doble toque
+    if ((v === 'menos' || v === 'mas') && SALA) SALA.rest = Math.max(1, SALA.rest + (v === 'mas' ? 15 : -15));
+    if (v === 'listo' && SALA) { LK_LOCK = Date.now() + 900; const st = steps()[SALA.step]; salaListo(); if (st === 'car') LK_FIN = true; }
     if (v === 'saltear' && SALA) { SALA.rest = 0; renderSala(); }
     if (v === 'cambiar' && SALA) { lockCerrar(); salaCambiar(); return; } // puede tocar salud: pide desbloquear
     if (v.indexOf('chk-') === 0) { NOTI.chk = true; chkAnswer(v.slice(4)); }
@@ -656,6 +660,9 @@
          it('Barra de plan, 60 %', '.bar → eqHidratar → eqFila', '<span class="bar pzbar" style="height:8px"><i style="width:60%"></i></span>') +
          it('Ocupación, 35 %', '.occ → eqHidratar → eqFila', '<span class="occ pzbar"><i style="width:35%"></i></span>') +
          it('Constancia, 8 semanas (meta 4)', 'eqColumnas', '<div class="chart pzchart" aria-hidden="true"><span class="eqcolbox" style="height:120px">' + eqColumnas(4, [2, 4, 5, 1, 3, 4, 0, 2].map((n, i) => ({ on:Math.min(4, n), col:i === 7 ? 'var(--dat-dim)' : n >= 4 ? 'var(--dat)' : '#8f99ab' })), 120) + '</span></div>');
+    h += H('La cara de un profe · una inicial, nunca una foto real en la maqueta (T36)') +
+         it('Grande, con el nombre debajo (38 px): "En la sala ahora"', 'caraHtml(nombre)', '<span class="caras">' + ['Lucas', 'Caro', 'Nico'].map(n => '<span class="carai">' + caraHtml(n) + n + '</span>').join('') + '</span>') +
+         it('Chica, junto a un nombre (22 px): quién firmó, la nota', "caraHtml(nombre, 'sm')", '<span class="small muted">' + caraHtml('Lucas', 'sm') + 'Firmada por Lucas el 2/11</span>');
     return h;
   }
   document.addEventListener('click', e => { if (e.target.closest('[data-go="piezas"]')) $('#pzBody').innerHTML = pzGaleria(); });
@@ -802,3 +809,40 @@
     T35[x.dataset.t35sl] = +x.value; x.nextElementSibling.textContent = x.value + (/[TR]$/.test(x.dataset.t35sl) ? ' %' : ' px'); t35Vars(); });
   $('#estuPick').addEventListener('click', e => { if (e.target.closest('[data-estu="v122"]') && (T35.barra !== 'hoy' || T35.enc !== 'hoy')) { T35.barra = 'hoy'; T35.enc = 'hoy'; T35.msj = '0'; t35Aplicar(); } });
   document.addEventListener('click', e => { if (e.target.closest('[data-encsede]')) { renderOcc(); $('#occSheet').hidden = false; } });
+//#bloque 355
+  // ===== T36 · tanda 2 · Panel de demo, grupo Entrenar: estado de la rutina, registros en Vivapp y profes en la sala =====
+  function rutSync(){
+    const e = rutEstado().e;
+    $$('#rutePick [data-rute]').forEach(x => x.setAttribute('aria-pressed', x.dataset.rute === e));
+    $$('#pasigPick [data-pasig]').forEach(x => x.setAttribute('aria-pressed', (x.dataset.pasig === '1') === (PROFE_ASIG !== false)));
+  }
+  function rutPintar(){ rutSync(); renderAcc(); renderToday(); renderRoutines(); renderEntHoy(); }
+  $('#rutePick').addEventListener('click', e => {
+    const b = e.target.closest('[data-rute]'); if (!b) return; const v = b.dataset.rute;
+    SIN_RUT = v === 'nada'; if (v !== 'nada') RUT_E = v; rutPintar();
+    dmFin('hoy', { nada:'Sin rutina: Hoy y la hoja dicen lo mismo', base:'Con la base: sin kilos, la carga se anota después de la serie', firmada:'Rutina firmada por su profe' }[v]);
+  });
+  $('#pasigPick').addEventListener('click', e => {
+    const b = e.target.closest('[data-pasig]'); if (!b) return; PROFE_ASIG = b.dataset.pasig === '1'; rutPintar();
+    dmFin('hoy', PROFE_ASIG ? 'Con profe asignado' : 'Sin profe asignado: no se nombra a nadie antes de la firma');
+  });
+  $('#cePick').addEventListener('click', () => rutSync());   // "Sin rutina firmada" del círculo es el mismo estado
+  $('#regPick').addEventListener('click', e => {
+    const b = e.target.closest('[data-reg]'); if (!b) return; const v = b.dataset.reg; REG_ON = v === 'auto' ? null : v === '1';
+    $$('#regPick [data-reg]').forEach(x => x.setAttribute('aria-pressed', x === b)); renderToday(); renderEntHoy();
+    dmFin('hoy', { auto:'Registros según la antigüedad', '1':'Con historia registrada en Vivapp', '0':'Sin registros en Vivapp: nada de la vez pasada' }[v]);
+  });
+  $('#salaPick').addEventListener('click', e => {
+    const b = e.target.closest('[data-ensala]'); if (!b) return; EN_SALA = +b.dataset.ensala;
+    $$('#salaPick [data-ensala]').forEach(x => x.setAttribute('aria-pressed', x === b));
+    dmFin('hoy', EN_SALA ? 'Profes en la sala: ' + EN_SALA : 'Sin el dato de los profes en sala: el bloque no aparece');
+  });
+  $('#notaPick').addEventListener('click', e => {
+    const b = e.target.closest('[data-nota]'); if (!b) return; NOTA_ON = b.dataset.nota === '1';
+    $$('#notaPick [data-nota]').forEach(x => x.setAttribute('aria-pressed', x === b)); renderEntHoy();
+    dmFin('hoy', NOTA_ON ? 'Con una nota de su profe, con cara, nombre y fecha' : 'Sin nota: no se muestra nada');
+  });
+  $('#verDia1').addEventListener('click', () => {   // el primer día (R8): ingreso → consentimiento del beta → onboarding → Inicio
+    $('#demoSheet').hidden = true; OB.hecho = false; OB.later = 0; OB.reofrecer = false; BETA_OK = false;
+    obAbrir(); if (curScr !== 'onbE') return; OB.dia1 = true; OB.step = 'ing'; obRender();
+  });

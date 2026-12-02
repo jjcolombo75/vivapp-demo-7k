@@ -521,6 +521,7 @@
   function arrAbrir(o){
     const rid = o.rid || actual;
     ARR = { rid:rid, dia:o.dia != null ? o.dia : rutinas[rid].next, ex:o.ex != null ? o.ex : null };
+    if (ULT_AB === 'arr') ULT_AB = false;
     arrRender(); $('#arrSheet').hidden = false;
   }
   function arrCerrar(){ $('#arrSheet').hidden = true; ARR = null; }
@@ -529,7 +530,7 @@
     const e = circEstado(), R = rutinas[ARR.rid], d = R.dias[ARR.dia], X = '<button class="btn ghost sm" data-arrx type="button">Cerrar</button>';
     let h;
     if (e === 'off') h = '<span class="h2" id="arrT">Todavía no hay sesión para comenzar</span><span class="muted arrtx">' +
-      (pausa ? 'Tu plan está en pausa. Cuando vuelvas, tu rutina te espera acá.' : 'Tu profe todavía no te armó la rutina. Cuando la firme, la ves acá.') + '</span>' +
+      (pausa ? 'Tu plan está en pausa. Cuando vuelvas, tu rutina te espera acá.' : rutLinea(ARR.rid).t + '. ' + rutLinea(ARR.rid).sub) + '</span>' +
       (pausa ? '<button class="btn sm" data-go="plan" data-arrx type="button">Ver tu cuenta</button>' : '') + X;
     else if (e === 'hecha') h = '<span class="h2" id="arrT">Hoy ya entrenaste</span><span class="muted arrtx">Día ' + d.k + ' · ' + d.n.toLowerCase() + '. Lo que registraste está en Progreso.</span>' +
       '<button class="btn sm" data-arrprog type="button">Ver en Progreso</button>' + X;
@@ -540,11 +541,13 @@
       const ex = ARR.ex != null && P.fue[ARR.ex] ? P.fue[ARR.ex].n : '';
       h = '<span class="small muted arrpre">' + (e === 'nada' ? 'Tu semana ya está cumplida. Si venís igual, este es tu día.' : 'Tu sesión de hoy') + '</span>' +
         '<span class="h2" id="arrT">Día ' + d.k + ' · ' + d.n + '</span>' +
-        '<span class="small muted">' + P.fue.length + ' ejercicios · ' + (R.tipo === 'profe' ? 'firmada por Lucas' : 'generada con IA') + '</span>' +
+        '<span class="small muted">' + P.fue.length + ' ejercicios · ' + rutLinea(ARR.rid).t + '</span>' +
+        (rutLinea(ARR.rid).sub ? '<span class="small muted arrtx">' + rutLinea(ARR.rid).sub + '</span>' : '') +
         (ex ? '<span class="arrdesde">Empezás por ' + ex + '</span>' : '') +
+        (ultHtml('arr') ? '<div class="hult">' + ultHtml('arr') + '</div>' : '') +
         '<div class="arrdias"><span class="small muted">Cambiar de día</span>' + R.dias.map((x, i) => '<button class="hday' + (i === ARR.dia ? ' cur' : '') + '" type="button" data-arrdia="' + i + '" aria-pressed="' + (i === ARR.dia) + '" aria-label="Día ' + x.k + ', ' + x.n + '">' + x.k + '</button>').join('') + '</div>' +
         '<div class="opts g2 arrdur"><button class="opt" type="button" data-arrcorto="0" aria-pressed="' + !CORTO + '">Completa · ~' + tot + ' min</button><button class="opt" type="button" data-arrcorto="1" aria-pressed="' + CORTO + '">30 min</button></div>' +
-        (!prep.done ? '<div class="arrcue"><span class="lbl">Tu cuerpo hoy</span>' + chkHtml(true) + '</div>' : '') +
+        salaAhoraHtml() + molHtml() +
         '<button class="accbtn go arrgo" type="button" data-arrgo>' + ICO_PLAY.replace('<svg ', '<svg width="20" height="20" ') + '<span>Comenzar</span></button>' + X;
     }
     $('#arrIn').innerHTML = h;
@@ -559,6 +562,8 @@
   }
   $('#arrSheet').addEventListener('click', e => {
     if (e.target.id === 'arrSheet' || e.target.closest('[data-arrx]')) { arrCerrar(); return; }
+    if (e.target.closest('[data-ult]')) { ULT_AB = ULT_AB === 'arr' ? false : 'arr'; arrRender(); return; }
+    const ml = e.target.closest('[data-mol]'); if (ml) { molClick(ml.dataset.mol); return; }
     const dd = e.target.closest('[data-arrdia]'); if (dd) { ARR.dia = +dd.dataset.arrdia; ARR.ex = null; arrRender(); return; }
     const c = e.target.closest('[data-arrcorto]'); if (c) { CORTO = c.dataset.arrcorto === '1'; renderEntHoy(); renderToday(); arrRender(); return; }
     if (e.target.closest('[data-arrprog]')) { arrCerrar(); go('progreso'); return; }

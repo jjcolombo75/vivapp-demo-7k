@@ -221,9 +221,25 @@
       <div class="dmrow"><span class="dmk">Día de la rutina del profe</span>
         <div class="opts g2" id="diaPick"><button class="opt" data-dia="0" aria-pressed="false">A · superserie</button><button class="opt" data-dia="1" aria-pressed="true">B · pirámide y drop</button><button class="opt" data-dia="2" aria-pressed="false">C · AMRAP y RIR</button><button class="opt" data-dia="3" aria-pressed="false">D · circuito</button></div>
         <span class="dmayu">Las variantes que el profe escribe; el cardio por tiempo está en todos los días.</span></div>
+      <div class="dmrow"><span class="dmk">Estado de la rutina</span>
+        <div class="opts g3" id="rutePick"><button class="opt" data-rute="nada" aria-pressed="false">Sin nada</button><button class="opt" data-rute="base" aria-pressed="false">Con la base</button><button class="opt" data-rute="firmada" aria-pressed="true">Firmada</button></div>
+        <div class="opts g2" id="pasigPick"><button class="opt" data-pasig="1" aria-pressed="true">Profe asignado: sí</button><button class="opt" data-pasig="0" aria-pressed="false">Profe asignado: no</button></div>
+        <span class="dmayu">Un solo estado, que leen Hoy, la hoja de arranque y el final del onboarding. Con la base no hay kilos ni variantes: la carga se anota después de la serie. "Sin nada" es el mismo caso que "Sin rutina firmada" del círculo. La base se muestra sin firma: ningún profe la validó todavía.</span></div>
+      <div class="dmrow"><span class="dmk">Registros en Vivapp</span>
+        <div class="opts g3" id="regPick"><button class="opt" data-reg="auto" aria-pressed="true">Según antigüedad</button><button class="opt" data-reg="1" aria-pressed="false">Con historia</button><button class="opt" data-reg="0" aria-pressed="false">Sin registros</button></div>
+        <span class="dmayu">De acá salen "la vez pasada", las veces, "Último entrenamiento" y la figura. La alta no tiene; el voluntario en su primera sesión tampoco ("Sin registros"). Lo que se entrena en la demo se suma.</span></div>
+      <div class="dmrow"><span class="dmk">Nota del profe</span>
+        <div class="opts g2" id="notaPick"><button class="opt" data-nota="1" aria-pressed="true">Con nota</button><button class="opt" data-nota="0" aria-pressed="false">Sin nota</button></div>
+        <span class="dmayu">Aparece solo si un profe la escribió para ese socio, con su cara, su nombre y la fecha (día B, rutina firmada). La escribe en la tablet: esa acción todavía no está en la app del profe.</span></div>
+      <div class="dmrow"><span class="dmk">Profes en la sala</span>
+        <div class="opts g3" id="salaPick"><button class="opt" data-ensala="3" aria-pressed="true">Tres</button><button class="opt" data-ensala="1" aria-pressed="false">Uno</button><button class="opt" data-ensala="0" aria-pressed="false">Sin dato</button></div>
+        <span class="dmayu">Dato de Viva Gestión (turnos o asistencia de los profes). Sin el dato o fuera de horario, el bloque no aparece. Iniciales: en la maqueta, nunca fotos de personas reales.</span></div>
       <div class="dmrow"><span class="dmk">Seguimiento de la sesión</span>
         <div class="opts g2" id="sgPick"><button class="opt" data-sgm="p" aria-pressed="true">Preguntar</button><button class="opt" data-sgm="guiame" aria-pressed="false">Guiame</button><button class="opt" data-sgm="solo" aria-pressed="false">Voy solo</button></div>
         <span class="dmayu">La caja pregunta una vez y lo recuerda; la socia de menos de 8 semanas arranca en Guiame sin pregunta.</span></div>
+      <div class="dmrow"><span class="dmk">Videos de los profes</span>
+        <div class="opts g2" id="vidPick"><button class="opt" data-vid="1" aria-pressed="true">Sí (marco de demo)</button><button class="opt" data-vid="0" aria-pressed="false">No: solo el texto</button></div>
+        <span class="dmayu">Hoy no existen (los decide el dueño). Quien arranca ve la demostración en la caja; el resto, en Más.</span></div>
       <div class="dmrow"><span class="dmk">Voz y auriculares</span>
         <div class="opts g2"><button class="opt" data-ac="voz0" aria-pressed="true">Solo en pantalla</button><button class="opt" data-ac="voz1" aria-pressed="false">Voz con auriculares</button><button class="opt" data-ac="au1" aria-pressed="true">Auriculares: sí</button><button class="opt" data-ac="au0" aria-pressed="false">Auriculares: no</button></div>
         <span class="dmayu">La voz habla solo en momentos fijos (arranque, antes de cada ejercicio, fin del descanso, cierre) y solo con auriculares; nunca dolor ni datos sensibles. En la app nativa, la síntesis del teléfono.</span></div>
@@ -237,6 +253,7 @@
         <span class="dmayu">Con 5 y la semana cumplida, Hoy propone descanso; sin la semana cumplida, nunca. Parámetro a validar por los profes.</span></div>
       <div class="dmrow"><span class="dmk">Simular</span>
         <button class="btn ghost sm" id="verPrim">Primera vez (onboarding)</button>
+        <button class="btn ghost sm" id="verDia1">El primer día: ingreso, consentimiento, onboarding e Inicio</button>
         <div class="grid2" style="gap:8px"><button class="btn ghost sm" id="segBien">Segundo "Bien" del hombro</button><button class="btn ghost sm" id="noEnt">Simular que no llegó la entrada</button></div>
         <button class="btn ghost sm" id="limRemo">Dos "Al límite" seguidos en remo</button>
         </div>

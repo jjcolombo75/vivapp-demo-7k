@@ -6,7 +6,7 @@
     <div class="honb" id="hOnb" hidden><span><b>¿Armamos tu entrenamiento?</b> Son 4 preguntas.</span><button class="link lime" id="hOnbSi">Dale</button><button class="link" id="hOnbNo">Ahora no</button></div>
     <!-- T15 · Hoy = la herramienta de la sala: (a) Viva te habla · (b) tu cuerpo hoy · para hoy (solo si hay algo) · (c) tu rutina hoy (el día + la lista; T-R v73) · (d) Empezar fijo abajo -->
     <div class="hnota hviva" id="hNota" hidden></div>
-    <div class="card hcue" id="hCue">
+    <div class="card hcue" id="hCue" hidden>
       <span class="wktit"><span class="sig"><b>Tu</b> <i>cuerpo hoy</i></span></span>
       <div class="stack" id="prepAsk" hidden style="gap:10px"></div>
       <div class="hoyrow" id="hoyRow"></div>
@@ -20,17 +20,19 @@
     <!-- T-R v73: "Tu sesión hoy" y "Tu rutina hoy" en una sola tarjeta, debajo de Tu cuerpo hoy: primero el día (partes, cambiar de día, versión corta), después la lista -->
     <div class="card hrut" id="hRut">
       <span class="wktit" id="hTit" hidden></span>
-      <div class="between"><span class="wktit"><span class="sig"><b>Tu</b> <i>rutina hoy</i></span></span><span class="small muted" id="hRutS" hidden></span></div>
+      <div class="between hrcab"><span class="wktit"><span class="sig"><b>Tu</b> <i>rutina hoy</i></span></span><span class="small muted" id="hRutS" hidden></span></div>
       <div class="tdrow"><span class="tdday" aria-hidden="true"><small>Día</small><b id="hLetter">B</b></span><span class="stack" style="gap:3px;min-width:0"><span class="tdname" id="hName"></span><span class="small muted" id="hMeta"></span></span></div>
+      <p class="hest" id="hEst" hidden></p>
+      <div class="hult" id="hUlt" hidden></div>
       <div class="hparts" id="hParts"></div>
       <div class="hdias" id="hDias"></div>
       <div class="between"><button class="hcorto" id="hCorto"></button><button class="link lime" data-go="rutinas" style="min-height:44px;padding:0;font-size:14px">Ver rutinas</button></div>
       <div class="hsep" aria-hidden="true"></div>
       <div class="hprofe" id="hProfe"></div>
       <div id="hRep"></div>
-      <p class="hreg" id="hReg" hidden>Lo que registrás arma tu Progreso y lo ve Lucas.</p>
+      <p class="hreg" id="hReg" hidden>Lo que registrás arma tu Progreso y lo puede ver tu profe.</p>
       <div id="hRutAdd"></div>
-    <label class="swrow" for="anotarYo" style="padding:8px 0 0;border-top:1px solid var(--line)"><span class="stack" style="gap:2px;flex:1"><span>Prefiero anotar yo</span><span class="small muted">Sin cronómetro: marcás vos las series; el descanso lo arrancás si lo querés.</span></span><input type="checkbox" class="sw" id="anotarYo"></label>
+    <label class="swrow" for="anotarYo" hidden style="padding:8px 0 0;border-top:1px solid var(--line)"><span class="stack" style="gap:2px;flex:1"><span>Prefiero anotar yo</span><span class="small muted">Sin cronómetro: marcás vos las series; el descanso lo arrancás si lo querés.</span></span><input type="checkbox" class="sw" id="anotarYo"></label>
     </div>
   </div>
   <div class="accbar hacc"><button class="accbtn go" id="hEmpezar"></button></div>

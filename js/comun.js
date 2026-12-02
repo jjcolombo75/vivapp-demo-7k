@@ -72,6 +72,8 @@
     const s = d.toLocaleDateString('es-AR', { weekday:'long', day:'numeric', month:'long' });
     $('#hoyFecha').textContent = s.charAt(0).toUpperCase() + s.slice(1);
   } catch(_){}
+  // Versión de la maqueta al lado de la fecha: referencia para el diseño (Juanjo, 2/12). No va al producto: el socio no la ve.
+  try { if (window.VK_V) $('#hoyFecha').insertAdjacentHTML('beforeend', '<span class="maqver" aria-hidden="true" style="opacity:.6"> · v' + window.VK_V + '</span>'); } catch(_){}
 
 //#bloque 230
   // ===== Tu forma · fuente: ingresos por molinete (entries de EVO) + base propia =====

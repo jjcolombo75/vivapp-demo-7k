@@ -565,7 +565,9 @@
       fue:d.ex.map(k => { const st = lib[k].sets[0], kg = parseFloat(String(st[1]).replace(',', '.')); return { k:k, n:lib[k].n, maq:'generic', zona:'Zona musculación', sr:lib[k].sets.length, rep:parseInt(String(st[2]), 10) || 12, kg:isNaN(kg) ? null : kg, prev:null, seg:esTiempo(k), alt:(ALT_G[k] || []).map(n => ({ n:n, zona:'Zona musculación', kg:null, maq:'generic' })) }; }),
       car:{ maq:'Cinta', min:12, txt:'caminata en subida', zona:'Zona cardio · frente a las ventanas' } };
     if (EXP === 'arranco') P.act = { min:5, items:ACT_NUEVO, nuevo:true };  // T17 · activación para quien arranca
-    varOverlay(P, d.k);  // T15 · el modelo con variantes, una sola fuente para Hoy, el motor, la planilla y Rutinas
+    if (rutEstado().e === 'base') { P.fue.forEach(f => { f.pideKg = f.kg != null && f.kg > 0; if (f.pideKg) f.kg = null; f.prev = null; delete f.kgs; }); if (!P.car.int) P.car.int = CARDIO_DEMO.int; }   // T36: la base va sin kilos y sin variantes (R5)
+    else varOverlay(P, d.k);  // T15 · el modelo con variantes, una sola fuente para Hoy, el motor, la planilla y Rutinas
+    P.fue.forEach(f => { if (f.prev && !regUlt(f.k)) f.prev = null; });   // T36: sin registro en Vivapp no hay vez pasada (V4)
     if (CORTO) { P.act = { min:5, items:P.act.items.slice(0, 2) }; P.fue = P.fue.slice(0, 2); P.car.min = 8; }
     if (CUIDA === 'Hombro' && PEOR) { P.fue = P.fue.filter(f => f.k !== 'remo' && f.k !== 'jalon'); P.car.min += 8; }
     else if (CUIDA === 'Hombro') P.fue = P.fue.map(f => f.hombro ? Object.assign({}, f.hombro, { k:f.k + 'H', sr:f.sr, rep:f.rep, prev:null, alt:[], cambiado:f.n }) : Object.assign(f, { kg:f.prev || f.kg }));
@@ -588,7 +590,10 @@
   function renderEntHoy(){
     const r = rutinas[actual], d = r.dias[r.next], P = salaPlan(), tot = planMin(P);
     $('#hLetter').textContent = d.k; $('#hName').textContent = d.n;
-    $('#hMeta').textContent = (r.tipo === 'profe' ? 'Prof. Lucas' : 'Generada con IA') + ' · ' + tot + ' min' + (CORTO ? ' · versión corta' : '');
+    const RL = rutLinea(), RE = rutEstado();   // T36: el estado de la rutina, del mismo lugar que la hoja de arranque
+    $('#hMeta').innerHTML = RE.e === 'nada' ? '' : RL.t + ' · ' + tot + ' min' + (CORTO ? ' · versión corta' : '');
+    $('#hEst').innerHTML = RE.e === 'nada' ? '<b>' + RL.t + '.</b> ' + RL.sub : RL.sub; $('#hEst').hidden = !RL.sub; $('#hRut').classList.toggle('sinrut', RE.e === 'nada');
+    $('#hUlt').innerHTML = MOM === 'sesion' || RE.e === 'nada' ? '' : ultHtml('hoy'); $('#hUlt').hidden = !$('#hUlt').innerHTML;
     $('#hTit').innerHTML = '<span class="sig">' + firma(MOM === 'sesion' ? 'Tu sesión' : 'Tu rutina') + '</span>';
     const prog = MOM === 'sesion' ? salaProg() : [0, 0, 0];
     const parts = [['Activación', P.act.min, P.act.min + "'", P.act.items.map(x => '<li><b>' + x[0] + '</b><span>' + x[1] + '</span></li>').join('')],
@@ -597,7 +602,7 @@
     $('#hParts').innerHTML = '<div class="tdplan">' + parts.map((x, i) => '<button class="tdp hpb' + (hOpen === i ? ' open' : '') + '" data-hp="' + i + '" style="flex:' + x[1] + '" aria-expanded="' + (hOpen === i) + '"><span class="bar tdb"><i style="width:' + Math.round(prog[i] * 100) + '%"></i></span><span class="tdl"><b>' + x[0] + '</b> ' + x[2] + '</span></button>').join('') + '</div>' +
       (hOpen >= 0 ? '<ul class="hlist">' + parts[hOpen][3] + '</ul>' : '');
     $('#hParts').style.setProperty('--pc', 'var(--lime)');
-    $('#hProfe').innerHTML = d.k === 'B' && actual === 'profe' ? '<b>Lucas:</b> en el remo, bajá un punto el asiento.' : '';
+    $('#hProfe').innerHTML = d.k === 'B' && actual === 'profe' && RE.e === 'firmada' && NOTA_ON !== false ? caraHtml(RE.firmo, 'sm') + '<b>' + RE.firmo + '</b> · ' + dmCorto(diaAtras(2)) + '<br>En el remo, bajá un punto el asiento.' : '';   // T36: solo si un profe la escribió para este socio
     $('#hProfe').hidden = !$('#hProfe').innerHTML;
     $('#hCuida').hidden = !CUIDA; if (CUIDA) $('#hCuida').textContent = CUIDA === 'Hombro' && PEOR ? 'Hoy tu hombro descansa: sacamos el remo y el jalón y sumamos 8 minutos de cardio.' : CUIDA === 'Hombro' ? 'Hoy cuidamos tu hombro: cambiamos el jalón por remo con apoyo de pecho y la carga no sube.' : CUIDA === 'Otra' ? 'Hoy cuidamos lo que nos contaste: si algo molesta, pará y avisale a tu profe.' : 'Hoy cuidamos ' + zonaTxt(CUIDA) + ': evitamos los ejercicios que la cargan.';
     const nota = ETAPA === 'vuelvo' ? '<p class="sv">' + SV_BOLT + '<span>Volviste ⚡ Arrancamos al 80% de lo que hacías.</span></p>' : NOENT && MOM !== 'sesion' ? '<span class="small muted">Todavía no vimos tu entrada. Podés empezar igual: la visita se suma cuando llegue.</span>' : '';
@@ -720,7 +725,7 @@
     WK.reg = true;
     if (st === 'act') { S.actDone = true; S.actSeg = S.etapaT || 0; WK.act++; }
     else if (st === 'car') { S.carReal = Math.round(S.crono / 60); S.carDone = S.carReal > 0; WK.car += S.carReal; S.cronoOn = false; renderForma(); return salaCerrar(); }
-    else { const F = S.F[curF()]; F.sets = F.sets.map(() => true); F.done = true; if (S.F.every(x => x.done || x.salteado) && !S.fueSumada) { S.fueSumada = true; WK.fue++; } }
+    else { const F = S.F[curF()]; F.sets.forEach((ok, x) => { if (!F.hecho || !F.hecho[x]) hechoAnotar(curF(), x); }); F.sets = F.sets.map(() => true); F.done = true; if (S.F.every(x => x.done || x.salteado) && !S.fueSumada) { S.fueSumada = true; WK.fue++; } }
     S.step = Math.min(steps().length - 1, S.step + 1);
     renderForma(); renderToday(); renderSala(); $('#salaBody').scrollTop = 0;
   }
@@ -770,6 +775,7 @@
   $('#salaSheet').addEventListener('click', e => {
     const S = SALA, close = () => { $('#salaSheet').hidden = true; renderSala(); renderEntHoy(); };
     if (e.target.id === 'salaSheet' || e.target.closest('[data-close]')) return close();
+    if (e.target.closest('[data-salud]')) { SALUD_OK = true; chkAnswer('cuidar'); return; }   // T36: el consentimiento de salud, antes del primer dato
     const z = e.target.closest('[data-z]');
     if (z) { $('#salaSheet').hidden = true;
       if (z.dataset.z === 'profe') { CUIDA = null; chkFin('profe'); toast('Listo. Lucas sabe que querés hablarlo'); }
@@ -797,6 +803,7 @@
   // ---- Cierre: una pantalla y una pregunta ----
   function salaCerrar(){
     const S = SALA; if (!S) return;
+    regAnotar(S);  // T36: lo hecho hoy pasa al registro; de ahí sale "la vez pasada" de la próxima
     clearInterval(restT); clearInterval(cronoT); try { if (S.lock) S.lock.release(); } catch (_) {} S.cerrada = true;
     const prog = salaProg(), completa = prog.every(x => x >= 1), r = rutinas[actual], d = r.dias[r.next];
     const tReal = (S.tEj || 0) + (S.tDesc || 0) + (S.tTrans || 0), min = Math.max(1, Math.round(tReal / 60));
@@ -830,6 +837,107 @@
     const cq = e.target.closest('[data-cq]'); if (cq) { if (cq.dataset.cq === 'si') { $('#salaSheetIn').innerHTML = '<span class="h2">Un dato de salud</span><span class="muted" style="line-height:1.5">Esto es un dato de salud. Lo guardamos solo para cuidarte en la rutina; lo ve tu profe solo si vos querés, y se borra cuando lo das por resuelto.</span><div class="grid2" style="gap:8px"><button class="btn sm" data-guardar="1">Guardar</button><button class="btn ghost sm" data-noguardar="1">No guardar</button></div>'; $('#salaSheet').hidden = false; } else { CUIDA = null; renderEntHoy(); toast('Listo, era por hoy'); } cq.closest('.ciq').innerHTML = '<span class="small muted">Gracias.</span>'; return; }
     if (e.target.closest('#ciShare')) openStory({ type:'ach', a:{ big:'42,5', unit:'KG EN REMO ⚡', cap:'mi récord en remo sentado', feedT:'Récord en remo' }, noSede:true });
   });
+//#bloque 302
+  // ===== T36 · tanda 2 (v135): el estado de la rutina y el registro de la sesión, cada uno en un solo lugar =====
+  // rutEstado(): sin nada · con la base · firmada; quién firmó y cuándo; profe asignado o no. Lo leen Hoy, la hoja de arranque
+  // y el final del onboarding (R5: tres lugares, un texto). Datos de Viva Gestión, supuestos disponibles (decisiones, 1/12).
+  var RUT_E = 'firmada', PROFE_ASIG = true, REG_ON = null, REG_HOY = [], REG_SEM = null, ULT_AB = false, EN_SALA = 3, SALUD_OK = false, NOTA_ON = true, BETA_OK = false;
+  const PROFE = { n:'Lucas', firmaDa:16 }, PROFES_SALA = [{ n:'Lucas' }, { n:'Caro' }, { n:'Nico' }];
+  const dmCorto = d => d.getDate() + '/' + (d.getMonth() + 1);
+  function rutEstado(rid){
+    const ia = rutinas[rid || actual].tipo === 'ia', e = SIN_RUT ? 'nada' : ia ? 'firmada' : (RUT_E || 'firmada'), fi = e === 'firmada' && !ia;
+    return { e:e, ia:ia, profe:PROFE_ASIG !== false ? PROFE.n : null, firmo:fi ? PROFE.n : null, cuando:fi ? dmCorto(diaAtras(PROFE.firmaDa)) : null };
+  }
+  // Una cara: un círculo con la inicial. En la maqueta, nunca una foto de una persona real (pieza "cara" del kit).
+  function caraHtml(n, t){ return '<span class="cara' + (t ? ' ' + t : '') + '" aria-hidden="true">' + String(n).charAt(0).toUpperCase() + '</span>'; }
+  // El mismo texto en los tres lugares: t, la línea; sub, lo que la completa. Ninguno da un plazo ni firma lo que un profe no firmó.
+  function rutLinea(rid){
+    const R = rutEstado(rid);
+    if (R.ia) return { t:'Generada con IA', sub:'' };
+    if (R.e === 'firmada') return { t:caraHtml(R.firmo, 'sm') + 'Firmada por ' + R.firmo + ' el ' + R.cuando, sub:'' };
+    if (R.e === 'base') return { t:'Rutina de arranque de Viva', sub:(R.profe || 'Un profe de Viva') + ' la ajusta y la firma. La carga la probás en la sala.' };
+    return { t:'Todavía no tenés rutina', sub:(R.profe ? 'Te la arma ' + R.profe + '. ' : '') + 'Hoy podés pedirle a un profe en la sala que te muestre por dónde empezar.' };
+  }
+  // La meta del onboarding vale desde hoy y elegirla no prende ni cumple nada (fila 12): si las visitas de la semana ya la alcanzan,
+  // rige desde el lunes y la semana en curso cierra con la anterior (la regla de T11, META_PROX).
+  const metaHoy = n => semCumplida() || WK.vis < n;
+  function metaElegir(n){ const antes = META_SEM; if (metaHoy(n)) { META_SEM = n; META_PROX = null; } else META_PROX = n; if (antes !== META_SEM) renderForma(); }
+  // ---- El registro de la sesión, un dato solo ----
+  // { da (días atrás), dk, dn, modo ('guiada' | 'solo'), ej:[{ k, n, mus, series:[{ kg, reps, seg }] }] }, de la más vieja a la más nueva.
+  // De acá salen "la vez pasada", las veces, "Último entrenamiento" y la figura. En producción, base propia: EVO no lo guarda.
+  // En la demo: sembrado con el historial de ejemplo para el socio con historia; vacío para la alta y para "Sin registros" (panel).
+  function regSembrar(){
+    const DD = { A:dA, B:dB, C:dC }, out = [];
+    rutinas.profe.dias.forEach(d => { (DD[d.k] || []).forEach((da, i) => {
+      const ej = d.ex.map(k => {
+        const b = d.k === 'B' ? SALA_B.fue.find(f => f.k === k) : null, L = lib[k], v = (VARIANTES[d.k] || {})[k] || {}, H = hist[k] || [];
+        const val = H.length ? H[Math.max(0, Math.min(H.length - 1, H.length - DD[d.k].length + i))][1] : null, seg = esTiempo(k), n = b ? b.sr : L.sets.length;
+        const series = Array.from({ length:n }, (_, j) => {
+          const base = b ? b.rep : parseInt(String(L.sets[Math.min(j, L.sets.length - 1)][2]), 10) || 12;
+          const reps = seg ? val : v.repsS ? v.repsS[Math.min(j, v.repsS.length - 1)] : v.obj === 'rango' ? Math.max(v.rango[0], v.rango[1] - j) : v.obj === 'amrap' && j === n - 1 ? base - 1 : base;
+          return { kg:seg || !val ? null : val, reps:reps, seg:seg };
+        });
+        return { k:k, n:b ? b.n : L.n, mus:L.mus.slice(), series:series };
+      });
+      out.push({ da:da, dk:d.k, dn:d.n, modo:'guiada', ej:ej });
+    }); });
+    return out.sort((a, b) => b.da - a.da);
+  }
+  function regTodas(){
+    let nueva = false; try { nueva = antAct() === 'nueva'; } catch (_) {}   // antAct es del panel (bloque 310): antes de que corra, no hay alta
+    const on = REG_ON == null ? !nueva : REG_ON;
+    if (on && !REG_SEM) REG_SEM = regSembrar();
+    return (on ? REG_SEM : []).concat(REG_HOY || []);
+  }
+  function regUlt(k){ const R = regTodas(); for (let i = R.length - 1; i >= 0; i--) { const e = R[i].ej.find(x => x.k === k && x.series.length); if (e) return e; } return null; }
+  function regVeces(k){ return regTodas().filter(s => s.ej.some(x => x.k === k)).length; }
+  function regHist(k){ return regTodas().filter(s => s.da > 0).map(s => { const e = s.ej.find(x => x.k === k); return e && e.series.length ? [dmLbl(diaAtras(s.da)), Math.max.apply(null, e.series.map(x => x.seg ? x.reps || 0 : x.kg || 0))] : null; }).filter(Boolean); }
+  function ultSesion(){ const R = regTodas(); return R.length ? R[R.length - 1] : null; }
+  // Al cerrar: lo hecho (no lo indicado) pasa al registro. "Voy solo" guarda el día, sin ejercicios. Si cambió de máquina, el nombre de lo que hizo.
+  function regAnotar(S){
+    const r = rutinas[actual], d = r.dias[r.next], decl = S.F.some(F => F.decl);
+    const ej = S.P.fue.map((f, i) => { const F = S.F[i], H = (F.hecho || []).filter(Boolean), L = lib[kBase(f.k)]; if (!H.length || F.decl) return null;
+      return { k:F.swap ? null : f.k, n:F.swap ? F.swap.n : f.n, mus:L ? L.mus.slice() : [], series:H.map(h => ({ kg:h.kg, reps:h.reps, seg:h.seg })) }; }).filter(Boolean);
+    if (!ej.length && !decl && !S.actDone && !S.carDone) return;   // no hizo nada: no hay sesión que registrar
+    REG_HOY.push({ da:0, dk:d.k, dn:d.n, modo:ej.length || !decl ? 'guiada' : 'solo', ej:ej });
+  }
+  // ---- "Último entrenamiento" (fila 71; Juanjo, 2/12): la leyenda y "Ver", que despliega a voluntad lo que hizo ----
+  // Sale solo del registro: sin registros no aparece. Lleva la fecha y no reprocha. En Hoy suma la figura con lo registrado (fila 6).
+  const DIAS_N = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+  const ultCuando = da => da === 0 ? 'Hoy' : da === 1 ? 'Ayer' : da <= 6 ? 'El ' + DIAS_N[diaAtras(da).getDay()] : 'El ' + dmCorto(diaAtras(da));
+  function ultHtml(donde){
+    const u = ultSesion(); if (!u) return '';
+    const ab = ULT_AB === donde;
+    let h = '<button class="ultb" type="button" data-ult="' + donde + '" aria-expanded="' + ab + '"><span>Último entrenamiento</span><b>' + (ab ? 'Ocultar' : 'Ver') + '</b></button>';
+    if (!ab) return h;
+    h += '<div class="ultd"><p class="ultq">' + ultCuando(u.da) + ' · Día ' + u.dk + ' · ' + u.dn + '</p>';
+    if (!u.ej.length) h += '<p class="ultn">' + (u.modo === 'solo' ? 'Fuiste por tu cuenta, sin anotar los ejercicios.' : 'No quedaron ejercicios anotados.') + '</p>';
+    else {
+      h += '<ul class="ultl">' + u.ej.map(e => '<li>' + e.n + '</li>').join('') + '</ul>';
+      const M = []; u.ej.forEach(e => (e.mus || []).forEach(m => { if (!M.includes(m)) M.push(m); }));
+      if (donde === 'hoy' && M.length) { const mt = M.map(m => musName[m].toLowerCase()).join(', ');
+        h += '<div class="ultf"><svg class="bmap" viewBox="0 0 160 150" role="img" aria-label="Lo que registraste: ' + mt + '">' + bmapSvg(M, [], []) + '</svg><span class="small muted">Lo que registraste: ' + mt + '.</span></div>'; }
+    }
+    return h + '</div>';
+  }
+  // ---- La hoja de arranque: quién está en la sala ahora (el hecho y la acción, sin promesa) y "¿Alguna molestia?" (fila 5) ----
+  function salaAhoraHtml(){
+    const n = EN_SALA == null ? 3 : EN_SALA; if (!n) return '';   // sin el dato o fuera de horario, no aparece
+    return '<div class="arrsala"><span class="small muted">En la sala ahora</span><span class="caras">' + PROFES_SALA.slice(0, n).map(p => '<span class="carai">' + caraHtml(p.n) + p.n + '</span>').join('') + '</span><span class="small muted">En la sesión los llamás con el botón Profe.</span></div>';
+  }
+  function molHtml(){
+    const fu = chkFuHtml();
+    if (MOLESTIA && !esMenor() && !prep.done) return '<div class="arrmol q">' + chkHtml(true) + '</div>';   // con una molestia guardada: cómo está hoy
+    if (CUIDA) return '<div class="arrmol"><span>Hoy cuidamos ' + zonaTxt(CUIDA) + '</span><button class="link lime" type="button" data-mol="no">Quitar</button></div>' + fu;
+    if (MOLESTIA) return fu;
+    return '<button class="arrmol" type="button" data-mol="si"><span>¿Alguna molestia?</span><b>Contar</b></button>';
+  }
+  // El consentimiento de salud va aparte, la primera vez que el socio declara algo (piso; R8). Menores: no se guarda nada.
+  function molClick(v){
+    if (v === 'no') { chkReset(); if (!MOLESTIA) CUIDA = null; if (SALA) salaRehacer(); renderEntHoy(); return; }
+    if (!SALUD_OK && !esMenor()) { $('#salaSheetIn').innerHTML = '<span class="h2">Es un dato de salud</span><span class="muted" style="line-height:1.45">Lo usamos solo para armar tu sesión de hoy sin cargar esa zona. No lo guardamos para otro día ni lo ve nadie más, salvo que vos lo pidas.</span><button class="btn" data-salud="si">Dale, te cuento</button><button class="btn ghost" data-close>Ahora no</button>'; $('#salaSheet').hidden = false; return; }
+    chkAnswer('cuidar');
+  }
 //#bloque 305
   // ===== v44 · Onboarding de Entrenar (instrucción, sección 9; propuesta 4 bis) =====
   // Se propone completo la primera vez y decide el socio. Cada pregunta se puede saltear. "Después vemos" lo reofrece una sola vez (en Hoy).
@@ -850,8 +958,8 @@
   function obAbrir(solo){
     if (MOM === 'sesion') { toast('Nunca en medio de una sesión: primero cerrala'); return; }
     if (solo) { OB.only = OB_STEPS.filter(s => OB.salt.includes(s)); OB.step = OB.only[0]; OB.zonaAbierta = false; OB.zona = null; obRender(); go('onbE'); return; }
-    OB.only = null; OB.salt = []; OB.e60 = ETAPA === '60';   // la edad viene de EVO; en la demo, de la etapa "60 o más" al abrir
-    OB.step = 'inv'; OB.obj = []; OB.zonaAbierta = false; OB.zona = null; OB.meta = 3; OB.res = {};
+    OB.dia1 = false; OB.only = null; OB.salt = []; OB.e60 = ETAPA === '60';   // la edad viene de EVO; en la demo, de la etapa "60 o más" al abrir
+    OB.step = 'inv'; OB.obj = []; OB.zonaAbierta = false; OB.zona = null; OB.meta = 2; OB.res = {};   // T36: 2 marcada (fila 12)
     obRender(); go('onbE');
   }
   function obTop(){
@@ -862,9 +970,21 @@
   }
   function obRender(){
     const b = $('#obBody'), f = $('#obFoot'); let h = '', ft = '';
-    if (OB.step === 'inv') {
+    if (OB.step === 'ing') {   // T36 · el primer día (R8): ingreso con la cuenta que creó Viva Gestión. Cómo se entra no está definido: va rotulado
+      h = '<div style="height:24px"></div><span class="wktit"><span class="sig">' + firma('Entrá a Vivapp') + '</span></span>' +
+        '<p class="sv big">' + OB_BOLT + '<span>Viva te creó una cuenta para la prueba. Entrás con ella y en un minuto estás adentro.</span></p>' +
+        '<p class="obsub" style="margin:0">En esta maqueta no hay clave: cómo se ingresa lo define Viva Gestión.</p>';
+      ft = '<button class="accbtn on" data-ob="ing"><span>Entrar</span></button>';
+    } else if (OB.step === 'beta') {   // el consentimiento del beta: qué se guarda, quién lo ve, cómo se baja y se borra; nombra las entradas antes de Inicio
+      h = '<div style="height:24px"></div><span class="wktit"><span class="sig">' + firma('Antes de empezar') + '</span></span>' +
+        '<p class="obsub" style="margin:0">Estás probando Vivapp con Viva. Para que funcione, guardamos:</p>' +
+        '<ul class="obl"><li><b>Tus entradas al gimnasio.</b> Viva ya las registra en el molinete; acá las ves vos, hasta el día anterior.</li><li><b>Lo que anotás al entrenar:</b> las series y las cargas.</li><li><b>Lo que nos contás de vos:</b> qué buscás, tu experiencia y tu meta.</li></ul>' +
+        '<p class="obsub" style="margin:0">Lo ves vos y lo pueden ver los profes de Viva. Lo bajás o lo borrás cuando quieras, en Tu cuenta.</p>' +
+        '<p class="obsub" style="margin:0">De tu salud no guardamos nada, salvo que nos lo cuentes vos: ahí te preguntamos aparte.</p>';
+      ft = '<button class="accbtn on" data-ob="beta"><span>Acepto y sigo</span></button><button class="link obsec" data-ob="betano" style="width:100%">Ahora no</button>';
+    } else if (OB.step === 'inv') {
       h = '<div style="height:24px"></div><span class="wktit"><span class="sig">' + firma('Armemos tu entrenamiento') + '</span></span>' +
-        '<p class="sv big">' + OB_BOLT + '<span>Cuatro preguntas, menos de un minuto. Con esto Lucas, tu profe, ajusta tu rutina.</span></p>' +
+        '<p class="sv big">' + OB_BOLT + '<span>Cuatro preguntas, menos de un minuto. Es lo que tu profe necesita saber para tu rutina.</span></p>' +
         '<p class="obsub" style="margin:0">Sin peso ni medidas. Podés saltear cualquier pregunta.</p>';
       ft = '<button class="accbtn on" data-ob="dale"><span>Dale</span></button><button class="link obsec" data-ob="later" style="width:100%">Después vemos</button>';
     } else if (OB.step === 'obj') {
@@ -875,40 +995,43 @@
         (OB.obj.includes('rend') ? '<span class="small muted" style="font-weight:700;margin-top:6px">¿En qué deporte? <span style="font-weight:400">· opcional</span></span><div class="opts">' + OB_DEP.map(d => '<button class="opt" data-obd="' + d + '" aria-pressed="' + (OB.res.dep === d) + '">' + d + '</button>').join('') + '</div>' : '');
       ft = '<button class="accbtn' + (OB.obj.length ? ' on' : '') + '" data-ob="next"' + (OB.obj.length ? '' : ' disabled') + '><span>Seguir</span></button>';
     } else if (OB.step === 'exp') {
-      h = obTop() + '<span class="h2 obq">¿Cuánto venís entrenando?</span><p class="obsub">Así sabemos cuánto explicarte y cuándo subir la carga.</p>' +
+      h = obTop() + '<span class="h2 obq">¿Cuánto venís entrenando?</span><p class="obsub">Así sabemos cuánto explicarte.</p>' +
         '<div class="oblist">' + OB_EXP.map(x => '<button class="objopt" data-obx="' + x[0] + '" aria-pressed="' + (OB.res.exp === x[0]) + '"><span style="font-weight:700;font-size:16px">' + x[1] + '</span><small>' + x[2] + '</small></button>').join('') + '</div>';
     } else if (OB.step === 'cui') {
       if (esMenor()) {
         h = obTop() + '<span class="h2 obq">¿Hay algo que tengamos que cuidar?</span><p class="obsub">Una lesión, un dolor o algo que te molesta. Si hay algo, contáselo a tu profe: Lucas te arma la sesión.</p>' +
           '<div class="oblist"><button class="objopt" data-obc="no"><span style="font-weight:700;font-size:16px">No, nada</span></button><button class="objopt" data-obc="profe"><span style="font-weight:700;font-size:16px">Sí, quiero contarle a mi profe</span><small>No guardamos nada en la app</small></button></div>';
       } else if (OB.zona) {
-        h = obTop() + '<span class="h2 obq">' + (OB.zona === 'Otra' ? 'Lo cuidamos' : 'Cuidamos ' + zonaTxt(OB.zona)) + '</span><div class="obcons"><span class="h2">Un dato de salud</span><span class="muted" style="line-height:1.5">Esto es un dato de salud. Lo guardamos solo para cuidarte en la rutina y se borra cuando lo das por resuelto. Vos elegís si lo ve Lucas.</span>' +
-          '<div class="stack" style="gap:8px"><button class="btn sm" data-obg="1p">Guardar y que lo vea Lucas</button><button class="btn ghost sm" data-obg="1">Guardar solo para mí</button><button class="btn ghost sm" data-obg="0">No guardar</button></div></div>';
+        h = obTop() + '<span class="h2 obq">' + (OB.zona === 'Otra' ? 'Lo cuidamos' : 'Cuidamos ' + zonaTxt(OB.zona)) + '</span><div class="obcons"><span class="h2">Un dato de salud</span><span class="muted" style="line-height:1.5">Esto es un dato de salud. Lo guardamos solo para cuidarte en la rutina y se borra cuando lo das por resuelto. Vos elegís si lo puede ver tu profe.</span>' +
+          '<div class="stack" style="gap:8px"><button class="btn sm" data-obg="1p">Guardar y que lo vea mi profe</button><button class="btn ghost sm" data-obg="1">Guardar solo para mí</button><button class="btn ghost sm" data-obg="0">No guardar</button></div></div>';
       } else {
         h = obTop() + '<span class="h2 obq">¿Hay algo que tengamos que cuidar?</span><p class="obsub">Una lesión, un dolor o una zona que te molesta.</p>' +
           (OB.zonaAbierta
             ? '<div class="opts g2" id="obZ">' + OB_ZONAS.map(z => '<button class="opt" data-obz="' + z + '" style="min-height:52px">' + z + '</button>').join('') + '</div><button class="link lime" data-obc="profe" style="min-height:44px">Prefiero hablarlo con mi profe</button>'
             : '<div class="oblist"><button class="objopt" data-obc="no"><span style="font-weight:700;font-size:16px">No, nada</span></button><button class="objopt" data-obc="si"><span style="font-weight:700;font-size:16px">Sí, hay algo</span><small>Elegís la zona; la rutina la evita</small></button>' +
-              (OB.e60 ? '<button class="objopt" data-obc="edad"><span style="font-weight:700;font-size:16px">Adaptala a mi edad</span><small>Lucas la ajusta con tu edad en mente</small></button>' : '') + '</div>');
+              (OB.e60 ? '<button class="objopt" data-obc="edad"><span style="font-weight:700;font-size:16px">Adaptala a mi edad</span><small>Queda anotado para tu profe</small></button>' : '') + '</div>');
       }
     } else if (OB.step === 'meta') {
       const n = OB.meta;
       h = obTop() + '<span class="h2 obq">¿Nos ponemos una meta?</span>' +
         '<div class="obmeta"><button data-obm="-1" aria-label="Una vez menos"' + (n <= 2 ? ' disabled' : '') + '>−</button><b>' + n + '</b><button data-obm="1" aria-label="Una vez más"' + (n >= 5 ? ' disabled' : '') + '>+</button></div>' +
-        '<p class="sv big">' + OB_BOLT + '<span>Venir ' + n + ' veces por semana. Con 3 semanas así en el mes, tu Mes cumplido enciende tu cartel ⚡</span></p>' +
+        '<p class="sv big">' + OB_BOLT + '<span>Venir ' + n + ' veces por semana. ' + (metaHoy(n) ? 'Vale desde hoy.' : 'Esta semana ya viniste ' + WK.vis + ': vale desde el lunes.') + '</span></p>' +
         '<p class="obsub" style="margin:0">La cambiás cuando quieras.</p>';
       ft = '<button class="accbtn on" data-ob="next"><span>Dale</span></button>';
     } else if (OB.step === 'fin') {
       const r = OB.res, o = r.obj && r.obj.length ? r.obj.map(k => OBJS.find(x => x[0] === k)[1] + (k === 'rend' && r.dep ? ' (' + r.dep.toLowerCase() + ')' : '')).join(' · ') : 'Lo vemos con tu profe';
       const ex = r.exp ? OB_EXP.find(x => x[0] === r.exp)[1] : 'Lo vemos con tu profe';
-      const cu = r.cui === 'no' ? 'Nada' : r.cui === 'profe' ? 'Lo hablás con Lucas' : r.cui === 'edad' ? 'Tu edad' : r.cui === 'guardado' ? zonaTxt(r.zona).replace(/^tu /, '').replace(/^./, c => c.toUpperCase()) + (MOLESTIA && MOLESTIA.profe ? ' · lo ve Lucas' : ' · solo vos') : r.cui === 'hoy' ? 'Solo hoy' : 'Sin responder';
+      const cu = r.cui === 'no' ? 'Nada' : r.cui === 'profe' ? 'Lo hablás con tu profe' : r.cui === 'edad' ? 'Tu edad' : r.cui === 'guardado' ? zonaTxt(r.zona).replace(/^tu /, '').replace(/^./, c => c.toUpperCase()) + (MOLESTIA && MOLESTIA.profe ? ' · lo puede ver tu profe' : ' · solo vos') : r.cui === 'hoy' ? 'Solo hoy' : 'Sin responder';
       const nada = OB_STEPS.every(s => OB.salt.includes(s));
       const d = rutinas[actual].dias[rutinas[actual].next];
-      h = '<div style="height:24px"></div><span class="wktit"><span class="sig">' + firma('Tu rutina está lista') + '</span></span>' +
-        '<p class="sv big">' + OB_BOLT + '<span>Hoy toca el Día ' + d.k + ', ' + d.n.toLowerCase() + '.</span></p>' +
+      // T36 · fila 13: dice lo que pasó, con el estado de la rutina del mismo lugar que Hoy y la hoja (R5) y sin prometer lo que no consta (R4)
+      const RL = rutLinea(), RE = rutEstado();
+      h = '<div style="height:24px"></div><span class="wktit"><span class="sig">' + firma(RE.ia ? 'Tu rutina' : RE.e === 'nada' ? 'Listo, ya nos contaste' : RE.e === 'base' ? 'Arrancás con la rutina de Viva' : 'Tu rutina está firmada') + '</span></span>' +
+        (RE.e === 'nada' ? '' : '<p class="sv big">' + OB_BOLT + '<span>Hoy toca el Día ' + d.k + ', ' + d.n.toLowerCase() + '.</span></p>') +
+        '<p class="obsub obrut" style="margin:0">' + RL.t + (RL.sub ? '. ' + RL.sub : '') + '</p>' +
         '<div class="obres"><div><span>Buscás</span><b>' + o + '</b></div><div><span>Experiencia</span><b>' + ex + '</b></div><div><span>Cuidamos</span><b>' + cu + '</b></div><div><span>Tu meta</span><b>' + (r.meta ? r.meta + ' por semana' : META_SEM + ' por semana') + '</b></div></div>' +
-        '<p class="obsub" style="margin:0">' + (nada ? 'Es la rutina que te armó Lucas, tal cual. Cuando quieras, contanos de vos desde Hoy.' : 'Lucas la ajusta con lo que nos contaste; la revisa con vos en la sala.') + '</p>';
-      ft = '<button class="accbtn on" data-ob="ver"><span>Ver tu rutina</span></button>';
+        '<p class="obsub" style="margin:0">' + (nada ? 'Cuando quieras, contanos de vos desde Hoy.' : (RE.profe || 'El profe que arme tu rutina') + ' puede ver lo que nos contaste.') + '</p>';
+      ft = '<button class="accbtn on" data-ob="ver"><span>' + (OB.dia1 || RE.e === 'nada' ? 'Ir a tu inicio' : 'Ver tu rutina') + '</span></button>';
     }
     b.innerHTML = h; f.innerHTML = ft; f.hidden = !ft; b.scrollTop = 0;
   }
@@ -916,7 +1039,7 @@
     const S = obSteps(), i = S.indexOf(OB.step);
     OB.salt = OB.salt.filter(s => s !== OB.step);
     if (OB.step === 'obj' && OB.obj.length) { OBJ = OB.obj.slice(); OB.res.obj = OBJ.slice(); }
-    if (OB.step === 'meta') { const antes = META_SEM; META_SEM = OB.meta; META_PROX = null; OB.res.meta = OB.meta; if (antes !== META_SEM) renderForma(); }
+    if (OB.step === 'meta') { metaElegir(OB.meta); OB.res.meta = OB.meta; }
     OB.step = i < S.length - 1 ? S[i + 1] : 'fin';
     if (OB.step === 'fin') obFin(); obRender();
   }
@@ -928,13 +1051,13 @@
     const a = e.target.closest('[data-ob]');
     const S = obSteps();
     if (a && a.dataset.ob === 'back') { const i = S.indexOf(OB.step); if (OB.step === 'cui' && (OB.zona || OB.zonaAbierta)) { OB.zona = null; OB.zonaAbierta = false; } else if (i <= 0 && OB.only) { OB.only = null; go('hoy'); return; } else OB.step = i <= 0 ? 'inv' : S[i - 1]; obRender(); return; }
-    if (a && a.dataset.ob === 'skip') { if (!OB.salt.includes(OB.step)) OB.salt.push(OB.step); if (OB.step === 'obj') OB.obj = []; if (OB.step === 'cui') { OB.zona = null; OB.zonaAbierta = false; } if (OB.step === 'meta') OB.meta = META_SEM; S.indexOf(OB.step) === S.length - 1 ? (OB.step = 'fin', obFin()) : (OB.step = S[S.indexOf(OB.step) + 1]); obRender(); return; }
+    if (a && a.dataset.ob === 'skip') { if (!OB.salt.includes(OB.step)) OB.salt.push(OB.step); if (OB.step === 'obj') OB.obj = []; if (OB.step === 'cui') { OB.zona = null; OB.zonaAbierta = false; } if (OB.step === 'meta') { if (OB.dia1) metaElegir(2); OB.meta = META_SEM; } S.indexOf(OB.step) === S.length - 1 ? (OB.step = 'fin', obFin()) : (OB.step = S[S.indexOf(OB.step) + 1]); obRender(); return; }
     const dp = e.target.closest('[data-obd]'); if (dp) { OB.res.dep = OB.res.dep === dp.dataset.obd ? null : dp.dataset.obd; obRender(); return; }
     const o = e.target.closest('[data-obo]'); if (o) { const k = o.dataset.obo, i = OB.obj.indexOf(k); if (i >= 0) OB.obj.splice(i, 1); else { if (OB.obj.length >= 2) OB.obj.pop(); OB.obj.push(k); } obRender(); return; }
     const x = e.target.closest('[data-obx]'); if (x) { obExp(x.dataset.obx); x.setAttribute('aria-pressed', 'true'); setTimeout(obNext, 220); return; }
     const c = e.target.closest('[data-obc]'); if (c) { const k = c.dataset.obc;
       if (k === 'si') { OB.zonaAbierta = true; obRender(); return; }
-      OB.res.cui = k; if (k === 'profe') toast('Listo. Lucas lo charla con vos en la sala ⚡'); if (k === 'edad') toast('Listo. Lucas la ajusta con tu edad en mente'); obNext(); return; }
+      OB.res.cui = k; if (k === 'profe') toast('Listo. Queda anotado para tu profe'); if (k === 'edad') toast('Listo. Queda anotado para tu profe'); obNext(); return; }
     const z = e.target.closest('[data-obz]'); if (z) { OB.zona = z.dataset.obz; obRender(); return; }
     const g = e.target.closest('[data-obg]'); if (g) {
       if (g.dataset.obg !== '0') { MOLESTIA = { zona:OB.zona, bien:0, profe:g.dataset.obg === '1p' }; OB.res.cui = 'guardado'; OB.res.zona = OB.zona; ETAPA = 'molestia'; $('.app').dataset.etapa = ETAPA; $$('#etPick [data-et]').forEach(y => y.setAttribute('aria-pressed', y.dataset.et === 'molestia')); try { chkReset(); } catch (e2) {} toast('Guardado. Te vamos a preguntar cómo está ' + zonaTxt(OB.zona)); }
@@ -944,10 +1067,14 @@
   });
   $('#obFoot').addEventListener('click', e => {
     const a = e.target.closest('[data-ob]'); if (!a || a.disabled) return; const k = a.dataset.ob;
-    if (k === 'dale') { OB.step = 'obj'; obRender(); }
+    if (k === 'ing') { OB.step = 'beta'; obRender(); }
+    else if (k === 'beta') { BETA_OK = true; OB.step = 'inv'; obRender(); }
+    else if (k === 'betano') { toast('Sin tu acuerdo no guardamos nada. Cuando quieras, volvé a entrar'); OB.step = 'ing'; obRender(); }
+    else if (k === 'later' && OB.dia1) { OB.dia1 = false; metaElegir(2); try { renderHoy(); renderToday(); } catch (_) {} toast('Dale. Tu meta es de 2 por semana: la cambiás cuando quieras'); go('inicio'); }   // el que saltea llega a un Inicio con meta 2 (R8)
+    else if (k === 'dale') { OB.step = 'obj'; obRender(); }
     else if (k === 'next') obNext();
     else if (k === 'later') { OB.later++; OB.reofrecer = OB.later === 1; toast(OB.reofrecer ? 'Dale. Te lo volvemos a ofrecer una sola vez' : 'Listo, no te lo preguntamos más'); go('hoy'); }
-    else if (k === 'ver') go('hoy');
+    else if (k === 'ver') { const ini = OB.dia1 || rutEstado().e === 'nada'; OB.dia1 = false; go(ini ? 'inicio' : 'hoy'); }
   });
   // "Contanos de vos · 30 s" (T2): con el onboarding hecho y algo salteado, una tarjeta discreta y fija en Hoy que pregunta solo lo salteado
   function obHoy(){ const el = $('#hOnb'); if (!el) return; const contame = OB.hecho && OB.salt.length > 0;
@@ -1162,7 +1289,7 @@
     return (sing ? 'Tu ' : 'Tus ') + (n.length > 1 ? n.slice(0, -1).join(', ') + ' y ' + n[n.length - 1] : n[0]) + (sing ? ' se recupera' : ' se recuperan');
   }
   function descansoHrec(){
-    const el = $('#hCuerpo'); if (!el || !DIAS_ULT) return;  // antes de que corra el bloque 307, nada
+    const el = $('#hCuerpo'); if (!el || !DIAS_ULT || el.closest('[hidden]')) return;  // antes de que corra el bloque 307, nada · T36: la tarjeta salió de Hoy
     const c = cuerpoHoy(), fr = (c.rec.length ? recFrase(c.rec) + ': hoy ' : 'Hoy ') + c.d.n.toLowerCase();
     el.innerHTML = '<svg class="bmap" viewBox="0 0 160 150" role="img" aria-label="' + fr + '">' + bmapSvg(c.hoy, [], c.rec) + '</svg><div class="hcb"><span class="hct">Tu cuerpo hoy</span><span class="hcf">' + fr + '</span>' +
       '<div class="hcleg"><span class="legend"><i class="lp"></i>Hoy' + (c.rec.length ? ' <i class="lr"></i>Se recupera' : '') + '</span>' +
@@ -1187,8 +1314,8 @@
   function rutDetalle(rid, i){
     const r = rutinas[rid], d = r.dias[i];
     return '<div class="rdet"><span class="rdt">Día ' + d.k + ' · ' + d.n + '</span>' + rutEx(rid, i).map(x => {
-      const a = RUT_AJ[x.k] || {}, kg = a.kg != null ? a.kg : x.kg, ds = a.desc || 90, v = nvVer('variantes') ? (VARIANTES[d.k] || {})[x.k] : null, vt = varTxt(v);
-      return '<div class="rdex"><span class="rdn"><b>' + x.n + (vt ? '<span class="vpill">' + vt + '</span>' : '') + '</b><span class="small muted">' + (v && v.gt === 'circuito' ? v.vueltas + ' vueltas' : x.sr + ' × ' + (v && v.obj === 'rango' ? v.rango.join('–') : v && v.repsS ? v.repsS.join('/') : x.rep)) + (x.seg || (v && v.seg) ? ' s' : '') + (v && v.kgs ? ' · ' + v.kgs.map(fmtKg).join(' → ') + ' kg' : '') + '</span></span>' +
+      const a = RUT_AJ[x.k] || {}, kg = a.kg != null ? a.kg : x.kg, ds = a.desc || 90, v = nvVer('variantes') ? (VARIANTES[d.k] || {})[x.k] : null, vt = varPal(v);
+      return '<div class="rdex"><span class="rdn"><b>' + x.n + '</b>' + (vt ? '<span class="small vpal">' + vt + '</span>' : '') + '<span class="small muted">' + (v && v.gt === 'circuito' ? v.vueltas + ' vueltas' : x.sr + ' × ' + (v && v.obj === 'rango' ? v.rango.join('–') : v && v.repsS ? v.repsS.join('/') : x.rep)) + (x.seg || (v && v.seg) ? ' s' : '') + (v && v.kgs ? ' · ' + v.kgs.map(fmtKg).join(' → ') + ' kg' : '') + '</span></span>' +
         (kg != null ? '<span class="sadj"><button class="opt" data-rk="' + x.k + ':-2.5:' + kg + '" aria-label="Bajar 2,5 kg">−</button><b>' + fmtKg(kg) + ' kg</b><button class="opt" data-rk="' + x.k + ':2.5:' + kg + '" aria-label="Subir 2,5 kg">+</button></span>' : '<span class="small muted">Peso corporal</span>') +
         '<span class="sadj"><button class="opt" data-rd="' + x.k + ':-15:' + ds + '" aria-label="Menos descanso">−</button><b>' + ds + ' s</b><button class="opt" data-rd="' + x.k + ':15:' + ds + '" aria-label="Más descanso">+</button></span></div>';
     }).join('') + '<span class="small muted">' + (EXP === 'avanzado' && !esMenor() ? 'Series, ejercicios y descansos los cambiás en Hoy; quedan acá con fecha.' : 'Carga y descanso quedan para las próximas veces. Series y ejercicios: tu profe.') + '</span>' +
@@ -1228,7 +1355,7 @@
     const S = SALA, st = steps()[S.step];
     if (st === 'car') S.carGo = true; else S.F[+st.slice(1)].go = true;
     S.trLog = S.trLog || []; S.trLog.push({ paso:st === 'car' ? 'car' : fx(+st.slice(1)).k, seg:S.trans || 0 });
-    S.trans = 0; S.el = 0; S.vence = false; S.repreg = false; S.llenaOk = true;
+    S.trans = 0; S.el = 0; S.vence = false; S.repreg = false; S.llenaOk = true; S.ult = null;
     renderSala();
   }
   function hacerDespues(){
@@ -1287,7 +1414,7 @@
       if (a.reps) f.repsS = a.reps.slice(0, f.sr); });
   }
   function fNuevo(f){ const n = f.sr, at = (A, x) => A[Math.min(x, A.length - 1)];
-    return { sets:Array(n).fill(false), done:false, salteado:false, kg:f.kg, kgs:f.kgs ? Array.from({ length:n }, (_, x) => at(f.kgs, x)) : null, reps:f.repsS ? Array.from({ length:n }, (_, x) => at(f.repsS, x)) : Array(n).fill(f.obj === 'rango' ? f.rango[1] : f.rep), swap:null }; }
+    return { sets:Array(n).fill(false), hecho:Array(n).fill(null), pideKg:!!f.pideKg, done:false, salteado:false, kg:f.kg, kgs:f.kgs ? Array.from({ length:n }, (_, x) => at(f.kgs, x)) : null, reps:f.repsS ? Array.from({ length:n }, (_, x) => at(f.repsS, x)) : Array(n).fill(f.obj === 'rango' ? f.rango[1] : f.rep), swap:null }; }
   function kgsShift(F, d){ F.kg = Math.max(0, F.kg + d); if (F.kgs) F.kgs = F.kgs.map(x => Math.max(0, x + d)); }
   // ---- la carga y la variante, dichas en una línea (motor, Hoy y Rutinas) ----
   function cargaTxt(f, F){
@@ -1295,7 +1422,7 @@
     if (f.esq === 'asc' || f.esq === 'desc') return kgs.map(fmtKg).join(' → ') + ' kg · ' + reps.join('/') + ' reps';
     if (f.esq === 'drop') return f.sr + ' × ' + reps[0] + ' · ' + K(kg) + ' kg · última: ' + [kg].concat(f.drop).map(fmtKg).join(' → ');
     const r = f.obj === 'rango' ? f.rango[0] + '–' + f.rango[1] : f.obj === 'amrap' && !f.amrapUlt ? 'las que salgan' : reps[0] + u;
-    let h = (f.gt === 'circuito' ? f.sr + ' vueltas × ' : f.sr + ' × ') + r + (f.obj === 'amrap' && f.amrapUlt ? ', la última las que salgan' : '') + (f.obj === 'rir' ? ' · hasta RIR ' + f.rir : '');
+    let h = (f.gt === 'circuito' ? f.sr + ' vueltas × ' : f.sr + ' × ') + r + (f.obj === 'amrap' && f.amrapUlt ? ', la última las que salgan' : '') + (f.obj === 'rir' ? ' · pará cuando te queden ' + f.rir : '');
     if (kg != null && kg > 0) h += ' · ' + (kgs && kgs.some(x => x !== kg) ? kgs.map(fmtKg).join(' / ') : K(kg)) + ' kg';
     return h;
   }
@@ -1319,7 +1446,8 @@
   function volverAlGrupo(){ const S = SALA; if (S && S.volver != null) { S.step = S.volver; S.volver = null; S.pan = null; } }
   function marcarSerie(j){
     const S = SALA, i = curF(), F = S.F[i], f = fx(i);
-    F.sets[j] = !F.sets[j]; if (!F.sets[j]) return renderSala();
+    F.sets[j] = !F.sets[j]; if (!F.sets[j]) { if (F.hecho) F.hecho[j] = null; return renderSala(); }
+    hechoAnotar(i, j);
     if (!F.sets.includes(false)) F.done = true;
     const g = grupoDe(i);
     if (g && g.length > 1) { const pos = g.indexOf(i);
@@ -1337,15 +1465,15 @@
   }
   // ---- miniatura de evolución por ejercicio, según experiencia ----
   function miniEvo(k){
-    const h = k && hist[k] ? hist[k].filter(x => x[0] !== hoyLbl).slice(-6) : [];
+    const h = k ? regHist(k).slice(-6) : [];   // T36: las veces cuentan desde el primer registro en Vivapp (V4)
     if (!h.length) return '<span class="hmini vac" aria-label="Sin registros"><svg viewBox="0 0 60 22" aria-hidden="true"><path d="M2 17h56" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 3" fill="none"/></svg><i>sin registros</i></span>';
-    if (exArr()) return '<span class="hmini" aria-label="Hoy es tu ' + (h.length + 1) + '.ª vez"><b class="hmx">' + (h.length + 1) + '.ª</b><i>vez hoy</i></span>';
+    if (exArr()) return '<span class="hmini" aria-label="Hoy es tu ' + (regVeces(k) + 1) + '.ª vez"><b class="hmx">' + (regVeces(k) + 1) + '.ª</b><i>vez hoy</i></span>';
     const L = lib[k], rp = L ? parseInt(String(L.sets[0][2]), 10) || 10 : 10, rm = EXP === 'avanzado' && !esTiempo(k);
     const vals = rm ? h.map(x => Math.round(x[1] * (1 + rp / 30))) : h.map(x => x[1]), mn = Math.min(...vals), mx = Math.max(...vals), sp = mx - mn || 1;
     const pts = vals.map((v, i) => [2 + i * 56 / Math.max(1, vals.length - 1), 19 - (v - mn) / sp * 15]), la = pts[pts.length - 1];
     return '<span class="hmini" aria-label="' + (rm ? '1RM estimado' : 'Mejor serie') + ': ' + vals.join(', ') + '"><svg viewBox="0 0 60 22" aria-hidden="true"><polyline points="' + pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ') + '" fill="none" stroke="var(--lime)" stroke-width="1.8" stroke-linejoin="round"/><circle cx="' + la[0].toFixed(1) + '" cy="' + la[1].toFixed(1) + '" r="2.2" fill="var(--lime)"/></svg><i>' + (rm ? '1RM ~' + vals[vals.length - 1] + ' kg' : 'mejor ' + fmtKg(vals[vals.length - 1]) + (esTiempo(k) ? ' s' : ' kg')) + '</i></span>';
   }
-  function sinRegistros(P){ return EXP === 'arranco' || P.fue.some(f => { const k = kBase(f.k); return !k || !hist[k] || !hist[k].length; }); }
+  function sinRegistros(P){ return EXP === 'arranco' || P.fue.some(f => { const k = kBase(f.k); return !k || !regVeces(k); }); }
   function zonaBloq(f){ if (!CUIDA) return false; const L = lib[kBase(f.k)]; if (!L) return false;
     const Z = { Hombro:['hombros', 'pecho', 'dorsales', 'trapecio'], Codo:['biceps', 'triceps', 'antebrazo'], 'Muñeca':['antebrazo', 'biceps'], Espalda:['dorsales', 'trapecio', 'abdomen'], Cadera:['gluteos', 'isquios', 'cuads'], Rodilla:['cuads', 'gluteos', 'isquios'], Tobillo:['cuads'] }[CUIDA] || [];
     return L.mus.some(m => Z.includes(m)); }
@@ -1354,15 +1482,15 @@
     const ses = esSes(), seen = {};
     return PP.fue.map((f, i) => {
       const F = ses ? SALA.F[i] : fNuevo(f), op = HR === i, kb = f.cambiado || (ses && F.swap) ? null : kBase(f.k), L = kBase(f.k) ? lib[kBase(f.k)] : null; let g = '';
-      if (f.grp && !seen[f.grp]) { seen[f.grp] = 1; const n = PP.fue.filter(x => x.grp === f.grp).length; g = '<div class="hgrp">' + (GT_N[f.gt] || 'Grupo') + (f.gt === 'circuito' ? ' · ' + f.vueltas + ' vueltas' : ' · ' + n + ' seguidos') + ' · sin descanso entre ellos</div>'; }
-      const done = ses && (F.done || F.salteado), hechas = ses ? F.sets.filter(Boolean).length : 0, vt = varTxt(f);
-      return g + '<div class="hrep' + (done ? ' done' : '') + '"><button class="hrb" data-hr="' + i + '" aria-expanded="' + op + '"><span class="hrn"><b>' + f.n + '</b><small>' + cargaTxt(f, F).replace(/<\/?b>/g, '') + (ses && hechas ? ' · ' + hechas + '/' + f.sr + ' ✓' : '') + (F.salteado ? ' · salteado' : '') + '</small>' + (vt ? '<span class="vpill">' + vt + '</span>' : '') + '</span>' + miniEvo(kb) + CHEV + '</button>' + (op ? hrDet(f, F, i, L, ses) : '') + '</div>';
+      if (f.grp && !seen[f.grp]) { seen[f.grp] = 1; const n = PP.fue.filter(x => x.grp === f.grp).length; g = '<div class="hgrp">' + n + ' seguidos' + (f.gt === 'circuito' ? ' · ' + f.vueltas + ' vueltas' : '') + ' · sin descanso entre ellos</div>'; }
+      const done = ses && (F.done || F.salteado), hechas = ses ? F.sets.filter(Boolean).length : 0, vt = varPal(f);
+      return g + '<div class="hrep' + (done ? ' done' : '') + '"><button class="hrb" data-hr="' + i + '" aria-expanded="' + op + '"><span class="hrn"><b>' + f.n + '</b><small>' + cargaTxt(f, F).replace(/<\/?b>/g, '') + (ses && hechas ? ' · ' + hechas + '/' + f.sr + ' ✓' : '') + (F.salteado ? ' · salteado' : '') + (f.pideKg ? ' · la carga, en la sala' : '') + '</small>' + (vt ? '<small class="vpal">' + vt + '</small>' : '') + '</span>' + miniEvo(kb) + CHEV + '</button>' + (op ? hrDet(f, F, i, L, ses) : '') + '</div>';
     }).join('');
   }
   function hrDet(f, F, i, L, ses){
     const av = EXP === 'avanzado' && !esMenor(), men = esMenor(), bloq = zonaBloq(f), t = f.tempo || TEMPO_DEF, dsc = f.grp ? (f.descG || 90) + ' s al terminar el grupo' : (f.desc != null ? f.desc : 90) + ' s';
     let h = '<div class="hrd">';
-    h += '<p class="hpl"><b>' + (actual === 'profe' ? 'Lucas' : 'La rutina') + ':</b> ' + f.sr + (f.gt === 'circuito' ? ' vueltas' : ' series') + ' · descanso ' + dsc + ' · ' + tempoTxt(t).toLowerCase() + (f.fallo && !exArr() ? ' · al fallo' : '') + '</p>';
+    h += '<p class="hpl"><b>' + (actual === 'profe' && rutEstado().e === 'firmada' ? 'Lucas' : 'La rutina') + ':</b> ' + f.sr + (f.gt === 'circuito' ? ' vueltas' : ' series') + ' · descanso ' + dsc + ' · ' + tempoTxt(t).toLowerCase() + (f.fallo && !exArr() ? ' · al fallo' : '') + '</p>';
     if (f.ctl || (L && L.tip)) h += '<p class="hpl">' + (f.ctl || L.tip) + '</p>';
     if (f.nota) h += '<p class="hnota2">' + f.nota + '</p>';
     if (f.prog && !exArr()) h += '<p class="hpl">Progresión: ' + f.prog + '</p>';
@@ -1370,7 +1498,7 @@
     if (bloq) h += '<p class="hlock">Hoy cuidamos ' + zonaTxt(CUIDA) + ': este ejercicio no se toca.</p>';
     h += F.reps.map((r, j) => { const kg = F.kgs ? F.kgs[j] : F.kg, ed = !bloq && !F.done;
       return '<div class="hprow"><span>' + serieLbl(f, F, j) + '</span>' +
-        (kg != null && kg > 0 ? (ed ? '<span class="sadj"><button class="opt" data-hk="' + i + ':' + j + ':-2.5" aria-label="Bajar 2,5 kg">−</button><b>' + fmtKg(kg) + ' kg</b><button class="opt" data-hk="' + i + ':' + j + ':2.5" aria-label="Subir 2,5 kg">+</button></span>' : '<b>' + fmtKg(kg) + ' kg</b>') : '<span class="hpl">peso corporal</span>') +
+        (kg != null && kg > 0 ? (ed ? '<span class="sadj"><button class="opt" data-hk="' + i + ':' + j + ':-2.5" aria-label="Bajar 2,5 kg">−</button><b>' + fmtKg(kg) + ' kg</b><button class="opt" data-hk="' + i + ':' + j + ':2.5" aria-label="Subir 2,5 kg">+</button></span>' : '<b>' + fmtKg(kg) + ' kg</b>') : '<span class="hpl">' + (f.pideKg ? 'a probar' : 'peso corporal') + '</span>') +
         (ed && !men ? '<span class="sadj"><button class="opt" data-hrp="' + i + ':' + j + ':-1" aria-label="Menos">−</button><b>' + r + (f.seg ? ' s' : '') + '</b><button class="opt" data-hrp="' + i + ':' + j + ':1" aria-label="Más">+</button></span>' : '<b>' + r + (f.seg ? ' s' : '') + '</b>') +
         (ses ? '<button class="spchk' + (F.sets[j] ? ' on' : '') + '" data-hset="' + i + ':' + j + '" aria-pressed="' + F.sets[j] + '" aria-label="Serie ' + (j + 1) + (F.sets[j] ? ', hecha' : '') + '">✓</button>' : '<span class="spgap"></span>') + '</div>'; }).join('');
     if (av && !bloq && !ses) h += '<div class="hprow"><span>Series · descanso</span><span class="sadj"><button class="opt" data-hsr="' + i + ':-1" aria-label="Una serie menos">−</button><b>' + f.sr + '</b><button class="opt" data-hsr="' + i + ':1" aria-label="Una serie más">+</button></span><span class="sadj"><button class="opt" data-hds="' + i + ':-15" aria-label="Menos descanso">−</button><b>' + (f.grp ? (f.descG || 90) : (f.desc != null ? f.desc : 90)) + ' s</b><button class="opt" data-hds="' + i + ':15" aria-label="Más descanso">+</button></span><span class="spgap"></span></div>';
@@ -1386,6 +1514,7 @@
   function ajusteDia(f, F){ const a = HOY_AJ[f.k] || (HOY_AJ[f.k] = {}); if (!a.kgs) a.kgs = F.kgs ? F.kgs.slice() : Array(f.sr).fill(F.kg); if (!a.reps) a.reps = F.reps.slice(); return a; }
   function cambio(dk, k, n, txt, ap, autor){ CAMBIOS.push({ fecha:hoyLbl, dia:dk, k:k, n:n, txt:txt, ap:ap, autor:autor || 'vos' }); }
   function hoyClick(e){
+    const ul = e.target.closest('[data-ult]'); if (ul) { ULT_AB = ULT_AB === 'hoy' ? false : 'hoy'; renderEntHoy(); return true; }
     const r = e.target.closest('[data-hr]'); if (r) { HR = HR === +r.dataset.hr ? -1 : +r.dataset.hr; HPAN = null; renderEntHoy(); return true; }
     const pn = e.target.closest('[data-hpan]'); if (pn) { HPAN = HPAN === pn.dataset.hpan ? null : pn.dataset.hpan; renderEntHoy(); return true; }
     const dd = e.target.closest('[data-hdia]'); if (dd) { const R = rutinas[actual]; R.next = +dd.dataset.hdia; HR = -1; renderEntHoy(); renderToday(); renderRoutines(); toast('Hoy hacés el Día ' + R.dias[R.next].k + ' · ' + R.dias[R.next].n.toLowerCase()); return true; }
@@ -1484,17 +1613,61 @@
     const i = curF(), F = S.F[i], j = F.sets.indexOf(false); return fx(i).n.toLowerCase() + (j >= 0 && SEG !== 'solo' ? ', serie ' + (j + 1) : ''); }
   const movComo = x => x[2] || ACT_COMO[x[0]] || 'Tu profe te lo muestra en la sala.';
   const links = L => '<div class="cjlinks">' + L.map(x => '<button data-cj="' + x[0] + '">' + x[1] + '</button>').join('') + '</div>';
+  // ===== T36 · núcleo y una sola puerta (docs/tickets/T36-entrenar-la-sesion.md) =====
+  // Núcleo: qué hago ahora · el número · una acción · un reloj. Lo demás, detrás de "Más" (cajaMenu).
+  // CJ_LOCK: hasta cuándo el botón principal no responde. "La vez pasada" sale del registro de la sesión (bloque 302).
+  var CJ_LOCK = 0, CJ_MAIN = '', CJ_CORR = null, VID = true;
+  const arranca = () => antAct() === 'nueva';   // la alta, en sus primeras 8 semanas (30/11, D2)
+  const PLAY28 = () => ICO_PLAY.replace('<svg ', '<svg width="28" height="28" ');
+  const miraDe = f => { const L = lib[kBase(f.k)]; return f.mirar || (L && L.tip ? [L.tip] : []); };
+  // La demostración (fila 25): "qué mirar" primero; el video, si existe (en la maqueta, un marco rotulado). Texto sin firma: nadie lo validó.
+  function demoHtml(f, grande){
+    const M = miraDe(f); if (!M.length && !VID) return '';
+    if (grande) return (M.length ? '<p class="cjl cjmira"><b>Qué mirar:</b> ' + M.join('. ') + '.</p>' : '') + (VID ? '<div class="cjvideo" aria-label="Video de un profe de Viva">' + PLAY28() + '<span>Video de un profe de Viva</span></div>' : '');
+    return '<button class="cjtira" data-cj="como" aria-label="Cómo se hace">' + (VID ? '<span class="cjvmini" aria-hidden="true">' + PLAY28() + '</span>' : '') + '<span><b>Qué mirar:</b> ' + (M[0] || 'el video de un profe de Viva') + '</span></button>';
+  }
+  const kgInd = (F, j) => (F.kgs ? F.kgs[j] : F.kg) || null;
+  const repsLibre = (f, F, j) => f.obj === 'amrap' && (!f.amrapUlt || j === F.reps.length - 1);
+  const repsInd = (f, F, j) => f.obj === 'rango' || repsLibre(f, F, j) ? null : F.reps[j];
+  // El número de la serie, solo: "45 kg · 8–10"
+  function numAhora(f, F, j){
+    const kg = kgInd(F, j), libre = repsLibre(f, F, j), r = f.obj === 'rango' ? f.rango.join('–') : String(F.reps[j]);
+    if (kg) return fmtKg(kg) + ' kg · ' + (libre ? 'las que salgan' : r + (f.seg ? ' s' : ''));
+    return libre ? 'Las que salgan' : r + (f.seg ? ' s' : ' rep');
+  }
+  const kgVengo = F => { const H = (F.hecho || []).filter(h => h && h.kg); return H.length ? H[H.length - 1].kg : null; };
+  const hechoTxt = h => !h ? '' : h.kg && h.reps != null ? fmtKg(h.kg) + ' kg × ' + h.reps + (h.seg ? ' s' : '') : h.kg ? fmtKg(h.kg) + ' kg' : h.reps != null ? h.reps + (h.seg ? ' s' : ' rep') : 'hecha';
+  // Listo guarda lo hecho: lo indicado queda aparte (h.ind) y no se toca. Rango y "las que salgan" no tienen número hasta que el socio lo dice.
+  function hechoAnotar(i, j){
+    const S = SALA, F = S.F[i], f = fx(i); if (!F.hecho) F.hecho = Array(F.sets.length).fill(null);
+    const reps = repsInd(f, F, j), kg = kgInd(F, j) || (F.pideKg ? kgVengo(F) : null);   // sin kilos del profe: sigue con los que ya anotó hoy
+    F.hecho[j] = { kg:kg, reps:reps, seg:!!f.seg, ind:{ kg:kgInd(F, j), reps:reps } };
+    S.ult = { F:F, f:f, j:j };
+  }
+  // La vez pasada: lo último que hizo en ese ejercicio y esa serie. Sin registro, no hay línea.
+  function vezDe(f, F, j){
+    if (F.swap || j < 0) return null; const e = regUlt(f.k);
+    return e ? e.series[Math.min(j, e.series.length - 1)] : null;
+  }
+  const vezHtml = (f, F, j) => { const v = vezDe(f, F, j); return v ? '<p class="cjl cjprev">La vez pasada: <b>' + hechoTxt(v) + '</b></p>' : ''; };
+  // Lo recién anotado, a la vista hasta la próxima acción: un toque abre "¿Qué hiciste?"
+  function anotLinea(enDescanso){
+    const S = SALA, U = S.ult; if (!U || !U.F.hecho || !U.F.hecho[U.j]) return ''; const h = U.F.hecho[U.j];
+    const que = h.kg || h.reps != null ? hechoTxt(h) : 'serie ' + (U.j + 1) + ' hecha';
+    return '<button class="cjanot" data-cj="corr"><span>' + (enDescanso ? 'Anotado: ' : U.f.n + ', serie ' + (U.j + 1) + ': ') + que + '</span><b>' + (h.reps == null ? '¿Cuántas hiciste?' : !h.kg && U.F.pideKg ? '¿Con cuántos kilos?' : 'Corregir') + '</b></button>';
+  }
   function cajaHtml(){
     const S = SALA, st = steps()[S.step], P = S.P, solo = SEG === 'solo', et = etapaDe(st);
     const pos = et === 'fue' && !solo ? 'Fuerza · ' + (curF() + 1) + ' de ' + S.F.length : ETAPA_N[et];
-    const tot = (S.tEj || 0) + (S.tDesc || 0) + (S.tTrans || 0);
-    let h = '<div class="cjtop"><span class="cjpos">' + pos + (S.pausa ? ' · en pausa' : '') + '</span><span class="cjclock" aria-label="Tiempo de la sesión">' + trMmss(tot) + '</span><button class="cjic" data-cj="menu" aria-label="Opciones de la sesión">' + ICO_MAS + '</button><button class="cjic" data-cj="chica" aria-label="Achicar la sesión">' + ICO_ABAJO + '</button></div>' +
+    let h = '<div class="cjtop"><span class="cjpos">' + pos + '</span><button class="cjmas" data-cj="menu" aria-label="Más opciones de la sesión">Más' + ICO_MAS + '</button><button class="cjic" data-cj="chica" aria-label="Achicar la sesión">' + ICO_ABAJO + '</button></div>' +
       '<div class="cjprog" aria-hidden="true">' + salaProg().map(p => '<i><b style="width:' + Math.round(p * 100) + '%"></b></i>').join('') + '</div>';
-    let b = '', main = '';
-    if (SEG === null) {
-      b = '<p class="cjq">¿Cómo te acompañamos?</p><button class="cjop" data-seg="guiame"><b>Guiame</b><span>Serie por serie, con el descanso.</span></button><button class="cjop" data-seg="solo"><b>Voy solo</b><span>Avisás cuando terminás cada parte.</span></button><p class="cjnota">Lo cambiás cuando quieras desde ⋯.</p>';
-    } else if (S.retomar) {
+    let b = '', main = '', slot = '';
+    if (S.retomar) {
       b = '<p class="cjbig">' + S.retomar + ' min en pausa</p><p class="cjl">Seguimos con ' + cajaQue() + '.</p>'; main = 'Retomar';
+    } else if (S.pausa) {
+      b = '<p class="cjej">En pausa</p><p class="cjl">Seguimos con ' + cajaQue() + '.</p>'; main = 'Seguir';
+    } else if (SEG === null) {
+      b = '<p class="cjq">¿Cómo te acompañamos?</p><button class="cjop" data-seg="guiame"><b>Guiame</b><span>Serie por serie, con el descanso.</span></button><button class="cjop" data-seg="solo"><b>Voy solo</b><span>Avisás cuando terminás cada parte.</span></button><p class="cjnota">Lo cambiás cuando quieras desde Más.</p>';
     } else if (solo) {
       const desc = et === 'act' ? P.act.items.map(x => x[0]).join(' · ') : et === 'car' ? P.car.maq + ' · ' + S.carMin + ' min' : S.F.map((F, i) => F.done || F.salteado ? '' : fx(i).n).filter(Boolean).join(' · ');
       b = '<p class="cjej">' + ETAPA_N[et] + '</p><p class="cjbig">' + trMmss(S.etapaT || 0) + '</p><p class="cjl">' + desc + '</p>' + (SEG_DICHO ? '' : '<p class="cjnota">Tu profe ve que entrenaste, no cuánto levantaste.</p>');
@@ -1502,42 +1675,43 @@
       if (et === 'act') b += links([['actno', 'Hoy no']]); if (et === 'car') b += links([['caraf', 'Lo hago afuera'], ['carno', 'Hoy no']]);
     } else if (st === 'act') {
       if (!S.actGo) {
-        b = '<p class="cjej">Activación · ' + P.act.min + ' min</p>' + (EXP === 'arranco' ? '<p class="cjfirma">' + PORQUE_ACT + '<span>Lucas, tu profe</span></p>' : '') + '<p class="cjl">' + P.act.items.map(x => x[0]).join(' · ') + '</p>' + links([['actno', 'Hoy no']]);
+        b = '<p class="cjej">Activación · ' + P.act.min + ' min</p>' + (EXP === 'arranco' ? '<p class="cjl">' + PORQUE_ACT + '</p>' : '') + '<p class="cjl cjmuted">' + P.act.items.map(x => x[0]).join(' · ') + '</p>' + links([['actno', 'Hoy no']]);
         main = 'La hago';
       } else {
-        b = '<p class="cjbig">' + trMmss(S.etapaT || 0) + ' <small>de ' + P.act.min + ' min</small></p>' + P.act.items.map((x, i) => '<button class="cjmov" data-mov="' + i + '" aria-expanded="' + (S.movAb === i) + '"><b>' + x[0] + '</b><span>' + x[1] + '</span></button>' + (S.movAb === i ? '<p class="cjmovc">' + movComo(x) + '</p>' : '')).join('');
+        b = '<p class="cjej">Activación</p><p class="cjbig">' + trMmss(S.etapaT || 0) + ' <small>de ' + P.act.min + ' min</small></p>' + P.act.items.map(x => '<p class="cjl cjit"><span>' + x[0] + '</span><span class="cjmuted">' + x[1] + '</span></p>').join('');
         main = 'Listo';
       }
     } else if (st === 'car') {
       const C = P.car;
-      if (!S.carGo) { b = '<p class="cjej">' + C.maq + ' · ' + C.txt + '</p><p class="cjbig">' + S.carMin + ' min</p><p class="cjl">' + cardioInt(C) + '</p>' + links([['caraf', 'Lo hago afuera'], ['carno', 'Hoy no']]); main = 'Lo hago acá'; }
+      if (!S.carGo) { b = anotLinea() + '<p class="cjej">' + C.maq + ' · ' + C.txt + '</p><p class="cjbig">' + S.carMin + ' min</p><p class="cjl">' + cardioInt(C) + '</p>' + links([['caraf', 'Lo hago afuera'], ['carno', 'Hoy no']]); main = 'Lo hago acá'; }
       else { b = '<p class="cjej">' + C.maq + ' · ' + C.txt + '</p><p class="cjbig">' + trMmss(S.crono) + ' <small>de ' + S.carMin + ' min</small></p><p class="cjl">' + cardioInt(C) + '</p>'; main = 'Listo'; }
     } else {
-      const i = curF(), f = fx(i), F = S.F[i], j = F.sets.indexOf(false);
+      const i = curF(), f = fx(i), F = S.F[i], j = F.sets.indexOf(false), n = F.reps.length, un = f.gt === 'circuito' ? 'vuelta' : 'serie';
       if (enPrep(st)) {
-        b = '<p class="cjej">' + f.n + '</p><p class="cjl cjmuted">' + f.zona + '</p>' + pfAccHtml(f, F) + '<p class="cjbig">' + serieAhora(f, F, 0) + '</p>' +
-          ((S.esp || 0) >= TRANS_MAX ? '<p class="cjl cjinfo">Hace 3 min que esperás. ¿Probamos otra?</p>' : '') +
-          links([['ocup', (S.esp || 0) >= TRANS_MAX ? 'Ver otras' : '¿Está ocupada?'], ['como', 'Cómo se hace']]);
+        b = anotLinea() + '<p class="cjej">' + f.n + ' · ' + n + ' ' + un + 's</p>' + (arranca() ? demoHtml(f, true) : '') + '<p class="cjbig cjnum">' + numAhora(f, F, 0) + '</p>' + vezHtml(f, F, 0) +
+          (F.pideKg && !kgInd(F, 0) ? '<p class="cjl cjvez">Probá la carga en la sala. La anotás después de la serie.</p>' : '') +
+          (f.acc && !F.swap ? '<p class="cjl">Necesitás ' + f.acc.n.toLowerCase() + '. Si no está, usá ' + f.acc.altArt + '.</p>' : '') +
+          ((S.esp || 0) >= TRANS_MAX ? '<p class="cjl cjinfo">Hace 3 min que esperás. En Más tenés otras de tu sede.</p>' : '');
         main = 'Empezar';
       } else if (S.rest > 0) {
         let sig = '';
         if (S.volver != null) { const v = +steps()[S.volver].slice(1), Fv = S.F[v]; sig = fx(v).n + ' · ' + serieAhora(fx(v), Fv, Fv.sets.indexOf(false)).toLowerCase(); }
         else sig = j >= 0 ? serieAhora(f, F, j).toLowerCase() : (i + 1 < S.F.length ? fx(i + 1).n : 'el cardio');
-        b = '<p class="cjej">' + f.n + ' · descanso</p><p class="cjbig cjreloj" role="timer">' + trMmss(S.rest) + '</p><p class="cjl">Sigue: ' + sig + '</p>' +
-          '<div class="cjrst"><button class="opt" data-rst="-15" aria-label="15 segundos menos">−15 s</button><button class="opt" data-rst="15" aria-label="15 segundos más">+15 s</button></div>';
-        main = 'Saltar descanso';
+        b = '<p class="cjej">Descanso · ' + f.n + '</p>' + anotLinea(true) + '<p class="cjl">Sigue: ' + sig + '</p>' +
+          '<div class="cjrst"><button class="opt" data-rst="-15" aria-label="15 segundos menos">−15 s</button><button class="opt" data-rst="15" aria-label="15 segundos más">+15 s</button><button class="opt" data-cj="saltar" aria-label="Saltear el descanso">Saltear</button></div>';
+        slot = '<span class="cjslot" role="timer" aria-label="Descanso">' + trMmss(S.rest) + '</span>';
       } else {
-        const ctl = f.ctl && !F.swap ? f.ctl : '';
-        b = '<p class="cjej">' + f.n + '</p><p class="cjbig">' + (j >= 0 ? serieAhora(f, F, j) : 'Listo') + '</p>' +
-          (f.grp ? varHtml(f, i).replace('class="shint"', 'class="cjl"') : '') + (ctl ? '<p class="cjl">' + ctl + '</p>' : '') + (F.accUsa && !F.swap ? '<p class="cjl cjmuted">Hoy con ' + F.accUsa.toLowerCase() + '</p>' : '') +
-          (!MANUAL && S.vence ? '<p class="cjl cjinfo">' + (S.repreg ? mtRepTxt(st) : mtPropTxt(st)) + '</p>' : S.hito ? '<p class="cjl cjinfo">' + S.hito + '</p>' : '') +
-          links([['como', 'Cómo se hace'], ['plan', 'Planilla'], ['camb', 'Cambiar']]);
+        b = '<p class="cjej">' + f.n + (j >= 0 ? ' · ' + un + ' ' + (j + 1) + ' de ' + n : '') + '</p><p class="cjbig cjnum">' + (j >= 0 ? numAhora(f, F, j) : 'Listo') + '</p>' +
+          (f.esq === 'drop' && j === n - 1 ? '<p class="cjl">Después, sin descanso: ' + f.drop.map(fmtKg).join(' y ') + ' kg</p>' : '') + vezHtml(f, F, j) +
+          (F.pideKg && !kgInd(F, j) && kgVengo(F) ? '<p class="cjl cjvez">Venís con ' + fmtKg(kgVengo(F)) + ' kg</p>' : '') + (arranca() && j >= 0 ? demoHtml(f, false) : '') +
+          (f.grp ? varHtml(f, i).replace('class="shint"', 'class="cjl"') : '') +
+          (!MANUAL && S.vence ? '<p class="cjl cjinfo">' + (S.repreg ? mtRepTxt(st) : mtPropTxt(st)) + '</p>' : S.hito ? '<p class="cjl cjinfo">' + S.hito + '</p>' : '');
         main = 'Listo';
       }
     }
+    if (main !== CJ_MAIN) { CJ_MAIN = main; if (main) CJ_LOCK = Date.now() + 900; }   // el botón cambió de sentido: 0,9 s sin responder (doble toque)
     h += '<div class="cjbody">' + b + '</div>' + pfLinea();
-    h += '<div class="cjbtns"><button class="cjb2" data-cj="pausa" aria-pressed="' + !!S.pausa + '">' + (S.pausa ? ICO_SEG : ICO_PAU) + '<span>' + (S.pausa ? 'Seguir' : 'Pausa') + '</span></button>' +
-      (main ? '<button class="cjb1" data-cj="main">' + main + '</button>' : '<span></span>') +
+    h += '<div class="cjbtns">' + (main ? '<button class="cjb1' + (Date.now() < CJ_LOCK ? ' cjarm' : '') + '" data-cj="main">' + main + '</button>' : slot || '<span></span>') +
       '<button class="cjb2' + (PF ? ' pf-' + PF.est : '') + '" data-cj="profe" aria-label="' + (PF ? 'Llamar a mi profe. ' + pfTxt() : 'Llamar a mi profe') + '">' + ICO_PROFE + '<span>Profe</span>' + (PF ? '<i class="pfdot" aria-hidden="true"></i>' : '') + '</button></div>';
     return h;
   }
@@ -1549,32 +1723,67 @@
     if (st === 'car') return S.P.car.maq + (S.carGo ? ' · ' + trMmss(S.crono) + ' de ' + S.carMin + ' min' : ' · ' + S.carMin + ' min');
     const i = curF(), f = fx(i), F = S.F[i], j = F.sets.indexOf(false);
     if (S.rest > 0) return 'Descanso ' + trMmss(S.rest) + ' · ' + f.n;
-    return f.n + (j >= 0 && !enPrep(st) ? ' · ' + serieAhora(f, F, j) : '');
+    return f.n + (j >= 0 && !enPrep(st) ? ' · ' + numAhora(f, F, j) : '');
   }
   function cajaRender(){
     const el = $('#caja'), pl = $('#cajaPill'); if (!el || !CAJA) return; pfFab();
     const S = SALA, on = CAJA.abierta && !!S && !S.cerrada && MOM === 'sesion';
     el.hidden = !(on && !CAJA.chica); pl.hidden = !(on && CAJA.chica);
     if (!on) return;
+    if (CJ_CORR && CJ_CORR.auto && S.rest <= 0) { if ($('#salaSheetIn [data-hr]')) $('#salaSheet').hidden = true; CJ_CORR = null; }   // "¿Qué hiciste?" se cierra sola al terminar el descanso
     if (CAJA.chica) { pl.innerHTML = '<span class="cjpd" aria-hidden="true"></span><span class="cjpt">' + cajaPillTxt() + '</span><span class="cjpa">Abrir</span>'; return; }
     $('#cajaIn').innerHTML = cajaHtml();
   }
   function cajaComo(){
-    const i = curF(); if (!SALA || i < 0) return; const f = fx(i), L = lib[kBase(f.k)];
-    $('#salaSheetIn').innerHTML = '<span class="h2">' + f.n + '</span><div class="cjvideo" aria-label="Video de tu profe"><svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><span>Video de tu profe</span></div>' +
-      (esMenor() ? '<span class="muted" style="line-height:1.45">Tu profe te lo muestra en la sala.</span>' : '') +
-      '<ul class="smira">' + (f.mirar || (L ? [L.tip] : ['Tu profe te lo muestra en la sala.'])).map(x => '<li>' + x + '</li>').join('') + '</ul>' + (f.ctl ? '<p class="shint">' + f.ctl + '</p>' : '') +
+    const i = curF(); if (!SALA || i < 0) return; const f = fx(i), M = miraDe(f);
+    $('#salaSheetIn').innerHTML = '<span class="h2">' + f.n + '</span>' +
+      (M.length ? '<span class="cjgrp">Qué mirar</span><ul class="smira">' + M.map(x => '<li>' + x + '</li>').join('') + '</ul>' : '') + (f.ctl ? '<p class="shint">' + f.ctl + '</p>' : '') +
+      (VID ? '<div class="cjvideo" aria-label="Video de un profe de Viva">' + PLAY28() + '<span>Video de un profe de Viva</span></div>' : !M.length ? '<span class="muted" style="line-height:1.45">Pedile a un profe en la sala que te lo muestre.</span>' : '') +
       '<button class="btn" data-close>Listo</button>';
     $('#salaSheet').hidden = false;
   }
   function cajaMenu(){
-    const S = SALA, i0 = Math.max(0, curF()), quedan = S.F.filter((F, i) => i >= i0 && !F.done && !F.salteado).length, st = steps()[S.step];
-    const corto = st !== 'car' && (quedan > 2 || S.carMin > 8);
-    $('#salaSheetIn').innerHTML = '<span class="h2">Tu sesión</span>' +
-      '<button class="scmb" data-cjseg="' + (SEG === 'solo' ? 'guiame' : 'solo') + '"><b>' + (SEG === 'solo' ? 'Guiame' : 'Voy solo') + '</b><span>' + (SEG === 'solo' ? 'Serie por serie, con el descanso.' : 'Avisás cuando terminás cada parte.') + '</span></button>' +
-      (corto ? '<button class="scmb" data-cjacort="1"><b>Acortar lo que queda</b><span>' + acortTxt() + '</span></button>' : '') +
-      '<button class="scmb" data-fin="1"><b>Terminar acá</b><span>Guardamos lo que hiciste.</span></button>' +
-      '<button class="btn ghost" data-close>Seguir</button>';
+    const S = SALA, st = steps()[S.step], solo = SEG === 'solo', i = curF(), i0 = Math.max(0, i);
+    const quedan = S.F.filter((F, x) => x >= i0 && !F.done && !F.salteado).length, corto = st !== 'car' && (quedan > 2 || S.carMin > 8);
+    const row = (attr, t, d) => '<button class="cjrow" ' + attr + '><b>' + t + '</b>' + (d ? '<span>' + d + '</span>' : '') + '</button>';
+    let h = '<span class="h2">Más</span>';
+    if (st[0] === 'f' && !solo && SEG !== null && i >= 0 && !S.pausa) {
+      const F = S.F[i], enDesc = S.rest > 0;
+      h += '<span class="cjgrp">Este ejercicio</span><div class="cjlist">' + row('data-cjcomo="1"', 'Cómo se hace') +
+        ((F.hecho || []).some(Boolean) ? row('data-cjplan="1"', 'Corregir lo anotado') : '') +
+        (enDesc ? '' : row('data-cm2="ocupada"', 'Está ocupada') + row('data-cm2="molesta"', 'Me molesta') +
+          (i < S.F.length - 1 ? row('data-despues="1"', 'Hacerlo después') : '') + row('data-cm2="saltear"', 'Saltear este ejercicio')) + '</div>';
+    } else if (st === 'act' && S.actGo && !solo && !S.pausa) h += '<span class="cjgrp">La activación</span><div class="cjlist">' + row('data-cjcomoact="1"', 'Cómo se hace') + '</div>';
+    h += '<span class="cjgrp">La sesión</span><div class="cjlist">' + (S.pausa || S.retomar ? '' : row('data-cjpausa="1"', 'Pausa')) +
+      (SEG !== null ? row('data-cjseg="' + (solo ? 'guiame' : 'solo') + '"', solo ? 'Guiame' : 'Voy solo', solo ? 'Serie por serie, con el descanso.' : 'Avisás cuando terminás cada parte.') : '') +
+      (corto ? row('data-cjacort="1"', 'Acortar lo que queda', acortTxt()) : '') +
+      row('data-fin="1"', 'Terminar acá', 'Guardamos lo que hiciste.') + '</div>' +
+      '<button class="btn ghost" data-close>Volver</button>';
+    $('#salaSheetIn').innerHTML = h; $('#salaSheet').hidden = false;
+  }
+  // "Corregir lo anotado": una fila por serie; corregir una no mueve las otras
+  function cajaAnotado(){
+    const S = SALA, i = curF(); if (i < 0) return; const F = S.F[i], f = fx(i), H = F.hecho || [];
+    $('#salaSheetIn').innerHTML = '<span class="h2">Lo anotado</span><span class="small muted">' + f.n + '. Tocá una serie para corregirla.</span><div class="cjlist">' +
+      F.sets.map((ok, j) => H[j] ? '<button class="cjrow cjrow2" data-cjset="' + j + '"><b>Serie ' + (j + 1) + '</b><span>' + hechoTxt(H[j]) + '</span></button>' : '<div class="cjrow cjrow2 cjpend"><b>Serie ' + (j + 1) + '</b><span>falta</span></div>').join('') +
+      '</div><button class="btn ghost" data-close>Volver</button>';
+    CJ_CORR = null; $('#salaSheet').hidden = false;
+  }
+  // "¿Qué hiciste?": kilos y repeticiones de una serie, sin teclado. Tocar un valor lo guarda; lo indicado no cambia.
+  function cajaCorr(F, f, j, auto){
+    const h = F.hecho && F.hecho[j]; if (!h) return; CJ_CORR = { F:F, f:f, j:j, auto:!!auto };
+    const kc = h.kg || h.ind.kg, K = kc ? [-5, -2.5, 0, 2.5, 5].map(d => kc + d).filter(x => x > 0) : F.pideKg ? Array.from({ length:12 }, (_, x) => 5 + x * 5) : null, paso = f.seg ? 5 : 1;
+    const rc = h.reps != null ? h.reps : h.ind.reps;
+    const R = rc != null ? [-2, -1, 0, 1, 2].map(d => rc + d * paso).filter(x => x > 0) : f.obj === 'rango' ? Array.from({ length:f.rango[1] - f.rango[0] + 4 }, (_, x) => Math.max(1, f.rango[0] - 2) + x) : Array.from({ length:12 }, (_, x) => x + 4);
+    const chip = (attr, v, sel, t) => '<button class="opt cjchip" ' + attr + '="' + v + '" aria-pressed="' + sel + '">' + t + '</button>';
+    $('#salaSheetIn').innerHTML = '<span class="h2">¿Qué hiciste?</span><span class="small muted">' + f.n + ' · serie ' + (j + 1) + '. Tocá lo que cambió.</span>' +
+      (K ? '<span class="cjgrp">Kilos</span><div class="cjchips">' + K.map(v => chip('data-hk', v, h.kg === v, fmtKg(v))).join('') + '</div>' : '') +
+      '<span class="cjgrp">' + (f.seg ? 'Segundos' : 'Repeticiones') + '</span><div class="cjchips">' + R.map(v => chip('data-hr', v, h.reps === v, v)).join('') + '</div>' +
+      '<button class="btn" data-close>Listo</button>';
+    $('#salaSheet').hidden = false;
+  }
+  function cajaComoAct(){
+    $('#salaSheetIn').innerHTML = '<span class="h2">Cómo se hace</span>' + SALA.P.act.items.map(x => '<p class="cjl"><b>' + x[0] + '</b> · ' + x[1] + '<br><span class="cjmuted">' + movComo(x) + '</span></p>').join('') + '<button class="btn" data-close>Listo</button>';
     $('#salaSheet').hidden = false;
   }
   // Recortar con la sesión en curso: la regla de la versión corta del profe (dos de fuerza, 8 min de cardio), aplicada a lo que falta
@@ -1594,8 +1803,9 @@
   }
   function cajaMain(){
     const S = SALA; if (!S) return; const st = steps()[S.step];
+    if (Date.now() < CJ_LOCK) return;   // T36: recién cambió de sentido
     if (S.retomar) { S.retomar = 0; return renderSala(); }
-    if (S.pausa) { S.pausa = false; }
+    if (S.pausa) { S.pausa = false; const m = Math.round((Date.now() - (S.pausaT0 || Date.now())) / 1000 * mtVel() / 60); if (m >= 5) S.retomar = m; return renderSala(); }
     if (SEG === 'solo') return soloTermine(st);
     if (st === 'act' && !S.actGo) { S.actGo = true; S.etapaT = 0; return renderSala(); }
     if (st === 'car' && !S.carGo) { S.carGo = true; S.crono = 0; S.trans = 0; S.el = 0; S.vence = false; cronoArrancar(); return renderSala(); }
@@ -1628,6 +1838,8 @@
     const r = e.target.closest('[data-rst]'); if (r) { S.rest = Math.max(1, S.rest + +r.dataset.rst); return renderSala(); }
     const b = e.target.closest('[data-cj]'); if (!b) return; const v = b.dataset.cj;
     if (v === 'main') return cajaMain();
+    if (v === 'saltar') { S.rest = 0; clearInterval(restT); volverAlGrupo(); return renderSala(); }
+    if (v === 'corr') { const U = S.ult; if (U) cajaCorr(U.F, U.f, U.j, S.rest > 0); return; }
     if (v === 'chica') { CAJA.chica = true; return cajaRender(); }
     if (v === 'menu') return cajaMenu();
     if (v === 'pausa') {
@@ -1651,10 +1863,18 @@
     const rc = e.target.closest('[data-cjrec]'); if (rc && S) { const v = rc.dataset.cjrec; CAR_PEND = { cuando:v }; S.carAfuera = true; S.cronoOn = false; $('#salaSheet').hidden = true; return salaCerrar(); }
     const sg = e.target.closest('[data-cjseg]'); if (sg && S) { SEG = sg.dataset.cjseg; sgSync(); $('#salaSheet').hidden = true; return renderSala(); }
     if (e.target.closest('[data-cjacort]') && S) { acortar(); $('#salaSheet').hidden = true; renderEntHoy(); return renderSala(); }
+    const hk = e.target.closest('[data-hk]'), hr = e.target.closest('[data-hr]');
+    if ((hk || hr) && CJ_CORR) { const C = CJ_CORR, h = C.F.hecho[C.j]; if (hk) h.kg = +hk.dataset.hk; else h.reps = +hr.dataset.hr; h.corr = true; cajaCorr(C.F, C.f, C.j, C.auto); if (CAJA.abierta) cajaRender(); return; }
+    const cs = e.target.closest('[data-cjset]'); if (cs && S && curF() >= 0) return cajaCorr(S.F[curF()], fx(curF()), +cs.dataset.cjset, false);
+    if (e.target.closest('[data-cjplan]') && S) return cajaAnotado();
+    if (e.target.closest('[data-cjcomoact]') && S) return cajaComoAct();
+    if (e.target.closest('[data-cjpausa]') && S) { S.pausa = true; S.pausaT0 = Date.now(); callar(); $('#salaSheet').hidden = true; return renderSala(); }
   });
   // Panel de demo: seguimiento (preguntar · Guiame · Voy solo)
   function sgSync(){ $$('#sgPick [data-sgm]').forEach(x => x.setAttribute('aria-pressed', x.dataset.sgm === (SEG || 'p'))); }
   $('#sgPick').addEventListener('click', e => { const b = e.target.closest('[data-sgm]'); if (!b) return; SEG = b.dataset.sgm === 'p' ? null : b.dataset.sgm; SEG_DICHO = false; sgSync(); toast(SEG === null ? 'La caja va a preguntar cómo acompañar' : SEG === 'solo' ? 'Seguimiento: Voy solo' : 'Seguimiento: Guiame'); if (SALA) renderSala(); });
+  // Panel de demo: videos de los profes (no existen: P11). "No" es el caso real de hoy: texto, sin marco de video.
+  $('#vidPick').addEventListener('click', e => { const b = e.target.closest('[data-vid]'); if (!b) return; VID = b.dataset.vid === '1'; $$('#vidPick [data-vid]').forEach(x => x.setAttribute('aria-pressed', x === b)); toast(VID ? 'Con videos de los profes (marco de demo)' : 'Sin videos: solo el texto'); if (SALA) renderSala(); });
   // Reloj de la etapa (activación guiada y Voy solo) y refresco de la caja
   setInterval(() => {
     const S = SALA; if (!S || S.cerrada || MOM !== 'sesion') { if (CAJA.abierta && !S) cajaCerrar(); return; }
