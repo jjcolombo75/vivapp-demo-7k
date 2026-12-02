@@ -1045,7 +1045,7 @@
   }
   function obFin(){
     OB.hecho = true; OB.reofrecer = false; OB.only = null;
-    try { renderForma(); renderSemanaDet(); renderAcc(); renderHoy(); renderToday(); } catch (e) {}
+    try { if (NUEVO != null) nvRefresh(); renderForma(); renderSemanaDet(); renderAcc(); renderHoy(); renderToday(); } catch (e) {}
   }
   $('#obBody').addEventListener('click', e => {
     const a = e.target.closest('[data-ob]');
@@ -1083,7 +1083,6 @@
     $('#hOnbNo').hidden = contame; }
   $('#hOnbSi').addEventListener('click', () => { if (OB.hecho && OB.salt.length) { obAbrir(true); return; } OB.reofrecer = false; obAbrir(); OB.step = 'obj'; obRender(); });
   $('#hOnbNo').addEventListener('click', () => { OB.reofrecer = false; OB.later = 2; obHoy(); toast('Listo. Tu objetivo lo podés elegir en Tu semana'); });
-  $('#verPrim').addEventListener('click', () => { $('#demoSheet').hidden = true; OB.hecho = false; OB.later = 0; OB.reofrecer = false; obAbrir(); });
   // ---- T2 · Formulario de la rutina (captación, pago por uso y socio): objetivo y experiencia desde OBJS y OB_EXP ----
   var IA = { obj:[], exp:null };
   function iaDeProfes(){ return leadMode || modo === 'ppu'; }   // al que no es socio, la rutina se elige entre las plantillas de los profes (piso, dueno.md 35)

@@ -242,7 +242,7 @@
   // Agregar un escenario = una línea en ESCENARIOS (nombre, lo que fija, a dónde lleva). Lo que no fija queda como en BASE.
   // Agregar un control = una fila en html/demo.html, en su sección; si es transversal, también su clave en BASE y en aplicar().
   const ESCENARIOS = [
-    ['Socia nueva, día del alta', { ant:'nueva', nv:0, fit:0 }, 'inicio'],
+    ['Socia nueva, día del alta', { ant:'nueva', nv:0, fit:0, rut:'base', dia1:true }, 'inicio'],   // T36: abre el primer día (R8)
     ['Socia nueva, semana 1', { ant:'nueva', nv:1, fit:0 }, 'inicio'],
     ['Socia nueva, día 14 sin primera visita', { ant:'nueva', nv:2, aus:14, fit:0 }, 'inicio'],
     ['Socia nueva, revisión de la semana 4', { ant:'nueva', nv:4, fit:0 }, 'inicio'],
@@ -256,8 +256,7 @@
     ['60 o más', { et:'60' }, 'hoy'],
     ['Sin registros en Entrenar', { exp:'habitual', sem:'sinreg' }, 'inicio'],
     ['6 meses: Progreso con historia e Índice FIT', { ant:'6m', fit:3 }, 'progreso'],
-    ['Plan que vence y saldo pendiente', { plan:true, saldo:true }, 'inicio'],
-    ['Primera vez (onboarding de Entrenar)', { prim:true }, null]
+    ['Plan que vence y saldo pendiente', { plan:true, saldo:true }, 'inicio']
   ];
   const BASE = { ant:'3m', et:'normal', est:2, aus:0, sem:'mitad', mom:'antes', sl:0, sg:0, voz:0, au:1, rap:1, ds:2, fit:3, obj:null, dia:1, plan:false, saldo:false };
   var AUS_N = 0, DM_ESC = -1;
@@ -308,11 +307,12 @@
     setObj(c.obj); setDia(c.dia); setPlan(c.plan); setSaldo(c.saldo);
     if (c.nv != null) { dmTap('[data-exp="arranco"]'); nvAplicar(c.nv); setAus(c.aus); }
     if (LET_ON) letEsc(c);
+    RUT_E = c.rut || 'firmada'; SIN_RUT = false; PROFE_ASIG = true; REG_ON = null; EN_SALA = 3; NOTA_ON = true; t36Sync();   // T36: cada escenario, con su rutina
   }
   $('#escPick').innerHTML = ESCENARIOS.map((s, i) => '<button data-esc="' + i + '" aria-pressed="false">' + s[0] + '</button>').join('');
   $('#escPick').addEventListener('click', e => { const b = e.target.closest('[data-esc]'); if (!b) return; const s = ESCENARIOS[+b.dataset.esc];
     DM_ESC = +b.dataset.esc; aplicar(s[1]);
-    if (s[1].prim) { dmFin(null, null); $('#verPrim').click(); return; }
+    if (s[1].dia1) { dmFin(null, null); primerDia(); return; }
     dmFin(s[2], s[0]); });
   $('#dmReset').addEventListener('click', () => { dmTap('[data-gen=""]'); DM_ESC = 0; aplicar(ESCENARIOS[0][1]); dmFin('inicio', 'Demo reiniciada: ' + ESCENARIOS[0][0]); });
   // Controles nuevos del nivel 2
@@ -842,7 +842,15 @@
     $$('#notaPick [data-nota]').forEach(x => x.setAttribute('aria-pressed', x === b)); renderEntHoy();
     dmFin('hoy', NOTA_ON ? 'Con una nota de su profe, con cara, nombre y fecha' : 'Sin nota: no se muestra nada');
   });
-  $('#verDia1').addEventListener('click', () => {   // el primer día (R8): ingreso → consentimiento del beta → onboarding → Inicio
+  // El primer día (R8): ingreso → consentimiento del beta → onboarding → Inicio. Se abre con el escenario "Socia nueva, día del alta".
+  function primerDia(){
     $('#demoSheet').hidden = true; OB.hecho = false; OB.later = 0; OB.reofrecer = false; BETA_OK = false;
     obAbrir(); if (curScr !== 'onbE') return; OB.dia1 = true; OB.step = 'ing'; obRender();
-  });
+  }
+  // Los controles de T36 marcan lo que dejó el escenario
+  function t36Sync(){
+    rutSync();
+    $$('#regPick [data-reg]').forEach(x => x.setAttribute('aria-pressed', x.dataset.reg === (REG_ON == null ? 'auto' : REG_ON ? '1' : '0')));
+    $$('#salaPick [data-ensala]').forEach(x => x.setAttribute('aria-pressed', +x.dataset.ensala === EN_SALA));
+    $$('#notaPick [data-nota]').forEach(x => x.setAttribute('aria-pressed', (x.dataset.nota === '1') === (NOTA_ON !== false)));
+  }
