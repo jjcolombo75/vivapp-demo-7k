@@ -232,8 +232,8 @@
         <div class="opts g2" id="notaPick"><button class="opt" data-nota="1" aria-pressed="true">Con nota</button><button class="opt" data-nota="0" aria-pressed="false">Sin nota</button></div>
         <span class="dmayu">Aparece solo si un profe la escribió para ese socio, con su cara, su nombre y la fecha (día B, rutina firmada). La escribe en la tablet: esa acción todavía no está en la app del profe.</span></div>
       <div class="dmrow"><span class="dmk">Profes en la sala</span>
-        <div class="opts g3" id="salaPick"><button class="opt" data-ensala="3" aria-pressed="true">Tres</button><button class="opt" data-ensala="1" aria-pressed="false">Uno</button><button class="opt" data-ensala="0" aria-pressed="false">Sin dato</button></div>
-        <span class="dmayu">Dato de Viva Gestión (turnos o asistencia de los profes). Sin el dato o fuera de horario, el bloque no aparece. Iniciales: en la maqueta, nunca fotos de personas reales.</span></div>
+        <div class="opts g3" id="salaPick"><button class="opt" data-ensala="3" aria-pressed="true">Tres</button><button class="opt" data-ensala="1" aria-pressed="false">Uno, no el tuyo</button><button class="opt" data-ensala="0" aria-pressed="false">Sin dato</button></div>
+        <span class="dmayu">Dato de Viva Gestión (turnos o asistencia de los profes). Sin el dato o fuera de horario, el bloque no aparece y "Llamar a un profe" dice dónde encontrar a uno, sin afirmar un aviso. "Uno" es un profe que no es el tuyo (reemplaza a "Lucas no está"). Iniciales: en la maqueta, nunca fotos de personas reales.</span></div>
       <div class="dmrow"><span class="dmk">Seguimiento de la sesión</span>
         <div class="opts g2" id="sgPick"><button class="opt" data-sgm="p" aria-pressed="true">Preguntar</button><button class="opt" data-sgm="guiame" aria-pressed="false">Guiame</button><button class="opt" data-sgm="solo" aria-pressed="false">Voy solo</button></div>
         <span class="dmayu">La caja pregunta una vez y lo recuerda; la socia de menos de 8 semanas arranca en Guiame sin pregunta.</span></div>
@@ -243,11 +243,10 @@
       <div class="dmrow"><span class="dmk">Voz y auriculares</span>
         <div class="opts g2"><button class="opt" data-ac="voz0" aria-pressed="true">Solo en pantalla</button><button class="opt" data-ac="voz1" aria-pressed="false">Voz con auriculares</button><button class="opt" data-ac="au1" aria-pressed="true">Auriculares: sí</button><button class="opt" data-ac="au0" aria-pressed="false">Auriculares: no</button></div>
         <span class="dmayu">La voz habla solo en momentos fijos (arranque, antes de cada ejercicio, fin del descanso, cierre) y solo con auriculares; nunca dolor ni datos sensibles. En la app nativa, la síntesis del teléfono.</span></div>
-      <div class="dmrow"><span class="dmk">Llamar a mi profe (simulado)</span>
-        <div class="opts g2" id="pfTurno"><button class="opt" data-pft="1" aria-pressed="true">Lucas en el turno</button><button class="opt" data-pft="0" aria-pressed="false">Lucas no está</button></div>
+      <div class="dmrow"><span class="dmk">Llamar a un profe (simulado)</span>
         <div class="opts g2" id="pfResp"><button class="opt" data-pfr="tomado" aria-pressed="true">Tomado</button><button class="opt" data-pfr="cerrado" aria-pressed="false">Cerrado</button><button class="opt" data-pfr="nadie" aria-pressed="false">Sin respuesta</button></div>
         <button class="btn ghost sm" id="pfVer">Probarlo con la sesión abierta</button>
-        <span class="dmayu">Simula a los profes de la sede en Viva Gestión: Tomado = "Un profe lo tomó"; Cerrado = además "Un profe lo cerró"; Sin respuesta = "Todavía nadie lo tomó", sin tiempo ni nombre. "Necesito ayuda ya" va además a recepción. En la app real el estado vuelve de Viva Gestión; quién está de turno sale de allí.</span></div>
+        <span class="dmayu">Simula a los profes de la sala en su tablet (Viva Gestión): Tomado = "Lo tomó" con su cara y su nombre; Cerrado = además "lo cerró"; Sin respuesta = "Todavía nadie lo tomó", sin tiempo. "Necesito ayuda ya" les llega a los profes de la sala; recepción no (1/12). A quién le llega sale de "Profes en la sala", arriba: con "Sin dato", la app no afirma ningún aviso.</span></div>
       <div class="dmrow"><span class="dmk">Días seguidos</span>
         <div class="opts g2" id="dsPick"><button class="opt" data-ds="2" aria-pressed="true">2 días</button><button class="opt" data-ds="5" aria-pressed="false">5 días</button></div>
         <span class="dmayu">Con 5 y la semana cumplida, Hoy propone descanso; sin la semana cumplida, nunca. Parámetro a validar por los profes.</span></div>

@@ -355,16 +355,21 @@
     const db = $('#desafBox'); if (db) db.hidden = !nvVer('sede');   // La sede del mes, después de la semana 8
     renderForma(); renderMuralHome(); renderAvisos(); nvRender(); renderProg(); if (typeof renderEntHoy === 'function') renderEntHoy();
   }
+  // T36 · el estado de la rutina en una frase (rutLinea, bloque 302 de entrenar.js). Antes de que ese bloque corra, nada.
+  function nvRut(){ try { const R = rutEstado(), L = rutLinea(); return R.ia ? '' : R.e === 'firmada' ? 'Tu rutina: ' + L.t + '.' : L.t + '. ' + L.sub; } catch (_) { return ''; } }
   // La caja "Tus primeras 8 semanas": ocupa el lugar de Tu mes hasta la semana 4; después va arriba de Tu mes
   function nvRender(){
     let c = $('#nvCard'); if (!c) { c = document.createElement('div'); c.className = 'card'; c.id = 'nvCard'; c.style.gap = '10px'; $('#mesCard').insertAdjacentElement('beforebegin', c); }
     const dp = nvDisp(); c.hidden = NUEVO == null || dp === 'silencio'; if (c.hidden) return;
     const s = NUEVO, P = 'tu profe <b>' + NV_PROFE + '</b>', rev = s === 4 || s === 8;
     const arriba = !!dp || rev, ref = arriba ? $('#formaCard') : $('#mesCard'); if (c.nextElementSibling !== ref) ref.insertAdjacentElement('beforebegin', c);   // con algo que hacer o leer hoy, arriba de Tu ritmo
-    const t = dp === 'alta' ? '<b>Te damos la bienvenida a Viva ⚡</b> En tu primera visita, ' + P + ' te recibe, te muestra la sala y te deja la rutina lista. Tu meta: <b>' + META_SEM + ' por semana</b>. Tu profe sabe cuando llegás, para recibirte.'
-      : dp === 'sin7' || dp === 'sin14' ? 'Tu rutina está lista y ' + P + ' te espera para tu primera visita, el día que te quede bien.'
-      : dp === 'falta' ? 'Cuando quieras volver, tu rutina está lista y ' + P + ' también.'
-      : dp === 'volvio' ? '<b>Volviste ⚡</b> Tu rutina sigue lista y ' + P + ' sabe que llegaste.'
+    // T36 · la costura (2/12): el estado de la rutina, con el mismo texto que Hoy, la hoja de arranque y el final del onboarding (R5).
+    // Nada que prometa a una persona: ni quién te recibe, ni que te espera, ni que sabe cuando llegás (fila 59 de T38).
+    const RT = nvRut();
+    const t = dp === 'alta' ? '<b>Te damos la bienvenida a Viva ⚡</b> ' + RT + ' Tu meta: <b>' + META_SEM + ' por semana</b>.'
+      : dp === 'sin7' || dp === 'sin14' ? 'El día que te quede bien, arrancás. ' + RT
+      : dp === 'falta' ? 'Cuando quieras volver, arrancás de nuevo. ' + RT
+      : dp === 'volvio' ? '<b>Volviste ⚡</b> ' + RT
       : rev ? '<b>Tu revisión de la semana ' + s + '</b> con ' + P + ': ' + nvRev(s) + ', en tu sede. Tu resumen ya está armado.'
       : s === 6 ? 'Tus primeras 3 semanas: <b>' + nvSemCount(22, 42) + ' visitas</b>. Las últimas 3: <b>' + nvSemCount(0, 21) + '</b>. Tu próxima revisión: semana 8, ' + nvRev(8) + '.'
       : s < 4 ? 'Tu profe <b>' + NV_PROFE + '</b> te acompaña en tus primeras visitas. Tu revisión con él: <b>semana 4</b>, ' + nvRev(4) + '.'

@@ -307,7 +307,7 @@
     setObj(c.obj); setDia(c.dia); setPlan(c.plan); setSaldo(c.saldo);
     if (c.nv != null) { dmTap('[data-exp="arranco"]'); nvAplicar(c.nv); setAus(c.aus); }
     if (LET_ON) letEsc(c);
-    RUT_E = c.rut || 'firmada'; SIN_RUT = false; PROFE_ASIG = true; REG_ON = null; EN_SALA = 3; NOTA_ON = true; t36Sync();   // T36: cada escenario, con su rutina
+    RUT_E = c.rut || 'firmada'; SIN_RUT = false; PROFE_ASIG = true; REG_ON = null; EN_SALA = 3; NOTA_ON = true; t36Sync(); if (NUEVO != null) nvRender();   // T36: cada escenario, con su rutina
   }
   $('#escPick').innerHTML = ESCENARIOS.map((s, i) => '<button data-esc="' + i + '" aria-pressed="false">' + s[0] + '</button>').join('');
   $('#escPick').addEventListener('click', e => { const b = e.target.closest('[data-esc]'); if (!b) return; const s = ESCENARIOS[+b.dataset.esc];
@@ -816,7 +816,7 @@
     $$('#rutePick [data-rute]').forEach(x => x.setAttribute('aria-pressed', x.dataset.rute === e));
     $$('#pasigPick [data-pasig]').forEach(x => x.setAttribute('aria-pressed', (x.dataset.pasig === '1') === (PROFE_ASIG !== false)));
   }
-  function rutPintar(){ rutSync(); renderAcc(); renderToday(); renderRoutines(); renderEntHoy(); }
+  function rutPintar(){ rutSync(); renderAcc(); renderToday(); renderRoutines(); renderEntHoy(); if (NUEVO != null) nvRender(); }
   $('#rutePick').addEventListener('click', e => {
     const b = e.target.closest('[data-rute]'); if (!b) return; const v = b.dataset.rute;
     SIN_RUT = v === 'nada'; if (v !== 'nada') RUT_E = v; rutPintar();

@@ -48,6 +48,8 @@
   var ESQ_N = { asc:'Pirámide', desc:'Pirámide invertida', drop:'Drop set', restpause:'Rest-pause', cluster:'Cluster' };
   // T36 · la variante dicha en palabras comunes (fila 7). Vacío cuando la línea de la carga ya lo dice (rango, las que salgan, por tiempo) o lo dice el grupo.
   function varPal(f){ if (!f || f.gt) return ''; return f.esq === 'asc' ? 'Subís el peso en cada serie' : f.esq === 'desc' ? 'Bajás el peso en cada serie' : f.esq === 'drop' ? 'En la última, bajás el peso sin descansar' : f.esq === 'restpause' ? 'Con pausas cortas adentro de la serie' : f.esq === 'cluster' ? 'En tandas cortas' : f.obj === 'escalera' ? 'Subiendo de a una repetición' : f.obj === 'dist' ? 'Por distancia' : ''; }
+  // T36 · la costura: quién hizo la rutina, con el mismo estado que Entrenar (rutEstado, bloque 302). Antes de que corra, como antes.
+  function rutPlano(r){ try { const R = rutEstado(); return R.ia ? 'Generada con IA' : R.e === 'firmada' ? 'Firmada por ' + R.firmo : R.e === 'base' ? 'Rutina de arranque de Viva' : 'Sin rutina todavía'; } catch (_) { return r.tipo === 'profe' ? 'Prof. Lucas' : 'Generada con IA'; } }
   function varTxt(f){ if (!f) return ''; return f.gt ? GT_N[f.gt] : f.esq && ESQ_N[f.esq] ? ESQ_N[f.esq] : f.obj === 'amrap' ? 'Las que salgan' : f.obj === 'tiempo' ? 'Por tiempo' : f.obj === 'rango' ? 'Rango ' + f.rango.join('–') : f.obj === 'rir' ? 'RIR ' + f.rir : f.obj === 'escalera' ? 'Escalera' : f.obj === 'dist' ? 'Por distancia' : ''; }
 
   function renderRoutines(){
@@ -86,11 +88,11 @@
     const d = r.dias[mm === 'despues' && !sesHecha ? (r.next + 1) % r.dias.length : r.next];
     $('#todayLbl').innerHTML = '<span class="sig">' + firma(mm === 'sesion' ? 'Tu sesión' : prox || mm === 'despues' ? 'Tu próxima rutina' : 'Tu rutina hoy') + '</span>';
     $('#todayCambiar').hidden = true; // v57 · Cambiar vive en Hoy y Rutinas
-    $('#todayBy').textContent = r.tipo === 'profe' ? 'Prof. Lucas' : 'Generada con IA';
+    $('#todayBy').textContent = rutPlano(r);
     $('#todayLetter').textContent = d.k; $('#todayName').textContent = d.n;
     // La sesión en tres partes (simulada: la prescribe el profe en EVO; activación y cardio según el objetivo)
     const nEx = d.ex.length, P = [['Activación', 8, "8'"], ['Fuerza', nEx * 8, nEx + ' ejercicios'], ['Cardio', 12, "12'"]], tot = P.reduce((a, x) => a + x[1], 0);
-    $('#todayMeta').textContent = (r.tipo === 'profe' ? 'Prof. Lucas' : 'Generada con IA') + ' · ' + tot + ' min';
+    $('#todayMeta').textContent = rutPlano(r) + ' · ' + tot + ' min';
     let prog = [0, 0, 0];
     if (mm === 'sesion') try { if (SALA) prog = salaProg(); else prog = [1, 1 / 3, 0]; } catch (_) {}
     const col = 'var(--lime)'; // cian = acción: lo que vas a hacer hoy
@@ -108,7 +110,7 @@
         + '<div class="tdsec">Fuerza</div>' + SPd.fue.map(f => fila(f.n, f.sr + ' × ' + f.rep + (f.kg > 0 ? ' · ' + String(f.kg).replace('.', ',') + ' kg' : ''))).join('')
         + '<div class="tdsec">Cardio</div>' + fila(SPd.car.maq + (SPd.car.txt ? ' · ' + SPd.car.txt : ''), SPd.car.min + "'");
     } else det = d.ex.map(k => fila(lib[k].n, lib[k].sets.length + ' series')).join('');
-    $('#todayLine').innerHTML = '<b>Día ' + d.k + ' · ' + d.n.toLowerCase() + '</b><span>' + (r.tipo === 'profe' ? 'Prof. Lucas' : 'Generada con IA') + ' · ' + nL + ' ejercicios · ~' + mL + ' min</span><div class="tdex">' + det + '</div>';
+    $('#todayLine').innerHTML = '<b>Día ' + d.k + ' · ' + d.n.toLowerCase() + '</b><span>' + rutPlano(r) + ' · ' + nL + ' ejercicios · ~' + mL + ' min</span><div class="tdex">' + det + '</div>';
     $('#iniAcc').hidden = true;  // T-R v85 · Empezar vive abajo, a todo el ancho
   }
   $('#startToday').addEventListener('click', () => startDay(actual, rutinas[actual].next));

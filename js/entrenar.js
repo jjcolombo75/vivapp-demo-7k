@@ -522,7 +522,7 @@
   }
   function chkFuHtml(){
     if (RESOLVER) return '<div class="schk chkfu"><span class="schq">¿Lo damos por resuelto?</span><span class="small muted">Dos veces seguidas nos dijiste que está bien.</span><div class="grid2" style="gap:8px"><button class="btn sm" data-fu="res">Sí</button><button class="btn ghost sm" data-fu="nores">Todavía no</button></div></div>';
-    if (AVISO_PROFE) return '<div class="schk chkfu"><span class="schq">¿Le avisamos a tu profe?</span><div class="grid2" style="gap:8px"><button class="btn sm" data-fu="avisa">Avisale a Lucas</button><button class="btn ghost sm" data-fu="noavisa">No, gracias</button></div></div>';
+    if (AVISO_PROFE) return '<div class="schk chkfu"><span class="schq">¿Le avisamos a tu profe?</span><div class="grid2" style="gap:8px"><button class="btn sm" data-fu="avisa">Avisale a ' + pN() + '</button><button class="btn ghost sm" data-fu="noavisa">No, gracias</button></div></div>';
     return '';
   }
   function salaRehacer(){ if (!SALA) return; const k = SALA, N = salaNew(); N.step = k.step; N.actDone = k.actDone; N.saludo = k.saludo; N.t0 = k.t0; N.chk = false; SALA = N; }
@@ -535,7 +535,7 @@
   }
   function chkAnswer(v){
     if (v === 'cuidar') {
-      if (esMenor()) { $('#salaSheetIn').innerHTML = '<span class="h2">Contale a tu profe</span><span class="muted" style="line-height:1.45">Lucas te arma la sesión para cuidarte. No guardamos nada de esto.</span><button class="btn" data-mz="avisa">Avisale a Lucas</button><button class="btn ghost" data-mz="no">Ahora no</button>'; $('#salaSheet').hidden = false; return; }
+      if (esMenor()) { $('#salaSheetIn').innerHTML = '<span class="h2">Contale a tu profe</span><span class="muted" style="line-height:1.45">Le dejamos el aviso para que lo hablen en la sala. No guardamos nada de esto.</span><button class="btn" data-mz="avisa">Avisale a ' + pN() + '</button><button class="btn ghost" data-mz="no">Ahora no</button>'; $('#salaSheet').hidden = false; return; }
       $('#salaSheetIn').innerHTML = '<span class="h2">¿Qué querés cuidar hoy?</span><span class="muted" style="line-height:1.45">Hoy armamos la sesión sin cargar esa zona. Es solo por hoy, salvo que nos pidas recordarlo.</span><div class="opts g2" id="sZona">' + ['Hombro', 'Codo', 'Muñeca', 'Espalda', 'Cadera', 'Rodilla', 'Tobillo', 'Otra'].map(z => '<button class="opt" data-z="' + z + '">' + z + '</button>').join('') + '</div><button class="link lime" data-z="profe" style="min-height:44px">Prefiero hablarlo con mi profe</button>'; $('#salaSheet').hidden = false; return;
     }
     if (v === 'bien') { MOLESTIA.bien = (MOLESTIA.bien || 0) + 1; CUIDA = null; PEOR = false; RESOLVER = MOLESTIA.bien >= 2; }
@@ -551,7 +551,7 @@
     const v = fu.dataset.fu, zt = MOLESTIA ? zonaTxt(MOLESTIA.zona) : '';
     if (v === 'res') { MOLESTIA = null; CUIDA = null; RESOLVER = false; toast('Resuelto. Borramos el dato y no te preguntamos más'); }
     if (v === 'nores') { RESOLVER = false; toast('Dale, te seguimos preguntando'); }
-    if (v === 'avisa') { AVISO_PROFE = false; toast('Listo. Lucas sabe que hoy ' + zt + ' está peor'); }
+    if (v === 'avisa') { AVISO_PROFE = false; toast('Listo. Le dejamos el aviso a ' + pN() + ': hoy ' + zt + ' está peor'); }
     if (v === 'noavisa') { AVISO_PROFE = false; }
     if (SALA) salaRehacer();
     renderHoy(); renderEntHoy(); if (SALA && salaVis()) renderSala();
@@ -597,8 +597,8 @@
     $('#hTit').innerHTML = '<span class="sig">' + firma(MOM === 'sesion' ? 'Tu sesión' : 'Tu rutina') + '</span>';
     const prog = MOM === 'sesion' ? salaProg() : [0, 0, 0];
     const parts = [['Activación', P.act.min, P.act.min + "'", P.act.items.map(x => '<li><b>' + x[0] + '</b><span>' + x[1] + '</span></li>').join('')],
-      ['Fuerza', P.fue.length * 8, P.fue.length + ' ejercicios', P.fue.map(f => '<li><b>' + f.n + '</b><span>' + f.sr + ' × ' + f.rep + (f.kg ? ' · ' + fmtKg(f.kg) + ' kg' : '') + '</span><em>' + f.zona + '</em></li>').join('')],
-      ['Cardio', P.car.min, P.car.min + "'", '<li><b>' + P.car.maq + ' · ' + P.car.min + ' min</b><span>' + P.car.txt + '</span><em>' + P.car.zona + '</em></li>']];
+      ['Fuerza', P.fue.length * 8, P.fue.length + ' ejercicios', P.fue.map(f => '<li><b>' + f.n + '</b><span>' + f.sr + ' × ' + f.rep + (f.kg ? ' · ' + fmtKg(f.kg) + ' kg' : '') + '</span>' + (zonaSede(f.zona) ? '<em>' + f.zona + '</em>' : '') + '</li>').join('')],
+      ['Cardio', P.car.min, P.car.min + "'", '<li><b>' + P.car.maq + ' · ' + P.car.min + ' min</b><span>' + P.car.txt + '</span>' + (zonaSede(P.car.zona) ? '<em>' + P.car.zona + '</em>' : '') + '</li>']];
     $('#hParts').innerHTML = '<div class="tdplan">' + parts.map((x, i) => '<button class="tdp hpb' + (hOpen === i ? ' open' : '') + '" data-hp="' + i + '" style="flex:' + x[1] + '" aria-expanded="' + (hOpen === i) + '"><span class="bar tdb"><i style="width:' + Math.round(prog[i] * 100) + '%"></i></span><span class="tdl"><b>' + x[0] + '</b> ' + x[2] + '</span></button>').join('') + '</div>' +
       (hOpen >= 0 ? '<ul class="hlist">' + parts[hOpen][3] + '</ul>' : '');
     $('#hParts').style.setProperty('--pc', 'var(--lime)');
@@ -623,7 +623,7 @@
     $('#hPend').innerHTML = pendHtml();
     $('#hbPara').hidden = $('#hCuida').hidden && !$('#hPend').innerHTML;
     const PP = ses ? SALA.P : P;
-    $('#hRutS').textContent = PP.fue.length + ' ejercicios · ' + (actual === 'profe' ? 'Lucas' : 'IA');
+    $('#hRutS').textContent = PP.fue.length + ' ejercicios · ' + (rutEstado().ia ? 'IA' : rutEstado().firmo || 'Viva');
     $('#hRep').innerHTML = hoyLista(PP);
     $('#hReg').hidden = !sinRegistros(PP);
     $('#hRutAdd').innerHTML = EXP === 'avanzado' && !esMenor() && !ses ? '<button class="link lime" data-hadd="1" style="min-height:44px;padding:0;font-size:14px;align-self:flex-start">+ Agregar un ejercicio</button>' : '';
@@ -680,7 +680,7 @@
       h += '<h2 class="sname">Activación · ' + P.act.min + "'</h2><ul class=\"sact\">" + P.act.items.map(x => '<li><b>' + x[0] + '</b><span>' + x[1] + '</span></li>').join('') + '</ul>';
     } else if (st === 'car') {
       const C = P.car, m = Math.floor(S.crono / 60), sg = S.crono % 60;
-      h += '<div class="smaq">' + maqSvg('cinta') + '<span class="sfoto">Foto de la sede</span></div><span class="szona">' + C.zona + '</span>' +
+      h += '<div class="smaq">' + maqSvg('cinta') + '<span class="sfoto">Foto de la sede</span></div>' + (zonaSede(C.zona) ? '<span class="szona">' + C.zona + '</span>' : '') +
         '<h2 class="sname">' + C.maq + ' · ' + C.txt + '</h2><div class="sload"><b>' + S.carMin + '</b> min</div>' +
         '<p class="shint">' + cardioInt(C) + '</p>' +
         '<div class="srow"><button class="btn ghost sm" id="sCrono">' + (S.cronoOn ? 'Pausar' : 'Arrancar') + ' cronómetro · ' + m + ':' + String(sg).padStart(2, '0') + '</button><button class="link lime" id="sAjCar">Ajustar</button></div>';
@@ -689,12 +689,12 @@
       const llena = SALA_LLENA && fi === 0 && !S.llenaOk && S.P.fue.length > 1 && S.P.fue.some(x => x.k === 'curl') && S.P.fue[0].k !== 'curl';
       if (llena) h += '<div class="schk sllena"><span class="schq">¿' + f.n + ' está ocupada?</span><span class="small muted">Si está ocupada, podés empezar por bíceps.</span><div class="grid2" style="gap:8px"><button class="btn sm" data-ll="dale">Dale</button><button class="btn ghost sm" data-ll="no">No, sigo así</button></div><button class="link lime" data-ll="otra" style="min-height:40px;padding:0;font-size:14px;align-self:flex-start">Ver otras de tu sede</button></div>';
       else h += '<div class="smaq">' + maqSvg(f.maq) + '<span class="sfoto">Foto de la sede</span></div>';
-      h += '<span class="szona">' + f.zona + '</span>' +
+      h += (zonaSede(f.zona) ? '<span class="szona">' + f.zona + '</span>' : '') +
         '<h2 class="sname">' + f.n + '</h2>' + varHtml(f, fi) +
         (ETAPA === '60' ? '<div class="sload s60">' + cargaTxt(f, F) + '</div>'
           : '<div class="sload">' + cargaTxt(f, F) + '</div>');
-      if (f.prev && f.kg > f.prev && F.kg === f.kg && !f.aj && !F.swap) h += voz('La vez pasada: ' + fmtKg(f.prev) + ' kg, todas las series completas. Regla de Lucas: hoy ' + fmtKg(F.kg) + ' kg.');
-      else if (f.lim && !F.swap) h += voz('La vez pasada fue al límite. Regla de Lucas: hoy repetís ' + fmtKg(F.kg) + ' kg.');
+      if (f.prev && f.kg > f.prev && F.kg === f.kg && !f.aj && !F.swap) h += voz('La vez pasada: ' + fmtKg(f.prev) + ' kg, todas las series completas. Hoy, ' + fmtKg(F.kg) + ' kg.');
+      else if (f.lim && !F.swap) h += voz('La vez pasada fue al límite: hoy repetís ' + fmtKg(F.kg) + ' kg.');
       else if (f.vuelvo && !F.swap) h += '<p class="shint">Al 80% de la vez pasada (' + fmtKg(f.prev) + ' kg).</p>';
       if (f.cambiado) h += '<p class="shint">Hoy en lugar de ' + f.cambiado.toLowerCase() + ', para cuidar tu hombro.</p>';
       h += exCue(f, fi);
@@ -761,14 +761,14 @@
   }
   function salaCambiarOcupada(){
     const base = SALA.P.fue[curF()];
-    $('#salaSheetIn').innerHTML = '<span class="h2">Otras de tu sede</span><span class="small muted">' + (actual === 'profe' ? 'Las eligió Lucas para tu rutina. ' : 'Trabajan lo mismo. ') + 'Es solo por hoy y el registro sigue.</span>' + (actual === 'profe' && base.alt.length ? '<button class="link lime" data-siempre="1" style="min-height:44px;align-self:flex-start;padding:0">¿Siempre está ocupada? Pedile a Lucas que la cambie</button>' : '') + (base.alt.length ? base.alt.map((a, i) => '<button class="scmb" data-alt="' + i + '"><b>' + a.n + '</b><span>' + a.zona + (a.kg ? ' · ' + fmtKg(a.kg) + ' kg' : '') + '</span></button>').join('') : '<span class="muted">Hoy no tenemos otra igual en tu sede.</span>') + (curF() < SALA.F.length - 1 ? '<button class="scmb" data-despues="1"><b>Hacerlo después</b><span>Va al final de la fuerza</span></button>' : '');
+    $('#salaSheetIn').innerHTML = '<span class="h2">Otras de tu sede</span><span class="small muted">' + 'Trabajan lo mismo. Es solo por hoy y el registro sigue.</span>' + (actual === 'profe' && rutEstado().e !== 'nada' && base.alt.length ? '<button class="link lime" data-siempre="1" style="min-height:44px;align-self:flex-start;padding:0">¿Siempre está ocupada? Pedile a ' + pN() + ' que la cambie</button>' : '') + (base.alt.length ? base.alt.map((a, i) => '<button class="scmb" data-alt="' + i + '"><b>' + a.n + '</b><span>' + [zonaSede(a.zona), a.kg ? fmtKg(a.kg) + ' kg' : ''].filter(Boolean).join(' · ') + '</span></button>').join('') : '<span class="muted">Hoy no tenemos otra igual en tu sede.</span>') + (curF() < SALA.F.length - 1 ? '<button class="scmb" data-despues="1"><b>Hacerlo después</b><span>Va al final de la fuerza</span></button>' : '');
     $('#salaSheet').hidden = false;
   }
   function salaCambiar(){
     const f = fx(curF());
     $('#salaSheetIn').innerHTML = '<span class="h2">¿Qué pasa con ' + f.n.toLowerCase() + '?</span>' +
       '<button class="scmb" data-cm2="ocupada"><b>Está ocupada</b><span>Te damos otra de tu sede que trabaja lo mismo</span></button>' +
-      '<button class="scmb" data-cm2="molesta"><b>Me molesta</b><span>Una alternativa que no carga esa zona</span></button>' +
+      '<button class="scmb" data-cm2="molesta"><b>Me molesta</b><span>Avisarle a un profe o saltearlo</span></button>' +
       '<button class="link" data-cm2="saltear" style="min-height:44px">Saltear este ejercicio</button>';
     $('#salaSheet').hidden = false;
   }
@@ -778,11 +778,11 @@
     if (e.target.closest('[data-salud]')) { SALUD_OK = true; chkAnswer('cuidar'); return; }   // T36: el consentimiento de salud, antes del primer dato
     const z = e.target.closest('[data-z]');
     if (z) { $('#salaSheet').hidden = true;
-      if (z.dataset.z === 'profe') { CUIDA = null; chkFin('profe'); toast('Listo. Lucas sabe que querés hablarlo'); }
+      if (z.dataset.z === 'profe') { CUIDA = null; chkFin('profe'); toast('Listo. Le dejamos el aviso a ' + pN() + ': querés hablarlo'); }
       else { CUIDA = z.dataset.z; PEOR = false; chkFin('cuidar'); toast(CUIDA === 'Hombro' ? 'Cambiamos el jalón por remo con apoyo de pecho' : 'Hoy evitamos lo que carga ' + zonaTxt(CUIDA)); }
       return close(); }
     const mz = e.target.closest('[data-mz]');
-    if (mz) { $('#salaSheet').hidden = true; CUIDA = null; chkFin('menor'); if (mz.dataset.mz === 'avisa') { if (enSala()) pfPedir('molesta', true); else toast('Listo. Lucas lo charla con vos en tu próxima visita'); } return close(); }
+    if (mz) { $('#salaSheet').hidden = true; CUIDA = null; chkFin('menor'); if (mz.dataset.mz === 'avisa') { if (enSala()) pfPedir('molesta', true); else toast('Listo. Le dejamos el aviso a ' + pN()); } return close(); }
     if (e.target.closest('[data-guardar]')) { MOLESTIA = { zona:CUIDA, bien:0 }; toast('Guardado. La próxima te preguntamos cómo está ' + zonaTxt(CUIDA)); return close(); }
     if (e.target.closest('[data-noguardar]')) { CUIDA = null; toast('No lo guardamos. Era por hoy'); return close(); }
     const ak = e.target.closest('[data-ak]'); if (ak) { const F = S.F[curF()]; kgsShift(F, +ak.dataset.ak); return salaAjustar(); }
@@ -791,8 +791,8 @@
     const c2 = e.target.closest('[data-cm2]');
     if (c2) { const f = fx(curF()), base = S.P.fue[curF()], v = c2.dataset.cm2;
       if (v === 'ocupada') { return salaCambiarOcupada(); }
-      if (v === 'ocupada-old') { $('#salaSheetIn').innerHTML = '<span class="h2">Otras de tu sede</span><span class="small muted">Trabajan lo mismo. Es solo por hoy y el registro sigue.</span>' + base.alt.map((a, i) => '<button class="scmb" data-alt="' + i + '"><b>' + a.n + '</b><span>' + a.zona + (a.kg ? ' · ' + fmtKg(a.kg) + ' kg' : '') + '</span></button>').join(''); return; }
-      if (v === 'molesta') { const a = base.alt[base.alt.length - 1]; $('#salaSheetIn').innerHTML = '<span class="h2">Probá con esta</span><button class="scmb" data-alt="' + (base.alt.length - 1) + '"><b>' + a.n + '</b><span>' + a.zona + (a.kg ? ' · ' + fmtKg(a.kg) + ' kg' : '') + '</span></button><p class="shint">Si duele, pará: no hace falta forzar.</p><span style="font-weight:700">¿Le avisamos a tu profe?</span><div class="grid2" style="gap:8px"><button class="btn sm" data-avisa="1">Avisale a Lucas</button><button class="btn ghost sm" data-close>No, gracias</button></div>'; return; }
+      if (v === 'ocupada-old') { $('#salaSheetIn').innerHTML = '<span class="h2">Otras de tu sede</span><span class="small muted">Trabajan lo mismo. Es solo por hoy y el registro sigue.</span>' + base.alt.map((a, i) => '<button class="scmb" data-alt="' + i + '"><b>' + a.n + '</b><span>' + [zonaSede(a.zona), a.kg ? fmtKg(a.kg) + ' kg' : ''].filter(Boolean).join(' · ') + '</span></button>').join(''); return; }
+      if (v === 'molesta') { $('#salaSheetIn').innerHTML = '<span class="h2">Si duele, pará</span><span class="muted" style="line-height:1.45">No hace falta forzar. Una alternativa te la da un profe: en la app solo aparecen las que un profe validó para este ejercicio.</span>' + (salaProfes().length ? '<button class="btn" data-avisa="1">Avisarle a un profe</button>' : '<span class="small muted">Buscá a un profe en la sala o acercate al mostrador.</span>') + '<button class="btn ghost" data-cm2="saltear">Saltear este ejercicio</button>'; return; }   // T36 fila 30
       if (v === 'saltear') { const F = S.F[curF()]; F.salteado = true; if (S.F.every(x => x.done || x.salteado) && !S.fueSumada && S.F.some(x => x.done)) { S.fueSumada = true; WK.fue++; } S.step = Math.min(steps().length - 1, S.step + 1); toast('Salteado. Seguimos'); renderForma(); return close(); } }
     const al = e.target.closest('[data-alt]'); if (al) { const F = S.F[curF()], a = S.P.fue[curF()].alt[+al.dataset.alt]; F.swap = a; F.kg = a.kg; toast('Listo: hoy hacés ' + a.n.toLowerCase()); return close(); }
     if (e.target.closest('[data-avisa]')) { close(); pfPedir('molesta', true); return; }   // T18: un pedido con respuesta, no un "Listo" sin nadie del otro lado
@@ -858,6 +858,15 @@
     if (R.e === 'base') return { t:'Rutina de arranque de Viva', sub:(R.profe || 'Un profe de Viva') + ' la ajusta y la firma. La carga la probás en la sala.' };
     return { t:'Todavía no tenés rutina', sub:(R.profe ? 'Te la arma ' + R.profe + '. ' : '') + 'Hoy podés pedirle a un profe en la sala que te muestre por dónde empezar.' };
   }
+  // T36 · tanda 3: a quién se nombra. El profe asignado, si lo hay (rutEstado); si no, "un profe". Nunca un nombre que Viva no asignó.
+  function pAut(){ try { const p = rutEstado().profe; return p ? 'Prof. ' + p : 'un profe'; } catch (_) { return 'tu profe'; } }
+  function pN(){ try { return rutEstado().profe || 'un profe'; } catch (_) { return 'tu profe'; } }
+  // Los profes que están en la sala ahora (dato de Viva Gestión: turnos o asistencia). En la demo, "Uno" es un profe que no es el tuyo.
+  function salaProfes(){ const n = EN_SALA == null ? 3 : EN_SALA; return n === 1 ? [PROFES_SALA[1]] : PROFES_SALA.slice(0, n); }
+  function nombresY(L){ const n = L.map(p => p.n || p); return n.length < 2 ? n.join('') : n.slice(0, -1).join(', ') + ' y ' + n[n.length - 1]; }
+  // Dónde está cada máquina: solo con el catálogo de la sede validado por un profe (fila 18; V15, P10). En la demo no hay: no se dice.
+  var CATALOGO_SEDE = false;
+  const zonaSede = z => CATALOGO_SEDE && z ? z : '';
   // La meta del onboarding vale desde hoy y elegirla no prende ni cumple nada (fila 12): si las visitas de la semana ya la alcanzan,
   // rige desde el lunes y la semana en curso cierra con la anterior (la regla de T11, META_PROX).
   const metaHoy = n => semCumplida() || WK.vis < n;
@@ -923,7 +932,7 @@
   // ---- La hoja de arranque: quién está en la sala ahora (el hecho y la acción, sin promesa) y "¿Alguna molestia?" (fila 5) ----
   function salaAhoraHtml(){
     const n = EN_SALA == null ? 3 : EN_SALA; if (!n) return '';   // sin el dato o fuera de horario, no aparece
-    return '<div class="arrsala"><span class="small muted">En la sala ahora</span><span class="caras">' + PROFES_SALA.slice(0, n).map(p => '<span class="carai">' + caraHtml(p.n) + p.n + '</span>').join('') + '</span><span class="small muted">En la sesión los llamás con el botón Profe.</span></div>';
+    return '<div class="arrsala"><span class="small muted">En la sala ahora</span><span class="caras">' + salaProfes().map(p => '<span class="carai">' + caraHtml(p.n) + p.n + '</span>').join('') + '</span><span class="small muted">En la sesión los llamás con el botón Profe.</span></div>';
   }
   function molHtml(){
     const fu = chkFuHtml();
@@ -999,7 +1008,7 @@
         '<div class="oblist">' + OB_EXP.map(x => '<button class="objopt" data-obx="' + x[0] + '" aria-pressed="' + (OB.res.exp === x[0]) + '"><span style="font-weight:700;font-size:16px">' + x[1] + '</span><small>' + x[2] + '</small></button>').join('') + '</div>';
     } else if (OB.step === 'cui') {
       if (esMenor()) {
-        h = obTop() + '<span class="h2 obq">¿Hay algo que tengamos que cuidar?</span><p class="obsub">Una lesión, un dolor o algo que te molesta. Si hay algo, contáselo a tu profe: Lucas te arma la sesión.</p>' +
+        h = obTop() + '<span class="h2 obq">¿Hay algo que tengamos que cuidar?</span><p class="obsub">Una lesión, un dolor o algo que te molesta. Si hay algo, contáselo a tu profe en la sala.</p>' +
           '<div class="oblist"><button class="objopt" data-obc="no"><span style="font-weight:700;font-size:16px">No, nada</span></button><button class="objopt" data-obc="profe"><span style="font-weight:700;font-size:16px">Sí, quiero contarle a mi profe</span><small>No guardamos nada en la app</small></button></div>';
       } else if (OB.zona) {
         h = obTop() + '<span class="h2 obq">' + (OB.zona === 'Otra' ? 'Lo cuidamos' : 'Cuidamos ' + zonaTxt(OB.zona)) + '</span><div class="obcons"><span class="h2">Un dato de salud</span><span class="muted" style="line-height:1.5">Esto es un dato de salud. Lo guardamos solo para cuidarte en la rutina y se borra cuando lo das por resuelto. Vos elegís si lo puede ver tu profe.</span>' +
@@ -1227,7 +1236,7 @@
   }
   function exCue(f, i){
     const L = exLib(i), F = SALA.F[i], ctl = f.ctl || (L ? L.tip : ''), t = f.tempo || TEMPO_DEF;
-    return '<div class="scue' + (exArr() ? ' big' : '') + '"><p><b>' + (f.ctl ? (actual === 'profe' ? 'Lucas' : 'Tu profe') : 'Equipo de Viva') + ':</b> ' + ctl + '</p>' +
+    return '<div class="scue' + (exArr() ? ' big' : '') + '"><p><b>' + (f.ctl && actual === 'profe' && rutEstado().firmo ? rutEstado().firmo : 'Equipo de Viva') + ':</b> ' + ctl + '</p>' +
       '<div class="sctl"><span class="stmp">' + tempoTxt(t) + '</span><button class="stbtn" data-mtr="1" aria-pressed="' + !!F.ritmo + '">' + (F.ritmo ? 'Apagar ritmo' : 'Ritmo') + '</button></div>' +
       (F.ritmo ? mtrHtml(t) : '') + '</div>';
   }
@@ -1274,7 +1283,9 @@
     if (host) { host.appendChild(ANIMFIG); const i = curF(), L = i >= 0 ? exLib(i) : null; if (L && curEx !== L) setAnim(L); }
     else if (ANIMFIG.parentNode !== ANIMPAR) ANIMPAR.insertBefore(ANIMFIG, ANIMNEXT);
   }
-  $('#salaSheet').addEventListener('click', e => { if (!e.target.closest('[data-siempre]')) return; $('#salaSheet').hidden = true; renderSala(); toast('Le avisamos a Lucas: él decide si la cambia en tu rutina'); });
+  $('#salaSheet').addEventListener('click', e => { if (!e.target.closest('[data-siempre]')) return; $('#salaSheet').hidden = true;   // T36 fila 31: queda pendiente a la vista, en la lista de pedidos que ya existe
+    const f = SALA.P.fue[curF()], dk = rutinas[actual].dias[rutinas[actual].next].k, p = { id:Date.now(), k:f.k, n:f.n, dia:dk, tipo:'cambiar', txt:'cambiar ' + f.n.toLowerCase() + ', que suele estar ocupada', fecha:hoyLbl, estado:'pendiente' };
+    PEDIDOS.push(p); setTimeout(() => pedidoResp(p.id), PED_T); renderSala(); renderEntHoy(); toast('Pedido a ' + pN() + ': queda pendiente en Hoy'); });
   // ---- Tu cuerpo hoy (Hoy): rutina de hoy encendida, lo trabajado como principal hace menos de 72 h atenuado. Estimación con el registro ----
   var DIAS_ULT = { A:dA[dA.length - 1], B:dB[dB.length - 1], C:dC[dC.length - 1] };  // días desde la última sesión registrada de cada día (demo)
   function cuerpoHoy(){
@@ -1341,7 +1352,7 @@
     const llena = !car && SALA_LLENA && i === 0 && !S.llenaOk && S.P.fue.length > 1 && S.P.fue.some(x => x.k === 'curl') && S.P.fue[0].k !== 'curl';
     let h = '<span class="sprep">Preparando · ' + (car ? 'cardio' : 'ejercicio ' + (i + 1) + ' de ' + S.F.length) + '</span>';
     if (llena) h += '<div class="schk sllena"><span class="schq">¿' + f.n + ' está ocupada?</span><span class="small muted">Si está ocupada, podés empezar por bíceps.</span><div class="grid2" style="gap:8px"><button class="btn sm" data-ll="dale">Sí</button><button class="btn ghost sm" data-ll="no">No, sigo así</button></div></div>';
-    h += '<div class="smaq">' + maqSvg(car ? 'cinta' : f.maq) + '<span class="sfoto">Foto de la sede</span></div><span class="szona">' + (car ? S.P.car.zona : f.zona) + '</span>' +
+    h += '<div class="smaq">' + maqSvg(car ? 'cinta' : f.maq) + '<span class="sfoto">Foto de la sede</span></div>' + (zonaSede(car ? S.P.car.zona : f.zona) ? '<span class="szona">' + zonaSede(car ? S.P.car.zona : f.zona) + '</span>' : '') +
       '<h2 class="sname">' + (car ? S.P.car.maq + ' · ' + S.P.car.txt : f.n) + '</h2>' +
       (car ? '<div class="sload"><b>' + S.carMin + '</b> min</div>' : '<div class="sload">' + cargaTxt(f, F) + '</div>') +
       '<p class="strans" id="sTrans">' + transTxt() + '</p>';
@@ -1493,7 +1504,7 @@
     if (f.ctl || (L && L.tip)) h += '<p class="hpl">' + (f.ctl || L.tip) + '</p>';
     if (f.nota) h += '<p class="hnota2">' + f.nota + '</p>';
     if (f.prog && !exArr()) h += '<p class="hpl">Progresión: ' + f.prog + '</p>';
-    if (f.kg != null && f.kg > 0) h += '<p class="hpl">' + (f.prev ? 'La vez pasada ' + fmtKg(f.prev) + ' kg · ' : '') + 'hoy ' + fmtKg(F.kg) + ' kg' + (f.prev && F.kg > f.prev && !f.aj ? ' · Regla de Lucas: +2,5' : f.aj ? ' · lo cambiaste vos' : f.lim ? ' · fue al límite: se repite' : '') + '</p>';
+    if (f.kg != null && f.kg > 0) h += '<p class="hpl">' + (f.prev ? 'La vez pasada ' + fmtKg(f.prev) + ' kg · ' : '') + 'hoy ' + fmtKg(F.kg) + ' kg' + (f.prev && F.kg > f.prev && !f.aj ? ' · sube 2,5 kg' : f.aj ? ' · lo cambiaste vos' : f.lim ? ' · fue al límite: se repite' : '') + '</p>';
     if (bloq) h += '<p class="hlock">Hoy cuidamos ' + zonaTxt(CUIDA) + ': este ejercicio no se toca.</p>';
     h += F.reps.map((r, j) => { const kg = F.kgs ? F.kgs[j] : F.kg, ed = !bloq && !F.done;
       return '<div class="hprow"><span>' + serieLbl(f, F, j) + '</span>' +
@@ -1504,9 +1515,9 @@
     h += '<div class="hacc2"><button class="sacb' + (exArr() && !HPAN ? ' pri' : '') + '" data-hpan="como" aria-expanded="' + (HPAN === 'como') + '">Cómo se hace</button><button class="sacb" data-hpan="mus" aria-expanded="' + (HPAN === 'mus') + '">Músculos</button></div>';
     if (HPAN === 'como') h += '<div class="span"><span class="spt">Qué mirar</span><ul class="smira">' + (f.mirar || (L ? [L.tip] : ['Tu profe te lo muestra en la sala.'])).map(x => '<li>' + x + '</li>').join('') + '</ul>' + (men ? '<p class="shint">Tu profe te lo muestra en la sala.</p>' : '') + '<div class="svid"><span class="sfoto">Video de tu profe · muestra</span><svg width="44" height="44" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 8v8l6-4z" fill="currentColor"/></svg><span class="small">' + f.n + ' · 20 s, guardado en el teléfono</span></div></div>';
     if (HPAN === 'mus') h += '<div class="span">' + (L ? '<div class="smus"><svg class="bmap" viewBox="0 0 160 150" role="img" aria-label="Músculos que trabaja" data-mini="1" data-hoy="' + L.mus.join(',') + '" data-rec="' + L.sec.join(',') + '">' + bmapSvg(L.mus, L.sec, []) + '</svg><div class="stack" style="gap:6px"><span><b>Principal:</b> ' + L.mus.map(k => musName[k]).join(' · ') + '</span>' + (L.sec.length ? '<span class="muted">También: ' + L.sec.map(k => musName[k]).join(' · ') + '</span>' : '') + '<button class="link lime hcver" data-vercuerpo="ficha" data-tipo="mus" data-titulo="' + f.n + '" data-hoy="' + L.mus.join(',') + '" data-rec="' + L.sec.join(',') + '">Ver</button></div></div>' : '<p class="shint">Tu profe te muestra qué trabaja.</p>') + '</div>';
-    if (f.alt && f.alt.length) h += '<p class="hpl">Si está ocupada, Lucas eligió: ' + f.alt.map(a => a.n).join(' · ') + '</p>';
-    h += '<div class="grid2" style="gap:8px">' + (!ses ? '<button class="btn sm" data-hstart="' + i + '">Empezar acá</button>' : '') + (av ? (bloq || ses ? '' : '<button class="btn ghost sm" data-hquitar="' + i + '">Sacar de hoy</button>') : (actual === 'profe' ? '<button class="btn ghost sm" data-hpide="' + i + '">Pedirle a Lucas</button>' : '')) + '</div>';
-    h += '<span class="hpl">' + (av ? 'Series, descansos y ejercicios los cambiás vos; queda en Rutinas con fecha, como cambiado por vos.' : men ? 'Hoy ajustás solo la carga. Lo demás, con tu profe en la sala.' : 'Carga y reps de hoy las ajustás vos. Series, ejercicios y descansos los define Lucas: pedíselo y queda pendiente acá.') + '</span>';
+    if (f.alt && f.alt.length) h += '<p class="hpl">Si está ocupada: ' + f.alt.map(a => a.n).join(' · ') + '</p>';
+    h += '<div class="grid2" style="gap:8px">' + (!ses ? '<button class="btn sm" data-hstart="' + i + '">Empezar acá</button>' : '') + (av ? (bloq || ses ? '' : '<button class="btn ghost sm" data-hquitar="' + i + '">Sacar de hoy</button>') : (actual === 'profe' && rutEstado().e !== 'nada' ? '<button class="btn ghost sm" data-hpide="' + i + '">Pedirle a ' + pN() + '</button>' : '')) + '</div>';
+    h += '<span class="hpl">' + (av ? 'Series, descansos y ejercicios los cambiás vos; queda en Rutinas con fecha, como cambiado por vos.' : men ? 'Hoy ajustás solo la carga. Lo demás, con tu profe en la sala.' : 'Carga y reps de hoy las ajustás vos. Series, ejercicios y descansos los define tu profe: pedíselo y queda pendiente acá.') + '</span>';
     return h + '</div>';
   }
   function planHoy(){ return esSes() ? SALA.P : salaPlan(); }
@@ -1528,7 +1539,7 @@
     if (e.target.closest('[data-hadd]')) { const en = P.fue.map(f => kBase(f.k)), libres = Object.keys(lib).filter(k => !en.includes(k));
       $('#salaSheetIn').innerHTML = '<span class="h2">Agregar un ejercicio</span><span class="small muted">De la biblioteca de Viva. Queda en tu rutina de hoy, cambiado por vos.</span>' + (libres.length ? libres.map(k => '<button class="scmb" data-hlib="' + k + '"><b>' + lib[k].n + '</b><span>' + lib[k].grupo + '</span></button>').join('') : '<span class="muted">Ya están todos los de la biblioteca de la demo.</span>'); $('#salaSheet').hidden = false; return true; }
     const pd = e.target.closest('[data-hpide]'); if (pd) { const i = +pd.dataset.hpide, f = P.fue[i];
-      $('#salaSheetIn').innerHTML = '<span class="h2">Pedirle a Lucas</span><span class="small muted">' + f.n + '. Lucas lo ve en su tablero y te responde; mientras, seguís con lo que está.</span>' + [['mas', 'Una serie más'], ['menos', 'Una serie menos'], ['cambiar', 'Cambiarlo por otro ejercicio'], ['desc', 'Más descanso'], ['otra', 'Otra cosa: se lo cuento en la sala']].map(o => '<button class="scmb" data-hped="' + i + ':' + o[0] + '"><b>' + o[1] + '</b></button>').join(''); $('#salaSheet').hidden = false; return true; }
+      $('#salaSheetIn').innerHTML = '<span class="h2">Pedirle a ' + pN() + '</span><span class="small muted">' + f.n + '. Le llega a ' + pN() + ' y queda pendiente acá hasta que lo tome; mientras, seguís con lo que está.</span>' + [['mas', 'Una serie más'], ['menos', 'Una serie menos'], ['cambiar', 'Cambiarlo por otro ejercicio'], ['desc', 'Más descanso'], ['otra', 'Otra cosa: se lo cuento en la sala']].map(o => '<button class="scmb" data-hped="' + i + ':' + o[0] + '"><b>' + o[1] + '</b></button>').join(''); $('#salaSheet').hidden = false; return true; }
     return false;
   }
   $('#salaSheet').addEventListener('click', e => {
@@ -1536,7 +1547,7 @@
     const pd = e.target.closest('[data-hped]'); if (pd) { const [i, tipo] = pd.dataset.hped.split(':'), P = planHoy(), f = P.fue[+i], dk = rutinas[actual].dias[rutinas[actual].next].k;
       const txt = { mas:'una serie más en ' + f.n.toLowerCase(), menos:'una serie menos en ' + f.n.toLowerCase(), cambiar:'cambiar ' + f.n.toLowerCase(), desc:'más descanso en ' + f.n.toLowerCase(), otra:'hablar de ' + f.n.toLowerCase() + ' en la sala' }[tipo];
       const p = { id:Date.now(), k:f.k, n:f.n, dia:dk, tipo:tipo, txt:txt, fecha:hoyLbl, estado:'pendiente' }; PEDIDOS.push(p);
-      $('#salaSheet').hidden = true; renderEntHoy(); renderRoutines(); toast('Le pedimos a Lucas. Te avisamos cuando responda');
+      $('#salaSheet').hidden = true; renderEntHoy(); renderRoutines(); toast('Pedido a ' + pN() + ': queda pendiente acá');
       setTimeout(() => pedidoResp(p.id), PED_T); return; }
   });
   // En la demo, Lucas responde solo a los 20 s (marcado como respuesta simulada). En producción: su tablero (E6).
@@ -1544,22 +1555,22 @@
     const p = PEDIDOS.find(x => x.id === id); if (!p || p.estado !== 'pendiente') return;
     const P = salaPlan(), f = P.fue.find(x => x.k === p.k) || {}, sr = f.sr || 3, alt = f.alt && f.alt[0];
     p.estado = 'respondido';
-    if (p.tipo === 'mas') { p.resp = 'Dale: desde hoy ' + (sr + 1) + ' series.'; cambio(p.dia, p.k, p.n, 'Series: ' + sr + ' → ' + (sr + 1), { sr:sr + 1 }, 'Prof. Lucas'); }
-    else if (p.tipo === 'menos') { p.resp = 'Dale: desde hoy ' + Math.max(1, sr - 1) + ' series.'; cambio(p.dia, p.k, p.n, 'Series: ' + sr + ' → ' + Math.max(1, sr - 1), { sr:Math.max(1, sr - 1) }, 'Prof. Lucas'); }
-    else if (p.tipo === 'cambiar' && alt) { p.resp = 'Dale: te lo cambié por ' + alt.n.toLowerCase() + '.'; cambio(p.dia, p.k, p.n, 'Cambiado por ' + alt.n.toLowerCase(), { swap:alt }, 'Prof. Lucas'); }
-    else if (p.tipo === 'desc') { const cur = f.grp ? (f.descG || 90) : (f.desc != null ? f.desc : 90); p.resp = 'Dale: ' + (cur + 30) + ' s de descanso.'; cambio(p.dia, p.k, p.n, 'Descanso: ' + cur + ' → ' + (cur + 30) + ' s', { desc:cur + 30 }, 'Prof. Lucas'); }
+    if (p.tipo === 'mas') { p.resp = 'Dale: desde hoy ' + (sr + 1) + ' series.'; cambio(p.dia, p.k, p.n, 'Series: ' + sr + ' → ' + (sr + 1), { sr:sr + 1 }, pAut()); }
+    else if (p.tipo === 'menos') { p.resp = 'Dale: desde hoy ' + Math.max(1, sr - 1) + ' series.'; cambio(p.dia, p.k, p.n, 'Series: ' + sr + ' → ' + Math.max(1, sr - 1), { sr:Math.max(1, sr - 1) }, pAut()); }
+    else if (p.tipo === 'cambiar' && alt) { p.resp = 'Dale: te lo cambié por ' + alt.n.toLowerCase() + '.'; cambio(p.dia, p.k, p.n, 'Cambiado por ' + alt.n.toLowerCase(), { swap:alt }, pAut()); }
+    else if (p.tipo === 'desc') { const cur = f.grp ? (f.descG || 90) : (f.desc != null ? f.desc : 90); p.resp = 'Dale: ' + (cur + 30) + ' s de descanso.'; cambio(p.dia, p.k, p.n, 'Descanso: ' + cur + ' → ' + (cur + 30) + ' s', { desc:cur + 30 }, pAut()); }
     else p.resp = 'Lo vemos en la sala.';
     if (!esSes()) { renderEntHoy(); renderRoutines(); }
-    toast('Lucas respondió tu pedido · respuesta simulada');
+    toast(pN().replace(/^un/, 'Un') + ' respondió tu pedido · respuesta simulada');
   }
   function pendHtml(){
     const L = (PEDIDOS || []).slice(-4).reverse(); if (!L.length) return '';
-    return '<div class="hpend">' + L.map(p => p.estado === 'pendiente' ? '<span><b>Pedido a Lucas:</b> ' + p.txt + ' · pendiente</span>' : '<span><b>Lucas:</b> ' + p.resp + ' <em>(respuesta simulada en la demo)</em></span>').join('') + '</div>';
+    return '<div class="hpend">' + L.map(p => p.estado === 'pendiente' ? '<span><b>Pedido a ' + pN() + ':</b> ' + p.txt + ' · pendiente</span>' : '<span><b>' + pN().replace(/^un/, 'Un') + ':</b> ' + p.resp + ' <em>(respuesta simulada en la demo)</em></span>').join('') + '</div>';
   }
   function renderCambios(){
     const el = $('#cambiosCard'); if (!el) return; const C = (CAMBIOS || []), Pd = (PEDIDOS || []);
     el.hidden = !C.length && !Pd.length; if (el.hidden) return;
-    $('#cambiosList').innerHTML = Pd.slice().reverse().map(p => '<div class="hped"><span><b>Pedido:</b> ' + p.txt + '</span><span class="small">' + p.fecha + ' · Día ' + p.dia + ' · ' + (p.estado === 'pendiente' ? 'pendiente, Lucas responde en 24 h' : 'Lucas: ' + p.resp + ' (respuesta simulada)') + '</span></div>').join('') +
+    $('#cambiosList').innerHTML = Pd.slice().reverse().map(p => '<div class="hped"><span><b>Pedido:</b> ' + p.txt + '</span><span class="small">' + p.fecha + ' · Día ' + p.dia + ' · ' + (p.estado === 'pendiente' ? 'pendiente' : pN().replace(/^un/, 'Un') + ': ' + p.resp + ' (respuesta simulada)') + '</span></div>').join('') +
       C.slice().reverse().map(c => '<div class="hped"><span><b>' + c.n + ':</b> ' + c.txt + '</span><span class="small">' + c.fecha + ' · Día ' + c.dia + ' · ' + (c.autor === 'vos' ? 'cambiado por vos' : 'cambiado por ' + c.autor) + '</span></div>').join('');
   }
 //#bloque 309
@@ -1669,7 +1680,7 @@
       b = '<p class="cjq">¿Cómo te acompañamos?</p><button class="cjop" data-seg="guiame"><b>Guiame</b><span>Serie por serie, con el descanso.</span></button><button class="cjop" data-seg="solo"><b>Voy solo</b><span>Avisás cuando terminás cada parte.</span></button><p class="cjnota">Lo cambiás cuando quieras desde Más.</p>';
     } else if (solo) {
       const desc = et === 'act' ? P.act.items.map(x => x[0]).join(' · ') : et === 'car' ? P.car.maq + ' · ' + S.carMin + ' min' : S.F.map((F, i) => F.done || F.salteado ? '' : fx(i).n).filter(Boolean).join(' · ');
-      b = '<p class="cjej">' + ETAPA_N[et] + '</p><p class="cjbig">' + trMmss(S.etapaT || 0) + '</p><p class="cjl">' + desc + '</p>' + (SEG_DICHO ? '' : '<p class="cjnota">Tu profe ve que entrenaste, no cuánto levantaste.</p>');
+      b = '<p class="cjej">' + ETAPA_N[et] + '</p><p class="cjbig">' + trMmss(S.etapaT || 0) + '</p><p class="cjl">' + desc + '</p>' + (SEG_DICHO ? '' : '<p class="cjnota">Tu profe puede ver que entrenaste, no cuánto levantaste.</p>');
       main = 'Terminé ' + (et === 'act' ? 'la activación' : et === 'car' ? 'el cardio' : 'la fuerza');
       if (et === 'act') b += links([['actno', 'Hoy no']]); if (et === 'car') b += links([['caraf', 'Lo hago afuera'], ['carno', 'Hoy no']]);
     } else if (st === 'act') {
@@ -1820,7 +1831,7 @@
     let t = completa ? (S.recorte && S.recorte.length ? 'Hiciste la versión corta en ' : 'Sesión completa en ') + min + (min === 1 ? ' minuto.' : ' minutos.') + (recKg ? ' En remo subiste a ' + fmtKg(recKg) + ' kg ⚡' : ' ⚡')
       : lista ? 'Guardamos lo que hiciste: ' + lista + ' ⚡' : 'Guardamos tu visita.';
     if (S.carAfuera) t += ' El cardio queda para afuera.';
-    if (decl) t += ' Lo anotamos como lo contaste: tu profe ve que entrenaste.';
+    if (decl) t += ' Lo anotamos como lo contaste: tu profe puede ver que entrenaste.';
     return t;
   }
   function cierreExtra(S){
@@ -1885,12 +1896,11 @@
 //#bloque 312
   // ===== T18 · Llamar a mi profe (docs/tickets/T18-llamar-a-mi-profe.md) =====
   // Un botón con palabra: en la sesión es el tercer botón de la caja ("Profe"); en Hoy, flotante, con la sesión abierta o la sala (no depende de la entrada: llega con 3 a 27 h de atraso).
-  // Avisos al profe (decisiones 22 y 23/11): el pedido llega a los profes de la sede en Viva Gestión (no a recepción; "Necesito ayuda ya" también a recepción).
-  // El socio lee "Avisamos a los profes de la sede" y, cuando vuelve tomado, "Un profe lo tomó"; cerrado, "Un profe lo cerró"; sin respuesta, "Todavía nadie lo tomó".
-  // Nunca minutos ni el nombre del profe (la devolución no lo trae). El estado vive en el botón y en una línea de la caja.
-  var PF = null, PF_TURNO = true, PF_RESP = 'tomado';
-  var PF_SALA = 'Sofi', PF_SALA2 = 'Dani';   // profes de sala de la demo
-  var PF_MOT = [['mirar', '¿Me mirás?', 'Que te mire cómo lo hacés'], ['busco', 'No encuentro algo', 'Una máquina, un accesorio'], ['anda', 'No funciona', 'También le avisamos a Viva'], ['molesta', 'Me molesta', 'Algo duele o molesta']];
+  // T36 · tanda 3 (filas 32 a 34): el pedido les llega a los profes que están en la sala, en su tablet (dato de Viva Gestión); recepción no,
+  // tampoco "Necesito ayuda ya" (Juanjo, 1/12). El socio lee a quién le llegó, con su cara, y quién lo tomó; si nadie, lo dice. Nunca minutos.
+  // Sin el dato de quién está en la sala, no se afirma ningún aviso: dice dónde encontrar a un profe. El estado vive en el botón y en la caja.
+  var PF = null, PF_RESP = 'tomado';
+  var PF_MOT = [['mirar', '¿Me mirás?', 'Que te mire cómo lo hacés'], ['busco', 'No encuentro algo', 'Una máquina, un accesorio'], ['anda', 'No funciona', 'Una máquina o un accesorio que no anda'], ['molesta', 'Me molesta', 'Algo duele o molesta']];
   var PF_LLEGA = { tomado:30, cerrado:30, nadie:null }, PF_NADIE = 180, PF_CIERRA = 45, PF_EMERG = 20;   // segundos (simulados, solo mueven el panel de demo; nunca se le dicen al socio)
   var ACC_ICO = {
     barra:'<svg viewBox="0 0 64 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 22l7-8h42l7 8"/><path d="M32 14V4"/><circle cx="32" cy="4" r="1.6" fill="currentColor"/></svg>',
@@ -1903,11 +1913,12 @@
   function pfMotN(k){ const m = PF_MOT.find(x => x[0] === k); return m ? m[1] : 'Ayuda ya'; }
   function pfTxt(){
     if (!PF) return ''; const e = PF.est;
-    if (e === 'env') return 'Avisamos a los profes de la sede · ' + pfMotN(PF.mot);
-    if (e === 'va') return 'Un profe lo tomó.';
-    if (e === 'cer') return 'Un profe lo cerró.';
+    const q = PF.quien ? caraHtml(PF.quien, 'sm') + PF.quien : '';
+    if (e === 'env') return 'Le llegó a ' + nombresY(PF.a) + ' · ' + pfMotN(PF.mot);
+    if (e === 'va') return 'Lo tomó ' + q + '.';
+    if (e === 'cer') return q + ' lo cerró.';
     if (e === 'nadie') return 'Todavía nadie lo tomó. Si podés, acercate al mostrador.';
-    return PF.quien ? 'Un profe lo tomó.' : 'Avisamos a los profes y a recepción.';
+    return PF.quien ? 'Lo tomó ' + q + '.' : 'Le llegó a ' + nombresY(PF.a) + '.';
   }
   function pfLinea(){
     if (!PF) return ''; const e = PF.est;
@@ -1916,46 +1927,51 @@
   }
   // La hoja de motivos: un toque elige y además confirma (evita el pedido por error)
   function pfHoja(){
-    const otro = !PF_TURNO;
-    $('#salaSheetIn').innerHTML = '<span class="h2">Llamar a mi profe</span>' +
-      (otro ? '<p class="pfturno">Lucas no está en este turno. Le avisamos a los profes de la sede y le dejamos el aviso a Lucas.</p>' : '') +
-      '<span class="small muted" style="line-height:1.45">Los profes ven dónde estás' + (pfEnSesion() ? ': ' + pfDonde() : ' en la sala') + '.</span>' +
+    const L = salaProfes();
+    if (!L.length) {   // sin el dato de quién está en la sala: dónde encontrar a uno, sin afirmar un aviso
+      $('#salaSheetIn').innerHTML = '<span class="h2">Llamar a un profe</span><span class="muted" style="line-height:1.45">Ahora no sabemos quién está en la sala. Buscá a un profe con la remera de Viva o acercate al mostrador.</span>' +
+        '<div class="pfem pfest"><b>Si tenés dolor de pecho, mareo o falta de aire</b><span>Pará y avisá ya a quien tengas cerca.</span></div><button class="btn ghost" data-close>Cerrar</button>';
+      $('#salaSheet').hidden = false; return;
+    }
+    $('#salaSheetIn').innerHTML = '<span class="h2">Llamar a un profe</span>' +
+      '<span class="small muted">Le llega a quienes están en la sala ahora</span><span class="caras">' + L.map(p => '<span class="carai">' + caraHtml(p.n) + p.n + '</span>').join('') + '</span>' +
       PF_MOT.map(m => '<button class="scmb" data-pfm="' + m[0] + '"><b>' + m[1] + '</b><span>' + m[2] + '</span></button>').join('') +
-      '<button class="pfemerg" data-pfm="emerg"><b>Necesito ayuda ya</b><span>Dolor de pecho, mareo o falta de aire: pará y avisá ya. Va a los profes y a recepción.</span></button>' +
+      '<button class="pfemerg" data-pfm="emerg"><b>Necesito ayuda ya</b><span>Dolor de pecho, mareo o falta de aire: pará y avisá ya. Les llega a los profes de la sala.</span></button>' +
       '<span class="small muted pfsim">En la demo, la respuesta de los profes es simulada.</span>' +
       '<button class="btn ghost" data-close>Ahora no</button>';
     $('#salaSheet').hidden = false;
   }
   function pfEstadoHoja(){
     if (PF.est === 'emerg') return pfEmergHoja();
-    $('#salaSheetIn').innerHTML = '<span class="h2">Llamar a mi profe</span>' + pfLinea() + '<button class="btn ghost" data-close>Cerrar</button>';
+    $('#salaSheetIn').innerHTML = '<span class="h2">Llamar a un profe</span>' + pfLinea() + '<button class="btn ghost" data-close>Cerrar</button>';
     $('#salaSheet').hidden = false;
   }
   function pfEmergHoja(){
-    $('#salaSheetIn').innerHTML = '<div class="pfem pfest"><span class="h2">' + (PF.quien ? 'Un profe lo tomó' : 'Avisamos a los profes y a recepción') + '</span>' +
-      '<span>Los profes y recepción recibieron tu pedido ahora' + (pfEnSesion() ? '. Tu sesión quedó en pausa' : '') + '.</span>' +
+    $('#salaSheetIn').innerHTML = '<div class="pfem pfest"><span class="h2">' + (PF.quien ? 'Lo tomó ' + PF.quien : 'Le llegó a los profes de la sala') + '</span>' +
+      '<span class="caras">' + (PF.quien ? [PF.quien] : PF.a.map(p => p.n)).map(n => '<span class="carai">' + caraHtml(n) + n + '</span>').join('') + '</span>' +
+      '<span>' + (PF.quien ? PF.quien + ' va para donde estás' : 'Le llegó a ' + nombresY(PF.a) + ', en su tablet') + (pfEnSesion() ? '. Tu sesión quedó en pausa' : '') + '.</span>' +
       '<p>Con dolor de pecho, mareo o falta de aire: pará y avisá ya a quien tengas cerca.</p></div>' +
       '<button class="btn" data-pfx="bien">Ya estoy bien</button><button class="link" data-pfx="cancel" style="min-height:44px">Fue sin querer</button>';
     $('#salaSheet').hidden = false;
   }
   function pfAbrir(){ if (PF) return pfEstadoHoja(); pfHoja(); }
   function pfPedir(mot, sinHoja){
-    const a = PF_TURNO ? 'Lucas' : PF_SALA;
+    const a = salaProfes(); if (!a.length) { $('#salaSheet').hidden = true; return pfHoja(); }   // sin profes en sala, no hay a quién mandarlo
     PF = { mot:mot, t:0, a:a, est:mot === 'emerg' ? 'emerg' : 'env', quien:null, donde:pfDonde() };
     if (mot === 'emerg') {
       if (pfEnSesion() && !SALA.pausa) { SALA.pausa = true; SALA.pausaT0 = Date.now(); callar(); }
       pfPintar(); return pfEmergHoja();
     }
-    toast(mot === 'emerg' ? 'Avisamos a los profes y a recepción' : 'Avisamos a los profes de la sede' + (mot === 'anda' ? ' y a Viva' : ''));
+    toast('Le llegó a ' + nombresY(a));
     pfPintar();
     if (sinHoja) return;
     const fi = pfEnSesion() ? curF() : -1, st = pfEnSesion() ? steps()[SALA.step] : '';
     if (mot === 'anda' && fi >= 0 && st !== 'act' && st !== 'car') return salaCambiarOcupada();   // mientras, las otras de la sede que eligió el profe
     if (mot === 'molesta') {   // el protocolo de molestia que ya existe: si duele, pará; la alternativa del profe
-      const base = fi >= 0 && st !== 'act' && st !== 'car' ? SALA.P.fue[fi] : null, k = base && base.alt.length ? base.alt.length - 1 : -1, al = k >= 0 ? base.alt[k] : null;
-      $('#salaSheetIn').innerHTML = '<span class="h2">Si duele, pará</span><span class="muted" style="line-height:1.45">No hace falta forzar. Los profes ya saben' + (al ? '; mientras, probá con esta:' : '. Seguí solo con lo que no moleste.') + '</span>' +
-        (al ? '<button class="scmb" data-alt="' + k + '"><b>' + al.n + '</b><span>' + al.zona + (al.kg ? ' · ' + fmtKg(al.kg) + ' kg' : '') + '</span></button>' : '') +
-        '<button class="btn ghost" data-close>Espero a ' + a + '</button>';
+      const base = fi >= 0 && st !== 'act' && st !== 'car' ? SALA.P.fue[fi] : null;
+      $('#salaSheetIn').innerHTML = '<span class="h2">Si duele, pará</span><span class="muted" style="line-height:1.45">No hace falta forzar. Le llegó a ' + nombresY(a) + '.</span>' +
+        (base ? '<button class="btn ghost" data-cm2="saltear">Saltear este ejercicio</button>' : '') +
+        '<button class="btn ghost" data-close>Espero a un profe</button>';   // T36 fila 30: ninguna alternativa sin un profe que la valide
       $('#salaSheet').hidden = false;
     }
   }
@@ -1971,10 +1987,10 @@
     const b = $('#profeFab'); if (!b) return;
     const on = curScr === 'hoy' && enSala() && !(CAJA && CAJA.abierta && !CAJA.chica) && !$('#nav').hidden;
     if (b.hidden === on) b.hidden = !on; if (!on) return;
-    const lbl = !PF ? 'Llamar a mi profe' : PF.est === 'env' ? 'Avisamos a los profes' : PF.est === 'va' ? 'Un profe lo tomó' : PF.est === 'cer' ? 'Cerrado' : PF.est === 'nadie' ? 'Sin respuesta' : 'Ayuda pedida';
+    const lbl = !PF ? 'Llamar a un profe' : PF.est === 'env' ? 'Pedido enviado' : PF.est === 'va' ? 'Lo tomó ' + PF.quien : PF.est === 'cer' ? 'Cerrado' : PF.est === 'nadie' ? 'Sin respuesta' : 'Ayuda pedida';
     const cls = 'profefab' + (PF ? ' pf-' + PF.est : ''), h = ICO_PROFE + '<span>' + lbl + '</span>' + (PF ? '<i class="pfdot" aria-hidden="true"></i>' : '');
     if (b.className !== cls) b.className = cls;
-    if (b.dataset.h !== h) { b.innerHTML = h; b.dataset.h = h; b.setAttribute('aria-label', PF ? 'Llamar a mi profe. ' + pfTxt() : 'Llamar a mi profe'); }
+    if (b.dataset.h !== h) { b.innerHTML = h; b.dataset.h = h; b.setAttribute('aria-label', PF ? 'Llamar a un profe. ' + pfTxt().replace(/<[^>]+>/g, '') : 'Llamar a un profe'); }
   }
   function pfPintar(){
     if (CAJA && CAJA.abierta) cajaRender();
@@ -1997,11 +2013,11 @@
     if (PF && MOM !== 'sala' && MOM !== 'sesion') PF = null;
     if (PF) {
       PF.t += mtVel(); const t = PF.t, llega = PF_LLEGA[PF_RESP];
-      if (PF.est === 'env' && llega != null && t >= llega) { PF.est = 'va'; PF.quien = true; PF.tva = t; toast('Un profe lo tomó'); pfPintar(); }
+      if (PF.est === 'env' && llega != null && t >= llega) { PF.est = 'va'; PF.quien = PF.a[0].n; PF.tva = t; toast('Lo tomó ' + PF.quien); pfPintar(); }
       else if (PF.est === 'env' && llega == null && t >= PF_NADIE) { PF.est = 'nadie'; toast('Todavía nadie lo tomó'); pfPintar(); }
-      else if (PF.est === 'va' && PF_RESP === 'cerrado' && t - PF.tva >= PF_CIERRA) { PF.est = 'cer'; toast('Un profe lo cerró'); pfPintar(); }
+      else if (PF.est === 'va' && PF_RESP === 'cerrado' && t - PF.tva >= PF_CIERRA) { PF.est = 'cer'; toast(PF.quien + ' lo cerró'); pfPintar(); }
       else if (PF.est === 'cer' && t - PF.tva >= PF_CIERRA + 120) { PF = null; pfPintar(); }
-      else if (PF.est === 'emerg' && !PF.quien && t >= PF_EMERG) { PF.quien = true; toast('Un profe lo tomó'); pfPintar(); }
+      else if (PF.est === 'emerg' && !PF.quien && t >= PF_EMERG) { PF.quien = PF.a[0].n; toast('Lo tomó ' + PF.quien); pfPintar(); }
     }
     pfFab();
   }, 1000);
@@ -2017,11 +2033,9 @@
   });
   // Panel de demo: su profe en el turno o no, y quién contesta
   function pfSync(){
-    $$('#pfTurno [data-pft]').forEach(x => x.setAttribute('aria-pressed', (x.dataset.pft === '1') === PF_TURNO));
     $$('#pfResp [data-pfr]').forEach(x => x.setAttribute('aria-pressed', x.dataset.pfr === PF_RESP));
   }
-  $('#pfTurno').addEventListener('click', e => { const b = e.target.closest('[data-pft]'); if (!b) return; PF_TURNO = b.dataset.pft === '1'; PF = null; pfSync(); pfPintar(); toast(PF_TURNO ? 'Lucas está en el turno' : 'Lucas no está en el turno: avisamos a los profes de la sede'); });
   $('#pfResp').addEventListener('click', e => { const b = e.target.closest('[data-pfr]'); if (!b) return; PF_RESP = b.dataset.pfr; PF = null; pfSync(); pfPintar();
-    toast({ tomado:'Un profe toma el pedido', cerrado:'Un profe toma el pedido y lo cierra', nadie:'Ningún profe lo toma' }[PF_RESP]); });
+    toast({ tomado:'Un profe de la sala toma el pedido', cerrado:'Un profe de la sala lo toma y lo cierra', nadie:'Ningún profe lo toma' }[PF_RESP]); });
   $('#pfVer').addEventListener('click', () => { $('#demoSheet').hidden = true; if (MOM !== 'sesion') setMom('sesion'); go('hoy'); if (SEG === null) { SEG = 'guiame'; sgSync(); } renderSala(); cajaAbrir(); pfHoja(); });
   pfSync();
