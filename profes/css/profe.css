@@ -264,3 +264,20 @@ button.se:last-child{border-bottom:none}
 .demo pre{margin:0;background:var(--fondo);border:1px solid var(--borde);border-radius:8px;padding:8px;font-size:12px;line-height:1.35;white-space:pre-wrap;word-break:break-all}
 #alerta{position:absolute;top:0;left:0;right:0;z-index:25;min-height:64px;background:var(--peligro);color:var(--fondo);display:flex;align-items:center;justify-content:center;gap:16px;padding:8px 16px;font-size:16px;font-weight:600}
 #alerta .btn{min-height:48px;background:var(--fondo);border-color:var(--fondo);color:var(--texto)}
+
+/* Tanda 3 · buscador de ejercicios, variante por serie, nota al socio */
+.bus{width:100%;box-sizing:border-box;min-height:48px;margin:0 0 10px;padding:0 14px;border-radius:10px;border:1px solid var(--borde);background:var(--fondo);color:var(--texto);font-size:16px}
+.seg.vari button{font-size:14px}
+#fNota{width:100%;box-sizing:border-box;min-height:64px;padding:10px 12px;border-radius:10px;border:1px solid var(--borde);background:var(--fondo);color:var(--texto);font:inherit;font-size:15px;resize:none}
+.tnota{display:flex;flex-direction:column;gap:2px;margin:6px 0;padding:8px 10px;border-radius:8px;background:var(--panel)}
+.tnota b{font-size:12px}.tnota span{font-size:13px}
+.rnota{margin:8px 0;padding:10px 12px;border-radius:10px;background:var(--panel)}.rnota p{margin:4px 0 0}
+
+/* Tanda 3 · tablet de 8,7" (medido el 3/12): el buzón no se aplasta, "Contestar y cerrar" siempre a la vista, "A probar" entero, Demo dentro del menú */
+.buz .col>*{flex-shrink:0}
+#buzLinea{min-height:48px;flex:none}
+.buz [data-a=buzCerrar]{position:sticky;bottom:0;z-index:2;box-shadow:0 -14px 18px var(--fondo)}
+@media (max-width:1000px){.stpv.txt{font-size:12px;padding:0}}
+.menu{overflow-y:auto}
+.menu #demoFab{position:static;flex:none;opacity:1;width:100%;padding:0 6px}
+.pc .menu #demoFab{width:auto;align-self:flex-start}

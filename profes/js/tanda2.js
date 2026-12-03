@@ -21,7 +21,7 @@
     ayuda_ya: { n: 'Ayuda ya', sala: true, op: [['lo_atendi', 'Lo atendí'], ['llamamos_a_emergencias', 'Llamamos a emergencias'], ['no_era_nada', 'No era nada']] },
     no_funciona: { n: 'No funciona', sala: true, op: [['reportada', 'Reportada a mantenimiento'], ['ya_anda', 'Ya anda'], ['no_era_la_maquina', 'No era la máquina']] }
   };
-  function opTxt(k) { var t = k === 'cambie_la_rutina' ? 'Te cambié la rutina' : null; Object.keys(TIPO).forEach(function (q) { TIPO[q].op.forEach(function (o) { if (o[0] === k) t = o[1]; }); }); return t; }
+  function opTxt(k) { var t = k === 'cambie_la_rutina' ? 'Te cambié la rutina' : k === 'no_sigue' ? 'No sigue en el gimnasio' : null; Object.keys(TIPO).forEach(function (q) { TIPO[q].op.forEach(function (o) { if (o[0] === k) t = o[1]; }); }); return t; }
   function pasada(p) { return p.estado === 'abierto' && Date.now() - p.abiertoEn > 2 * DIA; }   // 48 horas sin respuesta: propuesto, sin medir
   function mia(p) { return !TIPO[p.tipo].sala && p.personaId === yo(); }
   // De la sede: lo de la sala, y el mensaje o pedido de otro profe que pasó 48 horas sin respuesta. Ese llega SIN el texto: el socio se lo escribió a su profe.
@@ -45,17 +45,18 @@
   function detalle(p) {
     var s = a.socio(p.socioEvoId), t = TIPO[p.tipo], r = a.rutFirmada(s), c = s.vivapp.cuidar, para = p.personaId && p.personaId !== yo() ? a.persona(p.personaId) : null, o = '';
     o += '<div class="dt"><span class="av g">' + ini(s) + '</span><span class="ft"><h2>' + h(nom(s)) + '</h2><span>' + t.n + ' · ' + a.hace(p.abiertoEn) + (para ? ' · era para ' + h(para.nombre) + ' y pasó a la sede' : '') + '</span></span><button class="btn" data-a="buzFicha" data-id="' + s.socioEvoId + '">Su ficha</button></div>';
-    if (t.sala) o += '<div class="caja' + (p.tipo === 'ayuda_ya' ? ' urg' : '') + '"><span class="lbl">Dónde</span><b>' + h(zonaTxt(p)) + '</b><span class="fuente">De la sala llega quién y dónde, nunca el motivo.' + (p.tipo === 'ayuda_ya' ? ' También avisó a recepción.' : p.tipo === 'no_funciona' && MQ[p.zona] ? ' Queda como reporte de la máquina.' : '') + '</span></div>';
+    if (t.sala) o += '<div class="caja' + (p.tipo === 'ayuda_ya' ? ' urg' : '') + '"><span class="lbl">Dónde</span><b>' + h(zonaTxt(p)) + '</b><span class="fuente">De la sala llega quién y dónde, nunca el motivo.' + (p.tipo === 'ayuda_ya' ? ' Llega a todos los profes de la sede, en la tablet; recepción no lo recibe.' : p.tipo === 'no_funciona' && MQ[p.zona] ? ' Queda como reporte de la máquina.' : '') + '</span></div>';
     else if (p.tipo === 'para_cuidar' && c) o += '<div class="caja cuidar"><span class="lbl">Pidió que lo cuides ' + DEV + '</span><b>' + c.zona[0].toUpperCase() + c.zona.slice(1) + ' ' + c.lado + ' · desde el ' + a.fch(c.desde) + '</b><p>“' + h(c.texto) + '”</p></div>';
     else if (para) o += '<div class="caja"><span class="lbl">Lo que escribió</span><p class="muted">Se lo escribió a ' + h(para.nombre) + ': el texto lo ve solo su profe. Acá llega que está esperando respuesta.</p></div>';
     else o += '<div class="caja"><span class="lbl">Lo que escribió ' + DEV + '</span><p>“' + h(p.textoVivapp) + '”</p></div>';
+    if (a.plan(s)) o += '<div class="avi">' + a.plan(s).txt + '. ' + (s.estadoPlan === 'baja' ? 'Lo que escribió no se borra: cerralo con una opción.' : 'Sigue siendo tu alumno.') + '</div>';
     o += '<p class="fuente">' + (r ? 'Su rutina: ' + h(a.nombre(r)) + ', hasta el ' + a.fch(r.vigenteHasta) + '.' : 'Todavía no tiene una rutina firmada.') + '</p>';
     if (p.estado === 'cerrado') return o + '<div class="caja"><span class="lbl">Respuesta ' + chip('cerrado', 'exito') + '</span><b>' + opTxt(p.cierre) + '</b>' + (p.lineaVivapp ? '<p>“' + h(p.lineaVivapp) + '” ' + DEV + '</p>' : '') + '<span class="fuente">Cerrado ' + a.hace(p.cerradoEn) + '. ' + h(s.nombre) + ' lo ve en su app. Si escribe de nuevo, es otra entrada.</span></div>';
     if (t.sala && p.estado === 'abierto') return o + '<button class="btn pri alto" data-a="buzVoy" data-id="' + p.id + '">Voy</button><p class="fuente">Al tocar “Voy”, ' + h(s.nombre) + ' ve en su app que un profe lo tomó, sin tu nombre.</p>';
     if (t.sala && p.tomadoPor !== yo()) return o + '<p class="muted">Lo tomó ' + h(a.persona(p.tomadoPor).nombre) + ' ' + a.hace(p.tomadoEn) + '.</p>';
     o += '<span class="lbl">' + (t.sala ? '¿Qué pasó?' : 'Contestale con una opción') + '</span><div class="ops">';
     if (p.tipo === 'cambio_rutina' && !para) o += '<button class="opb" data-a="buzArmar" data-id="' + p.id + '">Le cambio la rutina<span>Abre el armado; se cierra al firmar</span></button>';
-    t.op.filter(function (q) { return !para || q[0] === 'lo_vemos_en_la_sala'; }).forEach(function (q) { o += '<button class="opb' + (S().buzOp === q[0] ? ' on' : '') + '" data-a="buzOp" data-v="' + q[0] + '" aria-pressed="' + (S().buzOp === q[0]) + '">' + q[1] + '</button>'; });
+    (s.estadoPlan === 'baja' ? [['no_sigue', 'No sigue en el gimnasio']] : []).concat(t.op).filter(function (q) { return !para || q[0] === 'lo_vemos_en_la_sala' || q[0] === 'no_sigue'; }).forEach(function (q) { o += '<button class="opb' + (S().buzOp === q[0] ? ' on' : '') + '" data-a="buzOp" data-v="' + q[0] + '" aria-pressed="' + (S().buzOp === q[0]) + '">' + q[1] + '</button>'; });
     o += '</div><label class="lbl" for="buzLinea">Una línea, si querés ' + DEV + '</label><textarea id="buzLinea" rows="2" maxlength="140">' + h(S().buzLinea || '') + '</textarea>';
     return o + '<button class="btn pri alto" data-a="buzCerrar"' + (S().buzOp ? '' : ' disabled') + '>' + (t.sala ? 'Cerrar' : 'Contestar y cerrar') + '</button>';
   }
@@ -97,7 +98,8 @@
 
   // ---------- Mis alumnos y buscar ----------
   function estRut(s) {
-    var r = a.rutFirmada(s), n;
+    var r = a.rutFirmada(s), n, pl = a.plan(s);
+    if (pl) return chip(pl.pausa ? 'en pausa hasta el ' + a.fch(s.planHasta) : 'dio de baja', pl.pausa ? 'aviso' : '');
     if (!r) return a.rutIA(s) ? chip('rutina por validar', 'aviso') : chip('sin rutina', 'aviso');
     n = a.entre(a.hoy(), r.vigenteHasta);
     return n < 0 ? chip('rutina vencida', 'peligro') : n < 7 ? chip(n === 0 ? 'vence hoy' : 'vence en ' + n + ' días', 'aviso') : chip('rutina al día', 'exito');
