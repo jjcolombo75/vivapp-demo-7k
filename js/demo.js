@@ -112,7 +112,7 @@
   });
   $('#cerrarMes').addEventListener('click', cerrarMesDemo);
   function cerrarMesDemo(){
-    if (MURK === 'nueva') { toast('La socia nueva todavía no tiene un mes entero: elegí 3 meses o 1 año'); return; }
+    if (MURK === 'nueva') { toast('Un alta nueva todavía no tiene un mes entero: elegí 3 meses o 1 año'); return; }
     $('#demoSheet').hidden = true;
     const now = HOY_D, id = 'm' + now.getFullYear() + '-' + now.getMonth();
     const v = tv(serie().slice(-1)[0].f); let ti = 0; zonas().forEach((q, k) => { if (v >= q[0]) ti = k; }); if (LET_ON) ti = letEstado().ci; // T32
@@ -242,22 +242,24 @@
   // Agregar un escenario = una línea en ESCENARIOS (nombre, lo que fija, a dónde lleva). Lo que no fija queda como en BASE.
   // Agregar un control = una fila en html/demo.html, en su sección; si es transversal, también su clave en BASE y en aplicar().
   const ESCENARIOS = [
-    ['Socia nueva, día del alta', { ant:'nueva', nv:0, fit:0, rut:'base', dia1:true }, 'inicio'],   // T36: abre el primer día (R8)
-    ['Socia nueva, semana 1', { ant:'nueva', nv:1, fit:0 }, 'inicio'],
-    ['Socia nueva, día 14 sin primera visita', { ant:'nueva', nv:2, aus:14, fit:0 }, 'inicio'],
-    ['Socia nueva, revisión de la semana 4', { ant:'nueva', nv:4, fit:0 }, 'inicio'],
+    ['Alta nueva, día del alta', { ant:'nueva', nv:0, fit:0, rut:'base', dia1:true }, 'inicio'],   // T36: abre el primer día (R8)
+    ['Alta nueva, semana 1', { ant:'nueva', nv:1, fit:0 }, 'inicio'],
+    ['Alta nueva, día 14 sin primera visita', { ant:'nueva', nv:2, aus:14, fit:0 }, 'inicio'],
+    ['Alta nueva, revisión de la semana 4', { ant:'nueva', nv:4, fit:0 }, 'inicio'],
     ['Habitual que viene menos: 10 días sin venir', { exp:'habitual', est:1, aus:10 }, 'inicio'],
     ['Habitual en la sala, noche llena, con auriculares', { exp:'habitual', mom:'sala', sl:1, voz:1, au:1 }, 'hoy'],
     ['Avanzado, semana completa, VIVA Flow', { ant:'1a', est:3, sem:'completa' }, 'inicio'],
     ['Avanzado edita su rutina', { ant:'1a', dia:1 }, 'hoy'],
-    ['Vuelve de una pausa (4 semanas sin venir)', { exp:'habitual', et:'vuelvo', aus:28 }, 'hoy'],
+    ['Vuelve de una pausa (4 semanas sin venir)', { exp:'habitual', et:'vuelvo', aus:28, sem:'cero' }, 'hoy'],
     ['Menor de 18, rutina del profe', { et:'menor' }, 'hoy'],
     ['Con molestia en el hombro', { exp:'habitual', et:'molestia' }, 'inicio'],
     ['60 o más', { et:'60' }, 'hoy'],
     ['Sin registros en Entrenar', { exp:'habitual', sem:'sinreg' }, 'inicio'],
     ['6 meses: Progreso con historia e Índice FIT', { ant:'6m', fit:3 }, 'progreso'],
-    ['Plan que vence y saldo pendiente', { plan:true, saldo:true }, 'inicio']
+    ['Plan que vence y saldo pendiente', { plan:true, saldo:true }, 'inicio'],
+    ['Socio de prueba: vuelve después de 3 meses', { ant:'1a', exp:'habitual', et:'vuelvo', aus:90, sem:'cero', rut:'nada', sinprofe:true }, 'inicio']   // T38 (3/12): el caso de Juanjo; arranca la demo y es el de "Reiniciar". Va al final para no correr los índices de las sondas
   ];
+  const ESC_J = ESCENARIOS.length - 1;
   const BASE = { ant:'3m', et:'normal', est:2, aus:0, sem:'mitad', mom:'antes', sl:0, sg:0, voz:0, au:1, rap:1, ds:2, fit:3, obj:null, dia:1, plan:false, saldo:false };
   var AUS_N = 0, DM_ESC = -1;
   const DM_LS = 'vivapp.demo.panel';
@@ -307,25 +309,25 @@
     setObj(c.obj); setDia(c.dia); setPlan(c.plan); setSaldo(c.saldo);
     if (c.nv != null) { dmTap('[data-exp="arranco"]'); nvAplicar(c.nv); setAus(c.aus); }
     if (LET_ON) letEsc(c);
-    RUT_E = c.rut || 'firmada'; SIN_RUT = false; PROFE_ASIG = true; REG_ON = null; EN_SALA = 3; NOTA_ON = true; t36Sync(); if (NUEVO != null) nvRender();   // T36: cada escenario, con su rutina
+    RUT_E = c.rut || 'firmada'; SIN_RUT = false; PROFE_ASIG = !c.sinprofe; REG_ON = null; EN_SALA = 3; NOTA_ON = true; t36Sync(); rutPintar(); renderMuralHome(); renderAvisos();   // T36: cada escenario, con su rutina (T38: y Tu mes y los avisos al día)
   }
-  $('#escPick').innerHTML = ESCENARIOS.map((s, i) => '<button data-esc="' + i + '" aria-pressed="false">' + s[0] + '</button>').join('');
+  $('#escPick').innerHTML = [ESC_J].concat(ESCENARIOS.map((_, i) => i).filter(i => i !== ESC_J)).map(i => '<button data-esc="' + i + '" aria-pressed="false">' + ESCENARIOS[i][0] + '</button>').join('');   // el de Juanjo, primero
   $('#escPick').addEventListener('click', e => { const b = e.target.closest('[data-esc]'); if (!b) return; const s = ESCENARIOS[+b.dataset.esc];
     DM_ESC = +b.dataset.esc; aplicar(s[1]);
     if (s[1].dia1) { dmFin(null, null); primerDia(); return; }
     dmFin(s[2], s[0]); });
-  $('#dmReset').addEventListener('click', () => { dmTap('[data-gen=""]'); DM_ESC = 0; aplicar(ESCENARIOS[0][1]); dmFin('inicio', 'Demo reiniciada: ' + ESCENARIOS[0][0]); });
+  $('#dmReset').addEventListener('click', () => { dmTap('[data-gen=""]'); DM_ESC = ESC_J; aplicar(ESCENARIOS[ESC_J][1]); dmFin('inicio', 'Demo reiniciada: ' + ESCENARIOS[ESC_J][0]); });
   // Controles nuevos del nivel 2
   $('#demoSheet').addEventListener('click', e => { const t = e.target; let b;
     if ((b = t.closest('[data-ant]'))) { setAnt(b.dataset.ant); return dmFin('progreso', 'Antigüedad: ' + b.textContent + '. Progreso y Tu mural con esa historia'); }
-    if ((b = t.closest('[data-aus]'))) { setAus(+b.dataset.aus); return dmFin('inicio', AUS_N ? 'La socia no viene hace ' + AUS_N + ' días' : 'La socia viene seguido'); }
+    if ((b = t.closest('[data-aus]'))) { setAus(+b.dataset.aus); return dmFin('inicio', AUS_N ? 'No viene hace ' + AUS_N + ' días' : 'Viene seguido'); }
     if ((b = t.closest('[data-objd]'))) { setObj(b.dataset.objd); return dmFin('inicio', 'Objetivo: ' + b.textContent); }
     if ((b = t.closest('[data-plan]'))) { setPlan(b.dataset.plan === 'vence'); return dmFin('inicio', venceCorto() ? 'El plan vence en 3 días: aviso en Inicio' : 'Plan al día'); }
     if ((b = t.closest('[data-debito]'))) { DEBITO = b.dataset.debito === '1'; renderClub(); $$('#debPick .opt').forEach(x => x.setAttribute('aria-pressed', x === b)); return dmFin('beneficios', DEBITO ? 'Con débito: entra al Club VIVA' : 'Sin débito: Club VIVA lo invita a adherirse'); }
     if ((b = t.closest('[data-saldo]'))) { setSaldo(b.dataset.saldo === '1'); return dmFin('inicio', deuda ? 'Con saldo pendiente' : 'Sin saldo pendiente'); }
     if ((b = t.closest('[data-nv]'))) { const k = +b.dataset.nv;   // T11 · semana del programa de las primeras 8 semanas
       if (k >= 0) { if (ETAPA !== 'normal') dmB('[data-etg="etapa"] [data-et="normal"]').click(); setAnt('nueva'); dmTap('[data-exp="arranco"]'); dmTap('[data-fit="0"]'); }
-      nvAplicar(k < 0 ? null : k); return dmFin('inicio', k < 0 ? 'Fuera de las primeras 8 semanas' : k ? 'Socia nueva · semana ' + k + ' de 8' : 'Socia nueva · día del alta'); }
+      nvAplicar(k < 0 ? null : k); return dmFin('inicio', k < 0 ? 'Fuera de las primeras 8 semanas' : k ? 'Alta nueva · semana ' + k + ' de 8' : 'Socia nueva · día del alta'); }
     if (t.closest('#nvVolvio')) { if (NUEVO == null || NUEVO < 3) { setAnt('nueva'); dmTap('[data-exp="arranco"]'); dmTap('[data-fit="0"]'); nvAplicar(5); } else nvAplicar(NUEVO);
       nvVolvio(); return dmFin('inicio', 'Volvió hoy después de 14 días'); }
     if ((b = t.closest('[data-dia]'))) { setDia(+b.dataset.dia); return dmFin('hoy', 'Hoy: Día ' + b.textContent); }
@@ -539,7 +541,7 @@
 //#bloque 349
   // ===== T28 · la H en el panel: perfil, momento de la semana, día de la socia nueva, su primera semana, comparación, People y muro =====
   var SH_OPC = { perfil:['banda', 'sola', 'duo'], mom:['lun', 'mie', 'dom'], dia:[1, 8, 22], vino:[3, 1] };
-  var SH_PTXT = { banda:'Martina, Sarmiento, de Dúo dinamita (cinco). La fijada es el cruce de la semana con Las del mediodía; después, la foto de Lu, el momento de Cris, la sede y VIVA.',
+  var SH_PTXT = { banda:'Juanjo, Sarmiento, de Dúo dinamita (cinco). La fijada es el cruce de la semana con Las del mediodía; después, la foto de Lu, el momento de Cris, la sede y VIVA.',
     sola:'Sofi, alta el lunes 2/11 en Sarmiento, meta 3, no conoce a nadie. Día 1, 8 o 22 (abajo). La puerta, su camada como número y los rayos de su sede.',
     duo:'Sofi y Cami, que vinieron juntas el lunes 2/11. La fijada es el dúo: cada semana que cumplen las dos, se enciende un tubo; "Voy mañana".' };
   if (dmMem.socH) { const x = dmMem.socH; Object.keys(SH_OPC).forEach(k => { if (SH_OPC[k].includes(x[k])) SH[k] = x[k]; }); SH.comp = x.comp !== false; SH.people = !!x.people; SH.muro = x.muro === 'poco' ? 'poco' : 'lleno'; }
@@ -555,7 +557,7 @@
     if (SOC_V === 'H') { if (SH.h) shCerrar(); $('#shHoja').hidden = true; shRender(); }
   }
   shSave(); socSync();
-  var SH_PN = { banda:'Con banda (Martina)', sola:'Nueva, sola (Sofi)', duo:'Nueva, en dúo (Sofi y Cami)' }, SH_MN = { lun:'Lunes: el resultado y rival nuevo', mie:'Miércoles: cómo vamos', dom:'Domingo: se define hoy' };
+  var SH_PN = { banda:'Con banda (Juanjo)', sola:'Nueva, sola (Sofi)', duo:'Nueva, en dúo (Sofi y Cami)' }, SH_MN = { lun:'Lunes: el resultado y rival nuevo', mie:'Miércoles: cómo vamos', dom:'Domingo: se define hoy' };
   $('#demoSheet').addEventListener('click', e => { let b;
     const aH = msg => { SH.visto = {}; SH.puertaNo = false; SH.prop = []; SH.voy = false; SOC_V = 'H'; shSave(); socSave(); socSync(); return dmFin('social', msg); };
     if ((b = e.target.closest('[data-shpf]'))) { SH.perfil = b.dataset.shpf; return aH('Social H · ' + SH_PN[SH.perfil]); }
@@ -569,7 +571,7 @@
 
 //#bloque 350
   // ===== T29 · la I en el panel: perfil (con banda, solo dúo, sin vínculos) y volver a preguntar quién ve el "voy" =====
-  var SI_PTXT = { banda:'Martina, miércoles 18/11, de Dúo dinamita (cinco), vinculada además con Lu. Arriba, quién de los suyos dijo voy hoy; abajo, el cruce con Las del mediodía.',
+  var SI_PTXT = { banda:'Juanjo, miércoles 18/11, de Dúo dinamita (cinco), vinculada además con Lu. Arriba, quién de los suyos dijo voy hoy; abajo, el cruce con Las del mediodía.',
     duo:'Sofi, día 8 (lunes 9/11), en dúo con Cami y vinculada con Ana. Abajo, el dúo: un tubo por cada semana que cumplen las dos.',
     sin:'Alguien que todavía no se vinculó con nadie: su código de cuatro cifras para mostrar en la sala. Sin "voy": no lo vería nadie.' };
   if (dmMem.socI) { const x = dmMem.socI; if (x.perfil in SI_PTXT) SI.perfil = x.perfil; if (x.mom === 'mie' || x.mom === 'dom') SI.mom = x.mom; }
@@ -584,7 +586,7 @@
     if (SOC_V === 'I') { if (SI.h) siCerrar(); $('#siHoja').hidden = true; siRender(); }
   }
   siSave(); socSync();
-  var SI_PN = { banda:'Con banda (Martina)', duo:'Solo dúo (Sofi y Cami)', sin:'Sin vínculos' };
+  var SI_PN = { banda:'Con banda (Juanjo)', duo:'Solo dúo (Sofi y Cami)', sin:'Sin vínculos' };
   $('#demoSheet').addEventListener('click', e => { let b;
     const aI = msg => { SI.voy = false; SI.man = false; SI.franja = ''; SOC_V = 'I'; siSave(); socSave(); socSync(); return dmFin('social', msg); };
     if ((b = e.target.closest('[data-sipf]'))) { SI.perfil = b.dataset.sipf; SI.ok = null; return aI('Social I · ' + SI_PN[SI.perfil]); }
@@ -842,7 +844,7 @@
     $$('#notaPick [data-nota]').forEach(x => x.setAttribute('aria-pressed', x === b)); renderEntHoy();
     dmFin('hoy', NOTA_ON ? 'Con una nota de su profe, con cara, nombre y fecha' : 'Sin nota: no se muestra nada');
   });
-  // El primer día (R8): ingreso → consentimiento del beta → onboarding → Inicio. Se abre con el escenario "Socia nueva, día del alta".
+  // El primer día (R8): ingreso → consentimiento del beta → onboarding → Inicio. Se abre con el escenario "Alta nueva, día del alta".
   function primerDia(){
     $('#demoSheet').hidden = true; OB.hecho = false; OB.later = 0; OB.reofrecer = false; BETA_OK = false;
     obAbrir(); if (curScr !== 'onbE') return; OB.dia1 = true; OB.step = 'ing'; obRender();
@@ -854,3 +856,6 @@
     $$('#salaPick [data-ensala]').forEach(x => x.setAttribute('aria-pressed', +x.dataset.ensala === EN_SALA));
     $$('#notaPick [data-nota]').forEach(x => x.setAttribute('aria-pressed', (x.dataset.nota === '1') === (NOTA_ON !== false)));
   }
+//#bloque 995
+  // T38 (3/12): la maqueta abre con el socio de prueba (Juanjo vuelve después de 3 meses). El panel y "Reiniciar la demo" lo vuelven a poner.
+  { const t0 = toast; toast = () => {}; try { DM_ESC = ESC_J; aplicar(ESCENARIOS[ESC_J][1]); dmSync(); } catch (e) { console.error(e); } finally { toast = t0; } go('inicio'); }

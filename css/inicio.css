@@ -253,3 +253,6 @@
 .app[data-chalo="no"] .nav .navacc.spin .nai::after{display:none}
 .app:not([data-est="v122"]):not([data-chalo="no"]) .nav .navacc[data-ce="hecha"] .nai{box-shadow:0 0 16px color-mix(in srgb,var(--dat) 55%,transparent),inset 0 0 10px color-mix(in srgb,var(--dat) 22%,transparent)}
 .app:not([data-est="v122"]):not([data-chalo="no"]) .nav .navacc[data-ce="nada"] .nai{box-shadow:0 0 12px rgba(255,255,255,.12)}
+/* T38 (59): sin ritmo, la aguja queda apagada: ningún tramo y sin brillo */
+.gauge.sr .boltglow{opacity:.35;filter:none}
+.gauge.sr .boltglow path{filter:none}

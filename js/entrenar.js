@@ -196,7 +196,7 @@
     if (ses.di === r.next) r.next = (r.next + 1) % r.dias.length;
     const sum = { min: Math.max(1, Math.round(secs / 60)), series: 0, total: 0, kg: 0 };
     rutinas[ses.rid].dias[ses.di].ex.forEach((k, i) => { if (!ses.vals[i]) { sum.total += lib[k].sets.length; return; } sum.total += lib[k].sets.length; ses.vals[i].forEach((v, j) => { if (ses.done[i] && ses.done[i][j]) { sum.series++; if (!esTiempo(k)) sum.kg += (v.kg || 0) * (v.reps || 0); } }); });
-    if (modo !== 'ppu') { cargaHist[cargaHist.length - 1] += sum.kg; showSum(sum); if (!visHoy) { visHoy = true; } semSesion(); hoyEntreno = true; MOM = 'despues'; sesHecha = true; syncMomPick(); renderForma(); renderHoy(); renderAcc(); }
+    if (modo !== 'ppu') { cargaHist[cargaHist.length - 1] += sum.kg; showSum(sum); semSesion(); MOM = 'despues'; sesHecha = true; syncMomPick(); renderForma(); renderHoy(); renderAcc(); }
     stopRest(); renderRoutines(); renderToday(); renderAvance(); renderRecords(); renderProg();
     if (modo === 'ppu') renderPpuTrain(); else renderDesafios();
     go(modo === 'ppu' ? 'ppuTrain' : 'progreso'); toast(feelMsg || (modo !== 'ppu' && Object.keys(ses.prs).length ? '¡Récord! Guardado en tu progreso' : 'Entrenamiento guardado')); feelMsg = null;
@@ -811,7 +811,7 @@
     if (rec) { const h = hist.remo; if (h) { const last = h[h.length - 1]; if (last[0] === hoyLbl) last[1] = S.F[remo].kg; else h.push([hoyLbl, S.F[remo].kg]); } }
     CIERRE_K = S.P.fue.filter((f, i) => S.F[i].done && !S.F[i].decl && !S.F[i].swap).map(f => f.k);
     r.next = (r.next + 1) % r.dias.length; const nx = r.dias[r.next];
-    if (!NOENT) { hoyEntreno = true; visHoy = true; } MOM = 'despues'; sesHecha = true; syncMomPick();
+    MOM = 'despues'; sesHecha = true; syncMomPick();
     renderForma(); renderHoy(); renderToday(); renderAcc(); renderEntHoy(); renderRoutines(); PROG_MIN = min; renderAvance(); renderRecords(); renderProg();
     const lect = cierreLect(S, completa, min, rec ? S.F[remo].kg : null);  // T17: nombra lo hecho, no reprocha lo que faltó
     renderSemana(); const sv = $('#wkBox .eqsvg'), comp = semCompleta(), cump = semCumplida();
@@ -819,7 +819,7 @@
       '<p class="sv big">' + SV_BOLT + '<span>' + lect + '</span></p>' + tiemposHtml(S) + cierreExtra(S) +
       '<div class="card cisem"><div class="between"><span class="wktit"><span class="sig"><b>Tu</b> <i>semana</i></span>' + (comp ? '<span class="tagi sm"><span>Completa</span></span>' : cump ? '<span class="wkleg2">· Cumplida</span>' : '') + '</span></div>' + (sv ? sv.outerHTML : '') + '</div>' +
       (rec ? '<div class="card cilog"><span style="font-weight:700">Récord en remo sentado: ' + fmtKg(S.F[remo].kg) + ' kg ⚡</span><button class="flowshare" id="ciShare"><svg class="bolt-ico" viewBox="0 0 16 24" aria-hidden="true"><path d="M6.93 1.64 L13.48 0.00 L9.62 8.71 L12.82 8.18 L2.52 24.00 L6.24 13.20 L3.05 13.83 Z" fill="currentColor"/></svg> Contalo en tus historias</button></div>' : '') +
-      (NOENT ? '<span class="small muted cinoent">Tu sesión encendió tu semana. La visita se suma cuando llegue tu entrada.</span>' : '') +
+      '<span class="small muted cinoent">Tu sesión quedó registrada. Tu visita se suma cuando llegue tu entrada.</span>' +
       (CHK === 'cuidar' && CUIDA && !MOLESTIA && !esMenor() ? '<div class="card ciq"><span style="font-weight:700">¿Querés que tengamos en cuenta tu ' + CUIDA.toLowerCase() + ' las próximas veces?</span><div class="grid2" style="gap:8px"><button class="btn sm" data-cq="si">Sí, tenelo en cuenta</button><button class="btn ghost sm" data-cq="no">No, era por hoy</button></div></div>'
         : '<div class="card ciq"><span style="font-weight:700">¿Cómo estuvo?</span><div class="opts g3" id="ciFeel"><button class="opt" data-fl="liviana">Liviana</button><button class="opt" data-fl="justa">Justa</button><button class="opt" data-fl="limite">Al límite</button></div></div>') +
       '<div class="cinext"><span class="small muted">Tu próxima</span><span style="font-weight:700;font-size:17px">Día ' + nx.k + ' · ' + nx.n.toLowerCase() + '</span></div>' +
@@ -1947,12 +1947,12 @@
     $('#salaSheet').hidden = false;
   }
   function pfEmergHoja(){
-    $('#salaSheetIn').innerHTML = '<div class="pfem pfest"><span class="h2">' + (PF.quien ? 'Lo tomó ' + PF.quien : 'Le llegó a los profes de la sala') + '</span>' +
+    $('#salaSheetIn').innerHTML = '<div class="pfem pfest" id="pfemAlert" role="alert" tabindex="-1"><span class="h2">' + (PF.quien ? 'Lo tomó ' + PF.quien : 'Le llegó a los profes de la sala') + '</span>' +
       '<span class="caras">' + (PF.quien ? [PF.quien] : PF.a.map(p => p.n)).map(n => '<span class="carai">' + caraHtml(n) + n + '</span>').join('') + '</span>' +
       '<span>' + (PF.quien ? PF.quien + ' va para donde estás' : 'Le llegó a ' + nombresY(PF.a) + ', en su tablet') + (pfEnSesion() ? '. Tu sesión quedó en pausa' : '') + '.</span>' +
       '<p>Con dolor de pecho, mareo o falta de aire: pará y avisá ya a quien tengas cerca.</p></div>' +
       '<button class="btn" data-pfx="bien">Ya estoy bien</button><button class="link" data-pfx="cancel" style="min-height:44px">Fue sin querer</button>';
-    $('#salaSheet').hidden = false;
+    $('#salaSheet').hidden = false; { const a = $('#pfemAlert'); if (a) a.focus(); }   // T38: foco al abrir (el aviso se lee y la hoja no se pierde)
   }
   function pfAbrir(){ if (PF) return pfEstadoHoja(); pfHoja(); }
   function pfPedir(mot, sinHoja){

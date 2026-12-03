@@ -53,7 +53,7 @@
   function renderAvisoPlan(){
     const nv = pausa ? new Date(VENCE.getTime() + pausa.n * 864e5) : VENCE, dias = Math.round((nv - HOY0) / 864e5);
     PLAN_AV = deuda || dias <= 5; $('#planAviso').hidden = !PLAN_AV; avisosLater();
-    $('#paTxt').textContent = deuda ? 'Tenés un saldo pendiente. Regularizalo para seguir sumando en Club VIVA.' : dias <= 0 ? 'Tu plan vence hoy. Renovalo en un toque.' : 'Tu plan vence en ' + dias + (dias === 1 ? ' día' : ' días') + ' (' + ddmm(nv) + '). Renovalo en un toque.';
+    $('#paTxt').textContent = deuda ? 'Tenés un saldo pendiente.' : dias <= 0 ? 'Tu plan vence hoy. Renovalo en un toque.' : 'Tu plan vence en ' + dias + (dias === 1 ? ' día' : ' días') + ' (' + ddmm(nv) + '). Renovalo en un toque.';
   }
   function renderPlan(){
     const nv = pausa ? new Date(VENCE.getTime() + pausa.n * 864e5) : VENCE;
@@ -87,6 +87,5 @@
     $('#premList').innerHTML = u ? '<div class="prem"><span class="pi"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICO[u[2]] + '</svg></span><span class="stack" style="gap:2px;flex:1;min-width:0"><span style="font-weight:700">' + u[1] + '</span><span class="small muted" style="line-height:1.4">Por tus ' + u[0] + ' semanas cumplidas · en recepción de cualquier sede</span></span></div>' : '';
     $('#clubRetirar').hidden = !u;
     PREM_N = u ? 1 : 0; avisosLater();
-    $('#promoTxt').innerHTML = u ? 'Club VIVA: tenés un premio para retirar en recepción' : 'Club VIVA: descuentos en más de 1.000 comercios';
   }
 

@@ -216,14 +216,14 @@
     if (p.k === 'foto') return '<article class="mvp">' + mvCab(p.n, p.c, p.sub) + mvFoto(p.f, p.dato, mvMes(p.det)) +
       '<div class="mvacts">' + mvFit(p.id, p.n) + (p.amiga ? '<button class="clap" data-mvduo="' + p.n + '" aria-pressed="' + !!MV.duo[p.n] + '">' + (MV.duo[p.n] ? 'Dupla propuesta' : 'Desafiar') + '</button>' : '') + '</div>' +
       '<span class="mvtxt"><b>' + p.n + '</b> ' + p.txt + '</span></article>';
-    if (p.k === 'mio') return '<article class="mvp">' + mvCab('Martina', MV_YO, 'Vos · ahora · ' + mvVisTxt[p.vis]) + mvFoto(['#07b0f2','#f400a0'], p.dato, p.det) +
+    if (p.k === 'mio') return '<article class="mvp">' + mvCab('Juanjo', MV_YO, 'Vos · ahora · ' + mvVisTxt[p.vis]) + mvFoto(['#07b0f2','#f400a0'], p.dato, p.det) +
       '<span class="mvtxt muted">Todavía sin Fits. Cuántos recibís lo ves solo vos.</span></article>';
     if (p.k === 'aviso') { const e = MV_VIENE.find(x => x.id === p.ev), on = !!MV.anot[e.id];
       return '<article class="mvp">' + mvCab(p.n, p.c, p.sub) + mvPos('c', '<span class="mvk">' + e.k + ' · ' + e.donde + '</span>' +
         '<span class="stack" style="gap:8px"><span class="mvbig"><span class="mvfirma sig"><i>' + e.dia + '</i></span><span class="mvnum">' + e.hora + '</span></span><span class="mvfirma sig" style="font-size:22px"><b>' + e.t + '</b></span></span>' +
         '<span class="stack" style="gap:8px">' + mvAnotBtn(e) + '<span class="mvsub">' + (e.n + (on ? 1 : 0)) + ' anotados · ' + e.cupo + ' lugares</span></span>') + '</article>'; }
     if (p.k === 'dupla') { const ok = semCumplida(), f = Math.max(1, semMetas().vis - WK.vis);
-      return '<article class="mvp"><div class="mvcab"><span class="mvduo"><span class="av sm" style="background:' + grad(MV_YO) + '">M</span><span class="av sm" style="background:' + grad(p.c) + '">' + inicial(p.n) + '</span></span>' +
+      return '<article class="mvp"><div class="mvcab"><span class="mvduo"><span class="av sm" style="background:' + grad(MV_YO) + '">J</span><span class="av sm" style="background:' + grad(p.c) + '">' + inicial(p.n) + '</span></span>' +
         '<span class="stack" style="gap:0;flex:1;min-width:0"><span style="font-weight:700">' + p.n + ' y vos</span><span class="small muted">La ven ustedes dos</span></span></div>' +
         mvPos(ok ? 'm' : 'c', '<span class="mvk">Dupla de la semana</span><span class="mvfirma sig"><b>Dupla</b> <i>' + (ok ? 'cumplida' : 'en marcha') + '</i>' + (ok ? ' ' + MV_RAYO : '') + '</span>' +
         '<span class="mvsub">' + (ok ? 'Los dos cumplieron la semana, cada uno con su meta.' : p.n + ' ya cumplió su semana. Con ' + f + (f === 1 ? ' entrenamiento más' : ' entrenamientos más') + ' de los tuyos, cumplen los dos.') + '</span>') +
@@ -355,7 +355,7 @@
   const sbCab = est => '<div class="stack" style="gap:12px"><span class="mvk">Tu grupo</span><span class="mvfirma sig"><b>' + SB_G.nom[0] + '</b> <i>' + SB_G.nom[1] + '</i></span>' +
     (est === 'primer' ? '' : sbProfe('Lo convoca · ' + SB_G.sede)) + '</div>';   // en el primer encuentro, el profe ya se presentó arriba
   const sbGente = est => '<div class="stack" style="gap:12px"><span class="lbl">' + (est === 'primer' ? 'Son 6, todos arrancando' : 'Son 6') + '</span><div class="sbint">' +
-    SB_G.gente.map(q => '<span class="sbper"><span class="av sm" style="background:' + grad(q[1]) + '">' + (q[0] === 'Vos' ? 'M' : inicial(q[0])) + '</span><span class="small">' + q[0] + '</span></span>').join('') + '</div></div>';
+    SB_G.gente.map(q => '<span class="sbper"><span class="av sm" style="background:' + grad(q[1]) + '">' + (q[0] === 'Vos' ? 'J' : inicial(q[0])) + '</span><span class="small">' + q[0] + '</span></span>').join('') + '</div></div>';
   function sbLogros(est){
     const n = est === 'con' ? SB_G.enc : 0, d = SB_G.des;
     const hit = [4, 12, 24].map(h => '<span class="sbhito' + (n >= h ? ' on' : '') + '">' + h + '</span>').join('<i class="sbhl"></i>');
@@ -491,7 +491,7 @@
   function scAnf(){
     if (!SC.anf || SC.e === 'solo' || SC.anfR === 'no') return '';
     if (SC.anfR === 'si') return '<div class="card" style="gap:10px">' + sbProfe('Tu profe') + '<span style="line-height:1.45">✓ Le dijiste que sí. Prof. Lucas te escribe antes del próximo primer jueves.</span></div>';
-    return '<div class="card" style="gap:12px">' + sbProfe('Tu profe te invita') + '<span style="line-height:1.45">Martina, hace meses que venís firme. ¿Me ayudás a recibir a los nuevos en el primer jueves? Es entrenar con ellos esa hora.</span>' +
+    return '<div class="card" style="gap:12px">' + sbProfe('Tu profe te invita') + '<span style="line-height:1.45">Juanjo, hace meses que venís firme. ¿Me ayudás a recibir a los nuevos en el primer jueves? Es entrenar con ellos esa hora.</span>' +
       '<div class="grid2" style="gap:10px"><button class="btn ghost sm" data-scanf="no">Ahora no</button><button class="btn sm" data-scanf="si">Acepto</button></div></div>';
   }
   const scQuiero = () => '<div class="list"><div class="mvfila"><span class="stack" style="gap:2px;flex:1;min-width:0"><span style="font-weight:700">Quiero sumarme a un grupo</span>' +
@@ -516,7 +516,7 @@
   }
   function scDupla(){
     const d = SC_DUO, cur = semCumplida(), n = d.sem + (cur ? 1 : 0), f = Math.max(1, semMetas().vis - WK.vis);
-    return scAnf() + mvPos('m', '<div class="mvcab"><span class="mvduo"><span class="av sm" style="background:' + grad(MV_YO) + '">M</span><span class="av sm" style="background:' + grad(d.c) + '">' + inicial(d.n) + '</span></span>' +
+    return scAnf() + mvPos('m', '<div class="mvcab"><span class="mvduo"><span class="av sm" style="background:' + grad(MV_YO) + '">J</span><span class="av sm" style="background:' + grad(d.c) + '">' + inicial(d.n) + '</span></span>' +
         '<span class="stack" style="gap:0;flex:1;min-width:0"><span class="mvk">Tu dupla</span><span class="small muted">La ven ustedes dos</span></span></div>' +
         scFirma('En sincro', 'con ' + d.n) +
         scPulso(d.pulso, cur, false, 'El pulso de la dupla: una marca por cada semana en que cumplieron los dos') +
@@ -557,7 +557,7 @@
         : '<div class="stack" style="gap:10px"><button class="btn" data-scfoto>' + SB_CAM + 'La foto de la fecha</button>' +
           '<div class="grid2" style="gap:10px"><button class="btn ghost sm" data-scwa>' + SB_WA + 'Su WhatsApp</button><button class="btn ghost sm" data-sccontar="grupo">Contalo a tu grupo</button></div></div>') +
       '<div class="stack" style="gap:12px"><span class="lbl">Son 6</span><div class="sbint">' +
-        SB_G.gente.map(q => '<span class="sbper"><span class="av sm" style="background:' + grad(q[1]) + '">' + (q[0] === 'Vos' ? 'M' : inicial(q[0])) + '</span><span class="small">' + q[0] + '</span></span>').join('') + '</div></div>' +
+        SB_G.gente.map(q => '<span class="sbper"><span class="av sm" style="background:' + grad(q[1]) + '">' + (q[0] === 'Vos' ? 'J' : inicial(q[0])) + '</span><span class="small">' + q[0] + '</span></span>').join('') + '</div></div>' +
       scEventos();
   }
   function scRender(){
@@ -2172,13 +2172,13 @@
     '<text x="32" y="42" text-anchor="middle" style="font-family:var(--display);font-weight:800" font-size="27" fill="' + SH_GR + '">?</text></svg>';
   const shLogo = w => { const h = Math.round(w * 167.9 / 344.8); return '<svg class="shlogo" width="' + w + '" height="' + h + '" aria-hidden="true"><use href="#vLogo" width="' + w + '" height="' + h + '"/></svg>'; };
   const shViva = s => '<span class="shvivai" style="width:' + s + 'px;height:' + s + 'px">' + shLogo(Math.round(s * .7)) + '</span>';
-  // La insignia de cada uno: Martina, Sofi y Cami con su monograma (Sofi la elige el día 1); las de otros, solo dentro de su banda o su dúo
-  const SH_PER = { Martina:['M', 'm', 'c'], Sofi:['S', 'm', 'c'], Cami:['C', 'c', 'm'], Cris:['C', 'c', 'm'], Lu:['L', 'm', 'y'] };
+  // La insignia de cada uno: Juanjo, Sofi y Cami con su monograma (Sofi la elige el día 1); las de otros, solo dentro de su banda o su dúo
+  const SH_PER = { Juanjo:['J', 'm', 'c'], Sofi:['S', 'm', 'c'], Cami:['C', 'c', 'm'], Cris:['C', 'c', 'm'], Lu:['L', 'm', 'y'] };
   const shPer = (n, s) => { const x = n === 'Sofi' && SH.ins ? SH.ins : SH_PER[n]; return shMono(x[0], x[1], x[2], s); };
 
   // ---- la sede simulada (Sarmiento; las bandas pueden ser de López y Planes). Nombres inventados.
   const SH_BANDAS = [
-    { key:'dd', nom:'Dúo dinamita', sede:'Sarmiento', mem:[['Martina', 3, .86], ['Cris', 3, 1], ['Vero', 2, .8], ['Pau', 4, .74], ['Juli', 3, .72]] },
+    { key:'dd', nom:'Dúo dinamita', sede:'Sarmiento', mem:[['Juanjo', 3, .86], ['Cris', 3, 1], ['Vero', 2, .8], ['Pau', 4, .74], ['Juli', 3, .72]] },
     { key:'lm', nom:'Las del mediodía', sede:'Sarmiento', mem:[['Lu', 3, .93], ['Ani', 2, .8], ['Caro', 3, .76], ['Meli', 3, .72]] },
     { key:'hm', nom:'Hierro y mate', sede:'López y Planes', mem:[[null, 3, .85], [null, 2, .82], [null, 3, .8], [null, 4, .72]] },
     { key:'ls', nom:'Los de siempre', sede:'Sarmiento', mem:[[null, 3, .78], [null, 3, .74], [null, 2, .8], [null, 4, .66], [null, 3, .7]] },
@@ -2407,7 +2407,7 @@
     const h = shHoy(), w = shWk(h), out = [], nueva = SH.perfil !== 'banda';
     const on = (k, m) => m != null && m > (k in SH.visto ? SH.visto[k] : -1e9);
     if (nueva && SH.dia === 1 && !SH.ins) out.push({ key:'elegir', elegir:true, nom:'Tu insignia', rol:'elegila' });
-    else out.push({ key:'yo', ins:shPer(nueva ? 'Sofi' : 'Martina', 44), nom:nueva ? 'Sofi' : 'Martina', rol:'vos', m:nueva ? shPropias().concat(SH.prop).reduce((a, p) => Math.max(a, p.m), null) : SH.prop.reduce((a, p) => Math.max(a, p.m), null) });
+    else out.push({ key:'yo', ins:shPer(nueva ? 'Sofi' : 'Juanjo', 44), nom:nueva ? 'Sofi' : 'Juanjo', rol:'vos', m:nueva ? shPropias().concat(SH.prop).reduce((a, p) => Math.max(a, p.m), null) : SH.prop.reduce((a, p) => Math.max(a, p.m), null) });
     if (SH.perfil === 'duo' && !shMen()) out.push({ key:'duo', ins:shDuo(44), nom:'Sofi y Cami', rol:'tu dúo', m:shHoy() });
     if (!nueva) {
       const dd = shBan('dd'), rv = shBan(SH_RIV0), ev = b => { const e = shEv(b); return e.length ? e[e.length - 1].m : null; };
@@ -2473,7 +2473,7 @@
     const h = shHoy(), C = [], nueva = SH.perfil !== 'banda';
     if (x.key === 'yo') { const id = nueva ? 'sofi' : 'dd0', M = shMeta(id), n = shCuenta(id, shWk(h), h);
       C.push(shSemCard([id], 'Tu meta: ' + M + ' por semana'));
-      C.push('<span class="sgkick">Tu insignia</span><span class="shinsw">' + shPer(nueva ? 'Sofi' : 'Martina', 180) + '</span>' + sg2Big(n >= M ? 'Semana' : 'Vas', n >= M ? 'cumplida' : n + ' de ' + M) +
+      C.push('<span class="sgkick">Tu insignia</span><span class="shinsw">' + shPer(nueva ? 'Sofi' : 'Juanjo', 180) + '</span>' + sg2Big(n >= M ? 'Semana' : 'Vas', n >= M ? 'cumplida' : n + ' de ' + M) +
         '<span class="sgsub">La ves vos y quienes vos elegís.</span>'); return C; }
     if (x.key === 'duo') { let on = 0; for (let w = -2; w < shWk(h); w++) if (shCuenta('sofi', w, h) >= 3 && shCuenta('cami', w, h) >= 2) on++;
       C.push(shSemCard(['sofi', 'cami'], 'Con alguien del dúo'));
@@ -2614,7 +2614,7 @@
     if (q('[data-shfoto]')) { shFoto(); return; }
     if (q('[data-shfotoig]')) { $('#shHoja').hidden = true; toast('Se abre Instagram con tu foto y la etiqueta de Viva (en la demo, de ejemplo)'); return; }
     if (q('[data-shmom]')) { shMomento(); return; }
-    if ((b = q('[data-shmomk]'))) { const x = shMios().find(y => y.k === b.dataset.shmomk), nueva = SH.perfil !== 'banda', yo = nueva ? 'Sofi' : 'Martina';
+    if ((b = q('[data-shmomk]'))) { const x = shMios().find(y => y.k === b.dataset.shmomk), nueva = SH.perfil !== 'banda', yo = nueva ? 'Sofi' : 'Juanjo';
       SH.prop.push({ key:'p' + SH.prop.length, mk:x.k, ins:shPer(yo, 36), nom:yo, sub:SH.perfil === 'banda' ? 'lo ve tu banda' : SH.perfil === 'duo' ? 'lo ve tu dúo' : 'solo lo ves vos', m:SH.now, alt:x.t,
         inner:shBl(41.9, '<span class="shneon mg" style="font-size:13.4cqw">' + x.g + '</span>' + shL('Contado desde Inicio.', true)), sello:x.s, pie:shIgBtn('p' + SH.prop.length) });
       $('#shHoja').hidden = true; toast('Listo: está en tu muro'); shRender(); return; }
@@ -2649,7 +2649,7 @@
   const SI_GENTE = { banda:[['Cris', 'Noche'], ['Lu', 'Mediodía'], ['Pau', 'Noche'], ['Vero', ''], ['Juli', '']], duo:[['Cami', 'Tarde'], ['Ana', '']], sin:[] };
   const SI_FR = ['Temprano', 'Mediodía', 'Tarde', 'Noche'];
   const siGente = () => SI_GENTE[SI.perfil];
-  const siNow = () => SI.perfil === 'duo' ? -2 * SE_SEM + 7 * SE_DIA + 13 * 60 : SH_MOMV[SI.mom];   // Martina, miércoles 18/11 o domingo 22/11 · Sofi, día 8 (lunes 9/11)
+  const siNow = () => SI.perfil === 'duo' ? -2 * SE_SEM + 7 * SE_DIA + 13 * 60 : SH_MOMV[SI.mom];   // Juanjo, miércoles 18/11 o domingo 22/11 · Sofi, día 8 (lunes 9/11)
   // Corre una lectura de la H con el momento de la I y deja el estado de la H como estaba
   function siCon(f){ const a = SH.now, p = SH.perfil, m = SH.mom; SH.now = siNow(); SH.perfil = SI.perfil === 'duo' ? 'duo' : 'banda'; SH.mom = SI.mom;
     try { return f(); } finally { SH.now = a; SH.perfil = p; SH.mom = m; } }

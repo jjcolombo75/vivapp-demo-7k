@@ -16,24 +16,32 @@
   const OCC_T = { low:'Poca gente', mid:'Gente moderada', high:'Mucha gente', full:'Completa' };
   let occHow = false, occDia = (() => { const d = ahora().getDay(); return d === 6 ? 'sa' : d === 0 ? 'do' : 'lv'; })(), occSede = miSede;
   const occBg = k => k === 'full' ? 'var(--zflow)' : OCC_C[k];
+  // T38 (62): el porcentaje sale de la tabla por hora (la del gráfico) y del factor de la sede; fuera de la tabla (antes de las 5 o después de las 22) no hay dato.
+  function occAhora(x){ const n = ahora(), d = n.getDay(), t = d === 6 ? 'sa' : d === 0 ? 'do' : 'lv', h = n.getHours(), r = OCC_H[t].find(p => p[0] === h); return r ? Math.min(99, Math.round(r[1] * x.f)) : null; }
   function renderOcc(){
-    const mine = OCC_S.find(x => x.n === miSede), k = occLv(mine.occ);
+    OCC_S.forEach(x => { x.occ = occAhora(x); });
+    const mine = OCC_S.find(x => x.n === miSede), k = mine.occ == null ? null : occLv(mine.occ);
+    $('#occLbl').textContent = mine.occ == null ? 'Fuera de horario' : 'Suele haber a esta hora';
     // Fila de Inicio: Tu sede · la sede · la ocupación
     const so = $('#sedeOcc');
-    if (so) { so.style.setProperty('--oc', occBg(k)); so.dataset.lv = k;
-      so.querySelectorAll('i').forEach((i, n) => i.classList.toggle('on', n < OCC_N[k]));
-      $('#sedeChip').setAttribute('aria-label', 'Tu sede: ' + miSede + '. ' + OCC_T[k] + ' ahora, ' + mine.occ + '%. Ver todas las sedes y la gente por hora.'); }
+    if (so) { so.hidden = k == null; if (k) { so.style.setProperty('--oc', occBg(k)); so.dataset.lv = k; so.querySelectorAll('i').forEach((i, n) => i.classList.toggle('on', n < OCC_N[k])); }
+      $('#sedeChip').setAttribute('aria-label', 'Tu sede: ' + miSede + '. ' + (k ? 'Suele haber ' + OCC_T[k].toLowerCase() + ' a esta hora, ' + mine.occ + '%. ' : '') + 'Ver todas las sedes y la gente por hora.'); }
     // Lista de sedes
-    $('#occList').innerHTML = OCC_S.map(x => {
+    $('#occList').innerHTML = mine.occ == null ? '<span class="small muted" style="line-height:1.45">Fuera del horario de las sedes. Mirá la gente por hora, abajo.</span>' : OCC_S.map(x => {
       const q = occLv(x.occ);
       return '<div class="occrow"><span class="ocn">' + x.n + (x.n === miSede ? ' <em>tu sede</em>' : '') + '</span><span class="ocb" style="--oc:' + occBg(q) + '"><i style="width:' + x.occ + '%"></i></span><span class="ocp" style="--oc:' + occBg(q) + '">' + x.occ + '%</span></div>';
     }).join('');
+    // T38 (70): los profes que están ahora en la sala, con su cara y su nombre. Sin el dato (EN_SALA = 0) o fuera de horario no aparece. Sin especialidad, frase, contacto ni orden.
+    let SP = []; try { if ((EN_SALA == null ? 3 : EN_SALA) && mine.occ != null) SP = salaProfes(); } catch (_) {}   // entrenar.js corre después: la primera vez, vacío
+    const sa = $('#occSala'); sa.hidden = !SP.length;
+    if (SP.length) sa.innerHTML = '<span class="small muted">En la sala ahora · ' + miSede + '</span><span class="caras">' + SP.map(p => '<span class="carai">' + caraHtml(p.n) + p.n + '</span>').join('') + '</span>' +
+      (enSala() ? '<button class="btn ghost sm" type="button" data-llamar>Llamar a un profe</button>' : '<span class="small muted">En la sala los llamás con el botón Profe.</span>');
     $('#occHow').setAttribute('aria-expanded', occHow); $('#occHow').classList.toggle('open', occHow); $('#occChart').hidden = !occHow;
     if (occHow) renderOccChart();
   }
   function renderOccChart(){
     const sd = OCC_S.find(x => x.n === occSede), H = OCC_H[occDia].map(([h, v]) => [h, Math.min(99, Math.round(v * sd.f))]);
-    $('#occSedes').innerHTML = OCC_S.filter(x => x.occ !== null).map(x => '<button class="opt" data-os="' + x.n + '" aria-pressed="' + (x.n === occSede) + '">' + x.n + '</button>').join('');
+    $('#occSedes').innerHTML = OCC_S.map(x => '<button class="opt" data-os="' + x.n + '" aria-pressed="' + (x.n === occSede) + '">' + x.n + '</button>').join('');
     $$('#occDia [data-od]').forEach(b => b.setAttribute('aria-pressed', b.dataset.od === occDia));
     const W = 340, Hh = 150, top = 14, base = 118, n = H.length, bw = (W - 8) / n, now = ahora(), hoyT = (d => d === 6 ? 'sa' : d === 0 ? 'do' : 'lv')(now.getDay()), hNow = now.getHours();
     let g = '<defs><linearGradient id="ocFlow" x1="0" x2="0" y1="1" y2="0"><stop offset="0" stop-color="var(--z1)"/><stop offset=".5" stop-color="var(--z2)"/><stop offset="1" stop-color="var(--z3)"/></linearGradient><filter id="ocGl" x="-50%" y="-20%" width="200%" height="140%"><feGaussianBlur stdDeviation="2.4"/></filter></defs>';
@@ -59,32 +67,21 @@
     $('#occTip').innerHTML = 'Lo más tranquilo: <strong>de ' + H[best][0] + ' a ' + (H[best + 1][0] + 1) + ' h</strong>. Lo más lleno: alrededor de las ' + pico[0] + ' h.';
   }
   $('#occHow').addEventListener('click', () => { occHow = !occHow; renderOcc(); });
+  $('#occSala').addEventListener('click', e => { if (e.target.closest('[data-llamar]')) { $('#occSheet').hidden = true; pfAbrir(); } });   // T38 (70): el camino a "Llamar a un profe"
   $('#occDia').addEventListener('click', e => { const b = e.target.closest('[data-od]'); if (!b) return; occDia = b.dataset.od; renderOccChart(); });
   $('#occSedes').addEventListener('click', e => { const b = e.target.closest('[data-os]'); if (!b) return; occSede = b.dataset.os; renderOccChart(); });
 
 //#bloque 210
-  // ===== Señales de satisfacción: NPS trimestral en fecha fija =====
-  let npsVal = null, npsDone = false;
-  $('#npsOpts').innerHTML = Array.from({ length:11 }, (_, i) => '<button type="button" data-nps="' + i + '" aria-pressed="false" aria-label="' + i + '">' + i + '</button>').join('');
-  $('#npsOpts').addEventListener('click', e => {
-    const b = e.target.closest('[data-nps]'); if (!b) return;
-    npsVal = +b.dataset.nps; $$('#npsOpts button').forEach(x => x.setAttribute('aria-pressed', x === b));
-    $('#npsMore').hidden = false;
-  });
-  $('#npsSend').addEventListener('click', () => {
-    npsDone = true;
-    $('#npsCard').innerHTML = '<span class="lbl">¡Gracias!</span><span style="font-weight:700">Tu respuesta llega al equipo de Viva.</span><span class="small muted">La próxima te la hacemos en 3 meses. Mirá abajo lo que ya cambiamos gracias a lo que nos dicen los socios.</span>';
-    toast(npsVal <= 6 ? 'Gracias. Te va a escribir alguien de Viva' : 'Gracias por tu respuesta');
-  });
-  $('#npsLater').addEventListener('click', () => { npsDone = true; $('#npsCard').hidden = true; avisosLater(); toast('Te la volvemos a mostrar más adelante'); });
+  // T38 (58): la encuesta del 0 al 10 salió de Inicio (IN23): Viva ya mide el NPS por WeHelp.
 
 //#bloque 250
   // ----- Tu mes en Inicio: 4 segmentos, uno por semana del mes (apagado · tenue = cumplida · pleno con ⚡ = completa) -----
   // Semanas cumplidas de este mes, en orden, con si fueron completas (cada semana cuenta para el mes de su jueves)
   function mesSemanas(){
     if (!MUR) return [];
-    let L = (MUR.prevW || []).slice(0, MUR.prevMes);
-    while (L.length < MUR.prevMes) L.push(false);
+    const pm = sinRitmo() ? 0 : MUR.prevMes;   // T38: quien no entró en 4 semanas no trae semanas cumplidas de este mes
+    let L = (MUR.prevW || []).slice(0, pm);
+    while (L.length < pm) L.push(false);
     if (semCumplida()) L.push(semCompleta());
     if (MUR.cerrado) { while (L.length < 3) L.push(false); }
     return L.slice(0, 4);
@@ -97,14 +94,13 @@
     $('#mesNm').textContent = MES_ABR[HOY_D.getMonth()];
     const bar = $('#mesBar'); bar.innerHTML = eqMesSvg(L, { est:EQ_EST, col:eqCol, flow:eqFlow });
     const nc = L.filter(x => x).length;
-    bar.setAttribute('aria-label', 'Tu mes, ' + mes + ': ' + (n >= 3 ? 'Mes cumplido, ' + n + ' semanas cumplidas' : n + ' de 3 semanas cumplidas') + (nc ? ', ' + nc + (nc === 1 ? ' completa' : ' completas') : '') + '. Ver tu mural.');
+    bar.setAttribute('aria-label', 'Tu mes, ' + mes + ': ' + (n >= 3 ? 'Mes cumplido, ' + n + ' semanas cumplidas' : n + ' de 3 semanas cumplidas') + (nc ? ', ' + nc + (nc === 1 ? ' completa' : ' completas') : '') + '.');
     $('#mesTxt').innerHTML = pausa ? 'Plan en pausa: tu mes no pierde nada.'
-      : n >= 3 ? '<strong>¡Mes cumplido!</strong> Tu cartel de ' + mes + ' ya es tuyo.'
+      : n >= 3 ? '<strong>¡Mes cumplido!</strong>'
       : n === 0 ? 'Tu neón de ' + mes + ' arranca con tu primera semana cumplida ⚡'
       : 'Llevás <strong>' + n + ' de 3</strong> semanas cumplidas en ' + mes + ' ⚡';
   }
   const irMural = () => { renderMural(); go('muralScr'); };
-  $('#mesVer').addEventListener('click', irMural); $('#mesBar').addEventListener('click', irMural);
   $('#mtPick').addEventListener('click', e => {
     const b = e.target.closest('[data-mt]'); if (!b) return; MUR_TXT = b.dataset.mt;
     $$('#mtPick [data-mt]').forEach(x => x.setAttribute('aria-pressed', x === b));
@@ -117,9 +113,10 @@
   const lunesProx = () => { const d = new Date(+ahora() + (((8 - todayWd) % 7) || 7) * 864e5); return d.getDate() + '/' + (d.getMonth() + 1); };
   const semHasta = u => { const L = patMeta(400), vs = ritmoCorre(L, L.map(() => false)), k = vs.findIndex(v => v * 100 >= u); return Math.max(1, Math.ceil((k + 1 + (V().flow && u >= V().z[V().z.length - 1][0] ? FLOW_DIAS - 1 : 0)) / 7)); }; // T-R v107: VIVA Flow suma los 28 días seguidos
   function renderFormaDet(){
+    const SR = sinRitmo();   // T38 (59): sin entradas en 4 semanas, ni tramo ni número
     const s = serie(), v = s[s.length - 1].f, dv = v - s[s.length - 8].f, z = zona(v, s), vt = tv(v, s), zs = zonas(), nom = V().nom;
     const pts = s.slice(-85), W = 320, H = 150, L = 26, R = 8, T = 8, B = 22, X = i => L + i * (W - L - R) / (pts.length - 1), Y = val => T + (1 - val / 100) * (H - T - B);
-    let svg = '<svg class="fcurve" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + nom + ' en las últimas 12 semanas: hoy ' + v + ', ' + z[0] + '.">';
+    let svg = '<svg class="fcurve" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + nom + ' en las últimas 12 semanas: ' + (SR ? 'sin entradas en las últimas 4 semanas.' : 'hoy ' + v + ', ' + z[0] + '.') + '">';
     zs.forEach((q, i) => { const top = i < zs.length - 1 ? zs[i + 1][0] : 100; svg += '<rect x="' + L + '" width="' + (W - L - R) + '" y="' + Y(top).toFixed(1) + '" height="' + (Y(q[0]) - Y(top)).toFixed(1) + '" fill="' + q[2] + '" opacity=".08"/>'; });
     zs.map(q => q[0]).concat([100]).forEach(t => svg += '<text x="' + (L - 6) + '" y="' + (Y(t) + 3).toFixed(1) + '" text-anchor="end">' + t + '</text>');
     pts.forEach((p, i) => { if (p.fr) svg += '<rect x="' + (X(i) - 2).toFixed(1) + '" width="4" y="' + T + '" height="' + (H - T - B) + '" fill="var(--blue)" opacity=".35"/>'; });
@@ -127,21 +124,21 @@
     svg += '<polygon class="ca" points="' + X(0).toFixed(1) + ',' + (H - B) + ' ' + line + ' ' + X(pts.length - 1).toFixed(1) + ',' + (H - B) + '"/><polyline class="cl" points="' + line + '"/>';
     svg += '<circle cx="' + X(pts.length - 1).toFixed(1) + '" cy="' + Y(v).toFixed(1) + '" r="5" fill="var(--dat)"/>';
     svg += '<text x="' + L + '" y="' + (H - 6) + '">hace 12 semanas</text><text x="' + (W - R) + '" y="' + (H - 6) + '" text-anchor="end">hoy</text></svg>';
-    $('#fdHead').innerHTML = '<div class="between" style="align-items:flex-end"><span class="fhito' + (v >= zs[zs.length - 1][0] ? ' flow' : '') + '" style="color:' + z[1] + '">' + z[0] + '</span><span class="stack" style="gap:4px;align-items:flex-end;flex-shrink:0"><span class="fnumsm">' + v + '<small> de 100</small></span><span class="fdelta" style="color:' + (dv >= 0 ? 'var(--dat)' : 'var(--orange)') + '">' + (dv > 0 ? '▲ +' + dv + ' contra la semana pasada' : dv < 0 ? '▼ ' + dv + ' contra la semana pasada' : '= igual que la semana pasada') + '</span></span></div>' + svg +
+    $('#fdHead').innerHTML = '<div class="between" style="align-items:flex-end"><span class="fhito' + (v >= zs[zs.length - 1][0] ? ' flow' : '') + '" style="color:' + (SR ? 'var(--muted)' : z[1]) + '">' + (SR ? 'Todavía sin ritmo' : z[0]) + '</span><span class="stack" style="gap:4px;align-items:flex-end;flex-shrink:0">' + (SR ? '' : '<span class="fnumsm">' + v + '<small> de 100</small></span>' + deltaTxt(dv)) + '</span></div>' + svg +
       '<div class="flegend"><span><i style="background:var(--txt)"></i>' + nom + '</span><span><i style="background:var(--blue);opacity:.5"></i>Feriado (no cuenta)</span></div>' +
-      '<span class="small muted" style="line-height:1.45">La caída de hace unas 7 semanas son tus 12 días de vacaciones. Si la próxima vez pausás tu plan, no baja.</span>';
+      (!SR && !entrenoDia.has(50) && entrenoDia.has(44) && entrenoDia.has(58) ? '<span class="small muted" style="line-height:1.45">La caída de hace unas 7 semanas son tus 12 días de vacaciones. Si la próxima vez pausás tu plan, no baja.</span>' : '');
     if (LET_ON) { const LT = letEstado(), h = $('#fdHead .fhito'); h.innerHTML = letWord(LT); h.style.color = zs[LT.ci][2]; h.classList.toggle('flow', LT.ci === zs.length - 1); $$('#fdHead .fnumsm, #fdHead .fdelta').forEach(e => e.hidden = true); } // T32
     $$('#fdMeta .opt').forEach(b => { const m = +b.dataset.m; b.setAttribute('aria-pressed', m === (META_PROX || META_SEM)); b.disabled = PLAN_TOPE !== null && m > PLAN_TOPE; });
     $('#fdPlan').textContent = PLAN_TOPE ? 'Tu plan: ' + PLAN_TOPE + ' veces por semana' : 'Plan Mensual libre';
     $('#fdMetaTxt').textContent = Cap(V().tu) + vb(' se mide', ' se miden') + ' contra esta meta: 100 es venir ' + META_SEM + ' veces en 7 días. ' + (META_PROX ? 'Desde el lunes ' + lunesProx() + ', tu meta es ' + META_PROX + ': esta semana cierra con ' + META_SEM + '.' : 'Si la cambiás, rige desde el lunes: esta semana cierra con la meta con la que empezó.');
-    $('#fdZonas').innerHTML = zs.map((q, i) => { const top = i < zs.length - 1 ? zs[i + 1][0] - 1 : 100, cur = vt >= q[0] && vt <= top, sem = q[0] ? semHasta(q[0]) : 0;
+    $('#fdZonas').innerHTML = zs.map((q, i) => { const top = i < zs.length - 1 ? zs[i + 1][0] - 1 : 100, cur = !SR && vt >= q[0] && vt <= top, sem = q[0] ? semHasta(q[0]) : 0;
       return '<div class="zrow' + (cur ? ' cur' : '') + '"><i' + (i === zs.length - 1 ? ' class="flow"' : '') + ' style="background:' + q[2] + '"></i><span><b>' + q[1] + (cur ? ' · estás acá' : '') + '</b><small>' + (sem === 1 ? 'Con tu primera semana completa' : sem ? 'Viniendo a tu meta, desde cero: unas ' + sem + ' semanas' : 'Las primeras semanas') + '</small></span><span class="small muted">' + q[0] + '–' + top + '</span></div>'; }).join('');
     const row = (sym, col, t, d) => '<div class="howrow"><span style="color:' + col + ';font-weight:700;width:30px;flex-shrink:0;text-align:center">' + sym + '</span><span><b>' + t + '</b>' + d + '</span></div>';
     $('#fdHow').innerHTML = row('+', 'var(--dat)', V().subeT, 'Entrás por el molinete, en cualquier sede, y suma. Cuenta igual si entrenás liviano o pesado. Dos veces el mismo día cuentan como una.') +
       row('−', 'var(--orange)', V().bajaT, V().bajaD) +
       row('=', 'var(--blue)', 'No cuenta cuando no depende de vos', 'Con tu plan pausado, en los feriados y los días que tu sede está cerrada no ' + vb('baja', 'bajan') + '.') +
       row('100', 'var(--txt)', 'Es cumplir tu meta en los últimos 7 días', 'Tu primera semana completa ya es "' + zs[2][1] + '"' + (V().flow ? '; con 4 semanas seguidas en ' + zs[zs.length - 1][0] + ' o más, "VIVA Flow". Faltar una semana no te saca de ahí.' : '.')) +
-      row('?', 'var(--muted)', 'Lo que no mide', V().noMide + ' <button class="inlink" data-fitgo>Ver Índice FIT</button>');
+      row('?', 'var(--muted)', 'Lo que no mide', V().noMide);
     $('#fdPausa').hidden = !pausa;
     if (pausa) $('#fdPausa').textContent = 'Tu plan está pausado del ' + ddmm(pausa.desde) + ' al ' + ddmm(pausa.hasta) + ': mientras tanto ' + V().tu + vb(' no baja', ' no bajan') + ' (' + v + ').';
   }
@@ -170,7 +167,7 @@
     const fu = typeof chkFuHtml === 'function' ? chkFuHtml() : '';
     if (!chq) {
       $('#prepAsk').hidden = true;
-      $('#hoyRow').innerHTML = mm === 'sesion' ? '' : '<span class="hdot" style="background:var(--dat)"></span><span style="flex:1">' + (mm === 'descanso' ? '<strong>Hoy descansás:</strong> tu semana ya está cumplida.' : (typeof NOENT !== 'undefined' && NOENT && mm === 'despues') ? '<strong>Entrenaste hoy ⚡</strong> <span class="muted">La visita se suma cuando llegue tu entrada.</span>' : '<strong>' + V().hoy + '</strong>') + '</span>';
+      $('#hoyRow').innerHTML = mm === 'sesion' ? '' : '<span class="hdot" style="background:var(--dat)"></span><span style="flex:1">' + (mm === 'descanso' ? '<strong>Semana cumplida ⚡</strong> <span class="muted">Viniste ' + vez(WK.vis) + ' esta semana.</span>' : '<strong>Entrenaste hoy ⚡</strong> <span class="muted">Tu visita se suma cuando llegue tu entrada.</span>') + '</span>';
       $('#hoyRow').hidden = mm === 'sesion'; avisosLater(); return; }
     if (!prep.done) { $('#hoyRow').hidden = true; $('#prepAsk').hidden = false; $('#prepAsk').innerHTML = chkHtml(false); avisosLater(); return; }
     $('#prepAsk').hidden = !fu; $('#prepAsk').innerHTML = fu;
@@ -203,21 +200,7 @@
   }
   $('#prepAsk').addEventListener('click', e => { if (typeof chkClick === 'function') chkClick(e); });
 
-  // ===== Aviso antes del horario habitual (muestra; el horario sale de entries de EVO) =====
-  let notifT;
-  $('#notifDemo').addEventListener('click', () => {
-    const r = renderForma(), n = $('#notif');
-    n.innerHTML = '<div class="between"><span class="small" style="font-weight:700">VIVA · ahora</span><span class="small muted">Solés venir a las 19:00</span></div>' +
-      '<span style="font-size:15px;line-height:1.4"><strong>¡Hola Martina!</strong> ' + (r.dv < 0 ? V().down(r.rec) : Cap(V().tu) + ': ' + zona(r.v)[0] + ' ⚡ ' + (r.g.n ? 'Si venís ' + vez(r.g.n) + ' más esta semana, ' + (r.g.sube ? 'llegás a ' + r.g.meta : vb('se mantiene', 'se mantienen')) + '.' : 'Vas bien esta semana.')) + ' ¿Cómo venís hoy?</span>' +
-      '<div class="opts g2"><button class="opt" data-nf="todo">Con todo</button><button class="opt" data-nf="normal">Normal</button><button class="opt" data-nf="sinen">Sin energía</button><button class="opt" data-nf="cuidar">Con algo para cuidar</button></div>';
-    n.hidden = false; clearTimeout(notifT); notifT = setTimeout(() => n.hidden = true, 9000);
-  });
-  $('#notif').addEventListener('click', e => {
-    const b = e.target.closest('[data-nf]'); if (!b) return;
-    const v = b.dataset.nf; $('#notif').hidden = true;
-    if (v === 'cuidar') { go('inicio'); chkAnswer('cuidar'); return; } // elegir la zona pide abrir la app
-    chkAnswer(v); toast('Respondido desde el aviso');
-  });
+  // T38 (67): el aviso antes del horario salió del beta (IN27): lo define Viva Gestión cuando exista.
 
   // Volumen por músculo (Avanzado): series registradas en los últimos 7 días. Sin promedio ni déficit: sirve para repartir el trabajo.
   function renderCarga(){
@@ -233,8 +216,7 @@
     PROG_MIN = sum.min;
     $('#sesSumGrid').innerHTML = '<span><b>' + sum.min + ' min</b>Duración</span><span><b>' + sum.series + ' de ' + sum.total + '</b>Series</span>' + (expProg() === 'arranco' ? '' : '<span><b>' + kgTxt + '</b>Levantados</span>');
     $('#sesKcal').textContent = !sum.series ? 'No registraste series hoy. Tocá el tilde de cada serie y acá ves lo que hiciste.' : '';
-    const prev = hoyEntreno; hoyEntreno = false; const f0 = serie().slice(-1)[0].f, e0 = enFlow(); hoyEntreno = true; const f1 = serie().slice(-1)[0].f, e1 = enFlow(); hoyEntreno = prev;
-    $('#sesForma').hidden = false; $('#sesForma').innerHTML = '<span><strong>' + (V().flow && e1 && !e0 ? '¡Estás en VIVA Flow! ⚡' : V().up(f0, f1)) + '</strong> Cuenta porque viniste, entrenes liviano o pesado.</span>';
+    $('#sesForma').hidden = false; $('#sesForma').innerHTML = '<span><strong>Tu visita se suma cuando llegue tu entrada.</strong></span>';
     $('#sesSum').hidden = false;
   }
 
@@ -249,13 +231,10 @@
   const ICO_ENT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 7v10M3 9.5v5M18 7v10M21 9.5v5M6 12h12"/></svg>';
   function syncMomPick(){ $$('#momPick [data-mom]').forEach(x => x.setAttribute('aria-pressed', x.dataset.mom === MOM)); $('.app').dataset.mom = MOM; }
   function setMom(k, quiet){
-    // La visita de hoy cuenta apenas entra por el molinete (provisoria): en la sala, con la sesión abierta y después
-    const conVis = k === 'sala' || k === 'sesion' || k === 'despues';
+    // T38 (53): la visita de hoy NO se suma en la sala ni después de entrenar: la entrada llega de noche (hoyEntreno queda en falso).
     if (k === 'antes' && semCumplida() && !visHoy) { semKey = 'mitad'; WK = semPreset('mitad'); $$('#semPick [data-sem]').forEach(x => x.setAttribute('aria-pressed', x.dataset.sem === 'mitad')); }
     if (k === 'descanso') { if (visHoy) { WK.vis = Math.max(0, WK.vis - 1); visHoy = false; } if (!semCumplida()) { semKey = 'cumplida'; WK = semPreset('cumplida'); $$('#semPick [data-sem]').forEach(x => x.setAttribute('aria-pressed', x.dataset.sem === 'cumplida')); } }
-    if (conVis && !visHoy) { WK.vis++; visHoy = true; }
-    if (!conVis && visHoy) { WK.vis = Math.max(0, WK.vis - 1); visHoy = false; }
-    hoyEntreno = conVis; sesHecha = false; MOM = k; syncMomPick();
+    hoyEntreno = false; sesHecha = false; MOM = k; syncMomPick();
     if (k !== 'sesion' && k !== 'despues') SALA = null;
     if (k === 'sesion' && !SALA) salaDemo();
     if (!quiet) { renderForma(); renderHoy(); renderToday(); renderAcc(); avisosLater(); }
@@ -281,7 +260,7 @@
   $('#momPick').addEventListener('click', e => {
     const b = e.target.closest('[data-mom]'); if (!b) return; setMom(b.dataset.mom);
     $('#demoSheet').hidden = true; go('inicio');
-    toast({ antes:'Antes de ir: todavía no vino hoy', sala:'En la sala: entró por el molinete', sesion:'Sesión abierta: está entrenando', despues:'Después: ya entrenó hoy', descanso:'Día sin entrenar: la semana ya está cumplida' }[MOM]);
+    toast({ antes:'Antes de ir: todavía no vino hoy', sala:'En la sala: la entrada llega de noche', sesion:'Sesión abierta: está entrenando', despues:'Después: ya entrenó hoy', descanso:'Día sin entrenar: la semana ya está cumplida' }[MOM]);
   });
   $('.app').dataset.ah = 'espectro';
   // Ocupación: el chip de la sede abre el detalle
@@ -293,11 +272,7 @@
   function renderAvisos(){
     const ref = $('#todayCard'); if (!ref) return;
     const cands = [
-      ['clubPromo', PREM_N > 0],
-      ['planAviso', PLAN_AV],
-      ['fitBox', nIB > 0 && !!FIT_NOV && nvVer('fit')],
-      ['fitPromo', nIB === 0 && !fitPromoNo && nvVer('fit')],
-      ['npsCard', (MOM === 'despues' || MOM === 'descanso') && !npsDone && !prep.done]
+      ['planAviso', PLAN_AV]
     ];
     let shown = 0, last = ref;
     cands.forEach(([id, ok]) => {
@@ -305,10 +280,8 @@
       const vis = ok && shown < 2; el.hidden = !vis;
       if (vis) { shown++; if (last.nextElementSibling !== el) last.insertAdjacentElement('afterend', el); last = el; }
     });
-    const ev = ['fitBox', 'fitPromo'].map(i => $('#' + i)).find(e => e && !e.hidden); if (ev && ref.previousElementSibling !== ev) ref.insertAdjacentElement('beforebegin', ev); // Tu evolución: siempre arriba de Tu rutina hoy
-    const hr = $('#hoyRow'), ic = $('#iniChk'); if (hr && ic) { const sh = !hr.hidden && !!hr.textContent.trim(); ic.hidden = !sh; if (sh) { const c = hr.cloneNode(true), x = c.querySelector('#prepRedo'); if (x) x.remove(); ic.innerHTML = c.innerHTML; } } // v57 · Inicio muestra el resultado del día, no la pregunta
-    const cp = $('#clubPromo'); if (cp && !cp.hidden && cp.parentElement.lastElementChild !== cp) cp.parentElement.appendChild(cp); // Club Viva: siempre la última caja
-    const fbx = $('#fitBox'); fbx.classList.toggle('nov', !!FIT_NOV); $('#fitNov').textContent = FIT_NOV ? (nIB === 1 ? 'tu punto de partida' : 'medición nueva') : '';
+    // T38: Inicio no muestra el puntaje de la pregunta del día (se filtra 'Preparación')
+    const hr = $('#hoyRow'), ic = $('#iniChk'); if (hr && ic) { const sh = !hr.hidden && !!hr.textContent.trim() && !/Preparación/.test(hr.textContent); ic.hidden = !sh; if (sh) { const c = hr.cloneNode(true), x = c.querySelector('#prepRedo'); if (x) x.remove(); ic.innerHTML = c.innerHTML; } } // v57 · Inicio muestra el resultado del día, no la pregunta
   }
   muralRender(); renderMatches(); renderEvol(); renderCorr(); renderGente(); syncInt();
   renderOcc(); renderClases(); renderPlan(); renderNuevo(); renderFit(); renderForma(); renderHoy(); renderCarga(); renderLanding();
@@ -361,7 +334,8 @@
   function nvRender(){
     let c = $('#nvCard'); if (!c) { c = document.createElement('div'); c.className = 'card'; c.id = 'nvCard'; c.style.gap = '10px'; $('#mesCard').insertAdjacentElement('beforebegin', c); }
     const dp = nvDisp(); c.hidden = NUEVO == null || dp === 'silencio'; if (c.hidden) return;
-    const s = NUEVO, P = 'tu profe <b>' + NV_PROFE + '</b>', rev = s === 4 || s === 8;
+    const PA = (() => { try { return rutEstado().profe != null; } catch (_) { return true; } })();   // T38 (59): se nombra al profe solo si Viva lo asignó
+    const s = NUEVO, P = 'tu profe <b>' + NV_PROFE + '</b>', rev = (s === 4 || s === 8) && PA;
     const arriba = !!dp || rev, ref = arriba ? $('#formaCard') : $('#mesCard'); if (c.nextElementSibling !== ref) ref.insertAdjacentElement('beforebegin', c);   // con algo que hacer o leer hoy, arriba de Tu ritmo
     // T36 · la costura (2/12): el estado de la rutina, con el mismo texto que Hoy, la hoja de arranque y el final del onboarding (R5).
     // Nada que prometa a una persona: ni quién te recibe, ni que te espera, ni que sabe cuando llegás (fila 59 de T38).
@@ -371,6 +345,7 @@
       : dp === 'falta' ? 'Cuando quieras volver, arrancás de nuevo. ' + RT
       : dp === 'volvio' ? '<b>Volviste ⚡</b> ' + RT
       : rev ? '<b>Tu revisión de la semana ' + s + '</b> con ' + P + ': ' + nvRev(s) + ', en tu sede. Tu resumen ya está armado.'
+      : !PA ? RT
       : s === 6 ? 'Tus primeras 3 semanas: <b>' + nvSemCount(22, 42) + ' visitas</b>. Las últimas 3: <b>' + nvSemCount(0, 21) + '</b>. Tu próxima revisión: semana 8, ' + nvRev(8) + '.'
       : s < 4 ? 'Tu profe <b>' + NV_PROFE + '</b> te acompaña en tus primeras visitas. Tu revisión con él: <b>semana 4</b>, ' + nvRev(4) + '.'
       : 'Tu próxima revisión con ' + P + ': <b>semana 8</b>, ' + nvRev(8) + '.';
@@ -481,13 +456,13 @@
     if (!T31_OK) return;
     const av = CTA_AV === 'av', p = !!PLAN_AV, c = AVS[AV_K][0];
     $$('.cuentac').forEach(b => {
-      b.innerHTML = av ? avSvg(AV_K, 24) : '<span>M</span>';
+      b.innerHTML = av ? avSvg(AV_K, 24) : '<span>J</span>';
       b.classList.toggle('av', av); b.style.setProperty('--avc', av ? c : 'var(--line2)'); b.classList.toggle('dot', p);
       b.setAttribute('aria-label', 'Tu cuenta: plan, datos y permisos' + (p ? '. Hay algo para mirar' : ''));
     });
     const pk = $('#avPick');
     if (pk) pk.innerHTML = AV_ORD.map(k => '<button class="avopt" type="button" data-av="' + k + '" style="--avc:' + AVS[k][0] + '" aria-pressed="' + (av && k === AV_K) + '" aria-label="Avatar ' + k + '">' + avSvg(k, 24) + '</button>').join('') +
-      '<button class="avopt" type="button" data-av="ini" aria-pressed="' + !av + '" aria-label="Tu inicial"><span>M</span></button>';
+      '<button class="avopt" type="button" data-av="ini" aria-pressed="' + !av + '" aria-label="Tu inicial"><span>J</span></button>';
     $$('#ctaPick [data-cta]').forEach(x => x.setAttribute('aria-pressed', x.dataset.cta === CTA_AV));
   }
   $('#avPick').addEventListener('click', e => {

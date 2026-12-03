@@ -121,7 +121,7 @@
       x.fillStyle = '#e7ecf3'; fitFont(x, semanasEntre(d.a.d, d.b.d).toUpperCase(), 130, D, 900); x.fillText(semanasEntre(d.a.d, d.b.d).toUpperCase(), W / 2, 1440);
       x.fillStyle = '#c9d1dc'; x.font = '500 50px ' + B; x.fillText('de constancia', W / 2, 1515);
     }
-    x.fillStyle = '#8b95a6'; x.font = '500 42px ' + B; x.fillText(d.noSede ? 'Martina' : 'Martina · Sede ' + miSede, W / 2, d.type === 'ach' ? 1520 : 1620);
+    x.fillStyle = '#8b95a6'; x.font = '500 42px ' + B; x.fillText(d.noSede ? 'Juanjo' : 'Juanjo · Sede ' + miSede, W / 2, d.type === 'ach' ? 1520 : 1620);
     x.fillStyle = '#07b0f2'; fitFont(x, 'WELCOME TO THE CLUB', 104, D, 920); x.fillText('WELCOME TO THE CLUB', W / 2, 1770);
     x.fillStyle = '#e7ecf3'; x.font = '700 44px ' + B; x.fillText('@vivafithouse', W / 2, 1845);
   }
@@ -693,7 +693,7 @@
     const hoy = ahora(), off = (todayWd + 6) % 7, m = META_SEM;
     $('#prHasta').textContent = 'Al ' + dmLbl(hoy);
     // 1. Constancia: entradas esta semana contra la meta; 8 semanas; sesiones registradas
-    let c = hoyEntreno ? 1 : 0; for (let d = 1; d <= off; d++) if (entrenoDia.has(d)) c++;
+    let c = (hoyEntreno || sesHecha) ? 1 : 0; for (let d = 1; d <= off; d++) if (entrenoDia.has(d)) c++;
     const W = semWeeks(), cum = W.filter(w => w.cu).length, falta = Math.max(0, m - c), restan = 6 - off;
     const sesSem = new Set(); Object.keys(hist).forEach(k => hist[k].forEach(e => { if (diasDesde(e[0]) <= off) sesSem.add(e[0]); }));
     $('#prConsN').textContent = c; $('#prConsU').textContent = 'de ' + m + ' esta semana';
@@ -756,7 +756,7 @@
     }).filter(Boolean);
   }
   function renderSemanas(){
-    const off = (todayWd + 6) % 7; let c = hoyEntreno ? 1 : 0;
+    const off = (todayWd + 6) % 7; let c = (hoyEntreno || sesHecha) ? 1 : 0;
     for (let d = 1; d <= off; d++) if (entrenoDia.has(d)) c++;
     const W = semWeeks().slice(1).map(x => ({ n:x.n, f:x.f })).concat([{ n:c, f:'Esta', now:true }]);
     $('#wkChart').innerHTML = '<span class="goal"></span>' + W.map(x => '<i class="' + (x.now ? 'now' : x.n >= META_SEM ? 'hit' : '') + '" style="height:' + Math.max(4, Math.min(118, Math.round(x.n / META_SEM * 100))) + 'px;--h:' + Math.min(120, Math.round(x.n / META_SEM * 100)) + 'px"></i>').join('');
@@ -769,7 +769,7 @@
   function renderProg(){
     const x = expMas(), hoy = ahora(), dm = hoy.getDate(); let n = 0, mins = 0;
     for (let d = 1; d < dm; d++) if (entrenoDia.has(d)) { n++; mins += durDia(d); }
-    if (hoyEntreno) { n++; mins += PROG_MIN || 55; }
+    if (hoyEntreno || sesHecha) { n++; mins += PROG_MIN || 55; }
     $('#mesCount').textContent = n; $('#mesLbl').textContent = 'entrenamientos en ' + mesTxt(hoy.getMonth());
     const pv = primerasVeces();
     if (x === 'arranco') { $('#tile3n').textContent = pv.length; $('#tile3l').textContent = pv.length === 1 ? 'primera vez' : 'primeras veces'; }

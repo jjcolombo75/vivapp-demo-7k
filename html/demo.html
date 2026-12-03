@@ -48,11 +48,11 @@
 
     <!-- Nivel 1 · Escenarios: la lista vive en js/demo.js (bloque 340, ESCENARIOS); agregar uno = una línea -->
     <div class="dmsec"><span class="dmh">Escenarios</span>
-      <span class="dmayu">Un toque pone a la socia en esa situación y fija todo lo de abajo; después se ajusta.</span>
+      <span class="dmayu">Un toque arma esa situación y fija todo lo de abajo; después se ajusta.</span>
       <div class="dmesc" id="escPick"></div></div>
 
     <!-- Nivel 2 · La socia y el momento: cambia toda la app -->
-    <span class="dmh">La socia y el momento</span>
+    <span class="dmh">Quién es y cuándo</span>
     <details class="dmdet" data-k="quien" open><summary>Quién es</summary>
       <div class="dmrow"><span class="dmk">Género</span>
         <div class="opts g3" id="genPick"><button class="opt" data-gen="" aria-pressed="true">Sin dato</button><button class="opt" data-gen="F" aria-pressed="false">Femenino</button><button class="opt" data-gen="M" aria-pressed="false">Masculino</button></div>
@@ -80,7 +80,7 @@
           <div class="opts g2" data-etg="molestia"><button class="opt" data-et="normal" aria-pressed="true">Ninguna</button><button class="opt" data-et="molestia" aria-pressed="false">En el hombro</button></div>
           <span class="dmayu">Hoy la app maneja una sola situación a la vez: menor, 60 o más, pausa o molestia. Elegir una vuelve las otras a lo normal.</span></div></div>
       <div class="dmrow" style="margin-top:12px"><span class="dmk">Días sin venir</span>
-        <div class="opts g5" id="ausPick" style="grid-template-columns:repeat(5,minmax(0,1fr))"><button class="opt" data-aus="0" aria-pressed="true" style="font-size:14px">0</button><button class="opt" data-aus="7" aria-pressed="false" style="font-size:14px">7</button><button class="opt" data-aus="10" aria-pressed="false" style="font-size:14px">10</button><button class="opt" data-aus="14" aria-pressed="false" style="font-size:14px">14</button><button class="opt" data-aus="28" aria-pressed="false" style="font-size:14px">28</button></div>
+        <div class="opts g5" id="ausPick" style="grid-template-columns:repeat(6,minmax(0,1fr))"><button class="opt" data-aus="0" aria-pressed="true" style="font-size:14px">0</button><button class="opt" data-aus="7" aria-pressed="false" style="font-size:14px">7</button><button class="opt" data-aus="10" aria-pressed="false" style="font-size:14px">10</button><button class="opt" data-aus="14" aria-pressed="false" style="font-size:14px">14</button><button class="opt" data-aus="28" aria-pressed="false" style="font-size:14px">28</button><button class="opt" data-aus="90" aria-pressed="false" style="font-size:14px">90</button></div>
         <span class="dmayu">Saca de sus entradas los últimos días; Tu ritmo y Tu semana lo reflejan.</span></div>
       <div class="dmrow"><span class="dmk">Entradas del mes</span>
         <div class="opts" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px"><button class="opt" disabled style="border-radius:12px;padding:0">0</button><button class="opt" disabled style="border-radius:12px;padding:0">1–5</button><button class="opt" disabled style="border-radius:12px;padding:0">6–10</button><button class="opt" disabled style="border-radius:12px;padding:0">11+</button></div>
@@ -126,7 +126,7 @@
         <div class="opts g2" id="estPick"><button class="opt" data-est="0" aria-pressed="false">Tranqui</button><button class="opt" data-est="1" aria-pressed="false">Parejo</button><button class="opt" data-est="2" aria-pressed="true">Firme</button><button class="opt" data-est="3" aria-pressed="false">VIVA Flow</button></div>
         <span class="dmayu" id="estAyu">Cambia sus entradas de los últimos 120 días (simuladas).</span></div>
       <div class="dmrow"><span class="dmk">Punto de la semana</span>
-        <div class="opts g2" id="semPick"><button class="opt" data-sem="lunes" aria-pressed="false">Lunes</button><button class="opt" data-sem="mitad" aria-pressed="true">A mitad</button><button class="opt" data-sem="cumplida" aria-pressed="false">Cumplida</button><button class="opt" data-sem="completa" aria-pressed="false">Completa</button><button class="opt" data-sem="sinreg" aria-pressed="false" style="grid-column:1 / -1">Sin registros en Entrenar</button></div></div>
+        <div class="opts g2" id="semPick"><button class="opt" data-sem="lunes" aria-pressed="false">Lunes</button><button class="opt" data-sem="mitad" aria-pressed="true">A mitad</button><button class="opt" data-sem="cumplida" aria-pressed="false">Cumplida</button><button class="opt" data-sem="completa" aria-pressed="false">Completa</button><button class="opt" data-sem="cero" aria-pressed="false">Sin visitas</button><button class="opt" data-sem="sinreg" aria-pressed="false" style="grid-column:1 / -1">Sin registros en Entrenar</button></div></div>
       <div class="dmrow"><span class="dmk">Cierre del mes</span>
         <button class="btn ghost sm" id="cerrarMes">Mes cumplido</button>
         <span class="dmayu">Enciende el cartel del mes en Tu mural con el color del tramo. Premios reales: propuesta para el dueño.</span></div>
@@ -174,7 +174,7 @@
         <span class="dmayu">Juanjo, 24/11: Comenzar con halo del espectro que gira (el anillo queda quieto; con Anillo "Quieto" tampoco gira el halo); en sesión, el que ya tenía; hecha, magenta; semana cumplida, apenas; apagado, sin halo.</span></div>
       <div class="dmrow"><span class="dmk">Estado del círculo</span>
         <div class="opts g2" id="cePick"><button class="opt" data-ce="toca" aria-pressed="true">Hoy toca</button><button class="opt" data-ce="curso" aria-pressed="false">Sesión en curso</button><button class="opt" data-ce="hecha" aria-pressed="false">Hecha hoy</button><button class="opt" data-ce="nada" aria-pressed="false">Nada para hoy</button><button class="opt" data-ce="off" aria-pressed="false" style="grid-column:1 / -1">Sin rutina firmada</button></div>
-        <span class="dmayu">Sale de la rutina firmada y de las sesiones, nunca de la entrada: "Antes de ir" y "En la sala" dan el mismo círculo. Cada toque pone a la socia en ese caso (mueve "Momento"). El plan en pausa también lo apaga.</span></div>
+        <span class="dmayu">Sale de la rutina firmada y de las sesiones, nunca de la entrada: "Antes de ir" y "En la sala" dan el mismo círculo. Cada toque arma ese caso (mueve "Momento"). El plan en pausa también lo apaga.</span></div>
       <div class="dmrow"><span class="dmk">Tu semana en Inicio</span>
         <div class="opts g2" id="eqPick"><button class="opt" data-eq="1" aria-pressed="true">Ecualizador: mostrar</button><button class="opt" data-eq="0" aria-pressed="false">Ocultar</button></div>
       </div>
@@ -204,7 +204,7 @@
         <div class="opts g2" id="wttcPick"><button class="opt" data-wttc="entrada" aria-pressed="false">Primera entrada</button><button class="opt" data-wttc="inicio" aria-pressed="false">Inicio</button><button class="opt" data-wttc="comunidad" aria-pressed="false">Mural</button><button class="opt" data-wttc="ingreso" aria-pressed="false">Ingreso</button></div>
         <button class="link lime" data-wttc="off" style="min-height:44px;align-self:flex-start">Apagar todos</button>
         <div class="opts g2" id="wtcfPick"><button class="opt" data-wtcf="0" aria-pressed="true">Quieto</button><button class="opt" data-wtcf="1" aria-pressed="false">Titila</button></div>
-        <button class="btn ghost sm" id="wttcSim">Simular primera entrada (socia nueva)</button>
+        <button class="btn ghost sm" id="wttcSim">Simular primera entrada (alta nueva)</button>
         <span class="dmayu">Dónde: podés prender varios a la vez; cada toque prende o apaga ese lugar sin cerrar el panel. La primera entrada se ve una sola vez y solo con una entrada registrada.</span></div>
     </details>
     <details class="dmdet" data-k="inicio"><summary>Inicio</summary>
@@ -214,8 +214,6 @@
         <div class="opts g3" id="varPick"><button class="varopt" data-var="P" aria-pressed="false"><b>1</b><svg class="batico" viewBox="0 0 57.3 110.3" aria-hidden="true"><use href="#vBat"/></svg><small>Tus pilas VIVA</small></button><button class="varopt" data-var="R" aria-pressed="false"><b>2</b><small>Tu ritmo VIVA</small></button><button class="varopt" data-var="F" aria-pressed="true"><b>2+3</b><small>Tu ritmo VIVA con VIVA Flow</small></button></div>
         <span class="dmayu" id="varZonas"></span>
         <div class="opts g2" id="fmtPick"><button class="varopt" data-fmt="aguja" aria-pressed="true"><b>A</b><small>Arco con el rayo</small></button><button class="varopt" data-fmt="vumetro" aria-pressed="false"><b>B</b><small>Barra de neón</small></button></div></div>
-      <div class="dmrow"><span class="dmk">Avisos de ejemplo</span>
-        <button class="btn ghost sm" id="notifDemo">Ver el aviso antes de su horario</button></div>
     </details>
     <details class="dmdet" data-k="entrenar"><summary>Entrenar</summary>
       <div class="dmrow"><span class="dmk">Día de la rutina del profe</span>
@@ -236,7 +234,7 @@
         <span class="dmayu">Dato de Viva Gestión (turnos o asistencia de los profes). Sin el dato o fuera de horario, el bloque no aparece y "Llamar a un profe" dice dónde encontrar a uno, sin afirmar un aviso. "Uno" es un profe que no es el tuyo (reemplaza a "Lucas no está"). Iniciales: en la maqueta, nunca fotos de personas reales.</span></div>
       <div class="dmrow"><span class="dmk">Seguimiento de la sesión</span>
         <div class="opts g2" id="sgPick"><button class="opt" data-sgm="p" aria-pressed="true">Preguntar</button><button class="opt" data-sgm="guiame" aria-pressed="false">Guiame</button><button class="opt" data-sgm="solo" aria-pressed="false">Voy solo</button></div>
-        <span class="dmayu">La caja pregunta una vez y lo recuerda; la socia de menos de 8 semanas arranca en Guiame sin pregunta.</span></div>
+        <span class="dmayu">La caja pregunta una vez y lo recuerda; quien tiene menos de 8 semanas arranca en Guiame sin pregunta.</span></div>
       <div class="dmrow"><span class="dmk">Videos de los profes</span>
         <div class="opts g2" id="vidPick"><button class="opt" data-vid="1" aria-pressed="true">Sí (marco de demo)</button><button class="opt" data-vid="0" aria-pressed="false">No: solo el texto</button></div>
         <span class="dmayu">Hoy no existen (los decide el dueño). Quien arranca ve la demostración en la caja; el resto, en Más.</span></div>
@@ -257,7 +255,7 @@
       <div class="dmrow"><span class="dmk">Pantalla bloqueada</span>
         <button class="btn ghost sm" id="verBloqRut">Rutina en curso con la pantalla bloqueada</button>
         <div class="grid2" style="gap:8px"><button class="btn ghost sm" id="verBloq">Antes de ir: los avisos</button><button class="btn ghost sm" id="verOlvido">Sesión olvidada</button></div>
-        <span class="dmayu">Con la rutina en curso, la socia sigue la sesión desde el bloqueo: ejercicio, serie, descanso y Listo, sin desbloquear. Muestra "Tu sede" y nada de salud; Cambiar pide desbloquear. Tocá "Tocá para desbloquear" para volver a la app.</span></div>
+        <span class="dmayu">Con la rutina en curso, se sigue la sesión desde el bloqueo: ejercicio, serie, descanso y Listo, sin desbloquear. Muestra "Tu sede" y nada de salud; Cambiar pide desbloquear. Tocá "Tocá para desbloquear" para volver a la app.</span></div>
     </details>
     <details class="dmdet" data-k="progreso"><summary>Progreso</summary>
       <div class="dmrow"><span class="dmk">El cuerpo</span>
@@ -327,7 +325,7 @@
       </div>
       <div class="stack" id="socIRow" style="gap:14px" hidden>
         <div class="dmrow"><span class="dmk">Perfil</span>
-          <div class="opts g3"><button class="opt" data-sipf="banda" aria-pressed="true">Con banda<small>Martina</small></button><button class="opt" data-sipf="duo" aria-pressed="false">Solo dúo<small>Sofi y Cami</small></button><button class="opt" data-sipf="sin" aria-pressed="false">Sin vínculos<small>su código</small></button></div>
+          <div class="opts g3"><button class="opt" data-sipf="banda" aria-pressed="true">Con banda<small>Juanjo</small></button><button class="opt" data-sipf="duo" aria-pressed="false">Solo dúo<small>Sofi y Cami</small></button><button class="opt" data-sipf="sin" aria-pressed="false">Sin vínculos<small>su código</small></button></div>
           <span class="dmayu" id="socITxt"></span></div>
         <div class="dmrow" id="siRowMom"><span class="dmk">Momento de la semana</span>
           <div class="opts g2"><button class="opt" data-simo="mie" aria-pressed="true">Miércoles<small>cómo vamos</small></button><button class="opt" data-simo="dom" aria-pressed="false">Domingo<small>se define hoy</small></button></div>
@@ -338,12 +336,12 @@
       </div>
       <div class="stack" id="socHRow" style="gap:14px" hidden>
         <div class="dmrow"><span class="dmk">Perfil</span>
-          <div class="opts g3"><button class="opt" data-shpf="banda" aria-pressed="true">Con banda<small>Martina</small></button><button class="opt" data-shpf="sola" aria-pressed="false">Nueva, sola<small>Sofi</small></button><button class="opt" data-shpf="duo" aria-pressed="false">Nueva, en dúo<small>Sofi y Cami</small></button></div>
+          <div class="opts g3"><button class="opt" data-shpf="banda" aria-pressed="true">Con banda<small>Juanjo</small></button><button class="opt" data-shpf="sola" aria-pressed="false">Nueva, sola<small>Sofi</small></button><button class="opt" data-shpf="duo" aria-pressed="false">Nueva, en dúo<small>Sofi y Cami</small></button></div>
           <span class="dmayu" id="socHTxt"></span></div>
         <div class="dmrow" id="shRowMom"><span class="dmk">Momento de la semana</span>
           <div class="opts g3"><button class="opt" data-shmo="lun" aria-pressed="false">Lunes<small>resultado</small></button><button class="opt" data-shmo="mie" aria-pressed="true">Miércoles<small>cómo vamos</small></button><button class="opt" data-shmo="dom" aria-pressed="false">Domingo<small>se define</small></button></div>
           <span class="dmayu">La fijada cambia con la semana. Los números cuentan hasta ayer.</span></div>
-        <div class="dmrow" id="shRowDia" hidden><span class="dmk">Día de la socia nueva</span>
+        <div class="dmrow" id="shRowDia" hidden><span class="dmk">Día del alta nueva</span>
           <div class="opts g3"><button class="opt" data-shdia="1" aria-pressed="false">Día 1<small>lunes 2/11</small></button><button class="opt" data-shdia="8" aria-pressed="true">Día 8<small>lunes 9/11</small></button><button class="opt" data-shdia="22" aria-pressed="false">Día 22<small>lunes 23/11</small></button></div></div>
         <div class="dmrow" id="shRowVino" hidden><span class="dmk">Su primera semana</span>
           <div class="opts g2"><button class="opt" data-shvino="3" aria-pressed="true">Vino 3 de 3</button><button class="opt" data-shvino="1" aria-pressed="false">Vino una vez<small>el caso que más importa</small></button></div></div>

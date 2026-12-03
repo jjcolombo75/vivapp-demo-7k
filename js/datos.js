@@ -103,15 +103,22 @@
     // v57 · rutina en una línea + Empezar (entrenar-propuesta § 11.6); Empezar lleva a Hoy (§ 11.8)
     let nL = nEx, mL = tot; try { if (!prox && mm !== 'despues' && typeof salaPlan === 'function') { const SP = salaPlan(); nL = SP.fue.length; mL = planMin(SP); } } catch (_) {}
     let SPd = null; try { if (!prox && mm !== 'despues' && typeof salaPlan === 'function') SPd = salaPlan(); } catch (_) {}
+    // T38 (57): el estado de la rutina es el de Entrenar (rutEstado / rutLinea, R5). Sin rutina: sin ejercicios. Series sí; repeticiones y kilos no: la prescripción por serie vive en Entrenar · Hoy, y dos lugares que la dicen distinto se contradicen.
+    let RE = null, RL = null; try { RE = rutEstado(); RL = rutLinea(); } catch (_) {}
+    const sinRut = !!RE && RE.e === 'nada' && !RE.ia;
     const fila = (a, b) => '<div><span>' + a + '</span><span>' + b + '</span></div>';
     let det = '';
     if (SPd) {
       det = '<div class="tdsec">Activación</div>' + fila(SPd.act.items.length + ' movimientos', SPd.act.min + "'")
-        + '<div class="tdsec">Fuerza</div>' + SPd.fue.map(f => fila(f.n, f.sr + ' × ' + f.rep + (f.kg > 0 ? ' · ' + String(f.kg).replace('.', ',') + ' kg' : ''))).join('')
+        + '<div class="tdsec">Fuerza</div>' + SPd.fue.map(f => fila(f.n, f.sr + (f.sr === 1 ? ' serie' : ' series'))).join('')
         + '<div class="tdsec">Cardio</div>' + fila(SPd.car.maq + (SPd.car.txt ? ' · ' + SPd.car.txt : ''), SPd.car.min + "'");
     } else det = d.ex.map(k => fila(lib[k].n, lib[k].sets.length + ' series')).join('');
-    $('#todayLine').innerHTML = '<b>Día ' + d.k + ' · ' + d.n.toLowerCase() + '</b><span>' + rutPlano(r) + ' · ' + nL + ' ejercicios · ~' + mL + ' min</span><div class="tdex">' + det + '</div>';
+    $('#todayPlan').hidden = sinRut;
+    $('#todayLine').innerHTML = sinRut ? '<b>' + RL.t + '</b><span>' + RL.sub + '</span>' : '<b>Día ' + d.k + ' · ' + d.n.toLowerCase() + '</b><span>' + rutPlano(r) + ' · ' + nL + ' ejercicios · ~' + mL + ' min</span><div class="tdex">' + det + '</div>';
     $('#iniAcc').hidden = true;  // T-R v85 · Empezar vive abajo, a todo el ancho
   }
+  // T38 (57): un toque en la tarjeta lleva a Entrenar (o a la sesión, si está abierta)
+  $('#todayCard').addEventListener('click', e => { if (!e.target.closest('button, a')) accGo(); });
+  $('#todayCard').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) { e.preventDefault(); accGo(); } });
   $('#startToday').addEventListener('click', () => startDay(actual, rutinas[actual].next));
   $('#iniEmpezar').addEventListener('click', () => go('hoy'));
