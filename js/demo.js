@@ -171,7 +171,11 @@
     renderForma(); renderAcc(); avisosLater();
     entDemo('hoy', NOENT ? 'No llegó la entrada: Empezar queda como secundario' : 'Llegó la entrada');
   });
-  $('#limRemo').addEventListener('click', () => { LIM.remo = 2; if (SALA) salaRehacer(); entDemo('hoy', 'Las dos últimas en remo fueron "Al límite": hoy no sube'); });
+  // T37: "Al límite" ya no mueve la carga (V31). En su lugar, "Está ocupada" con o sin la carga de la demo, para comparar.
+  $('#altKgPick').addEventListener('click', e => { const b = e.target.closest('[data-altkg]'); if (!b) return; ALT_KG = b.dataset.altkg === '1'; $$('#altKgPick [data-altkg]').forEach(x => x.setAttribute('aria-pressed', x === b)); entDemo('hoy', ALT_KG ? '"Está ocupada" con la carga de la demo (v138)' : '"Está ocupada" sin carga: se anota después de la serie'); });
+  $('#verCorte').addEventListener('click', () => { if (!SALA) { if (MOM !== 'sala') setMom('sala', true); salaStart(); } if (SALA) SALA.corte = true; lockAbrir(false); });   // T37 (fila 38)
+  $('#bandaPick').addEventListener('click', e => { const b = e.target.closest('[data-bok]'); if (!b) return; BANDAS_OK = b.dataset.bok === '1'; $$('#bandaPick [data-bok]').forEach(x => x.setAttribute('aria-pressed', x === b)); renderProg(); if (MAPA.pintar) MAPA.pintar(); dmFin('progreso', BANDAS_OK ? 'Bandas validadas por su profe (supuesto)' : 'Bandas sin validar: el cuerpo no juzga'); });
+  $('#revPick').addEventListener('click', e => { const b = e.target.closest('[data-rev]'); if (!b) return; REV_ASIG = b.dataset.rev === '1'; $$('#revPick [data-rev]').forEach(x => x.setAttribute('aria-pressed', x === b)); renderProg(); dmFin('progreso', REV_ASIG ? 'Revisión asignada por Viva' : 'Sin revisión asignada'); });
 //#bloque 315
   // ===== v46 · T7: pantalla bloqueada simulada y tocable (actividad en vivo y notificaciones de un toque) y panel del acompañante =====
   // Simula al sistema operativo, no una pantalla del socio. Nada de salud y "Tu sede" en lugar del nombre.
@@ -309,7 +313,7 @@
     setObj(c.obj); setDia(c.dia); setPlan(c.plan); setSaldo(c.saldo);
     if (c.nv != null) { dmTap('[data-exp="arranco"]'); nvAplicar(c.nv); setAus(c.aus); }
     if (LET_ON) letEsc(c);
-    RUT_E = c.rut || 'firmada'; SIN_RUT = false; PROFE_ASIG = !c.sinprofe; REG_ON = null; EN_SALA = 3; NOTA_ON = true; t36Sync(); rutPintar(); renderMuralHome(); renderAvisos();   // T36: cada escenario, con su rutina (T38: y Tu mes y los avisos al día)
+    RUT_E = c.rut || 'firmada'; SIN_RUT = false; PROFE_ASIG = !c.sinprofe; REG_ON = null; REG_SEM = null; EN_SALA = 3; NOTA_ON = true; t36Sync(); rutPintar(); renderMuralHome(); renderAvisos();   // T36: cada escenario, con su rutina (T38: y Tu mes y los avisos al día)
   }
   $('#escPick').innerHTML = [ESC_J].concat(ESCENARIOS.map((_, i) => i).filter(i => i !== ESC_J)).map(i => '<button data-esc="' + i + '" aria-pressed="false">' + ESCENARIOS[i][0] + '</button>').join('');   // el de Juanjo, primero
   $('#escPick').addEventListener('click', e => { const b = e.target.closest('[data-esc]'); if (!b) return; const s = ESCENARIOS[+b.dataset.esc];
@@ -814,7 +818,7 @@
 //#bloque 355
   // ===== T36 · tanda 2 · Panel de demo, grupo Entrenar: estado de la rutina, registros en Vivapp y profes en la sala =====
   function rutSync(){
-    const e = rutEstado().e;
+    const R = rutEstado(), e = R.vencida ? 'vencida' : R.e;
     $$('#rutePick [data-rute]').forEach(x => x.setAttribute('aria-pressed', x.dataset.rute === e));
     $$('#pasigPick [data-pasig]').forEach(x => x.setAttribute('aria-pressed', (x.dataset.pasig === '1') === (PROFE_ASIG !== false)));
   }
@@ -822,7 +826,7 @@
   $('#rutePick').addEventListener('click', e => {
     const b = e.target.closest('[data-rute]'); if (!b) return; const v = b.dataset.rute;
     SIN_RUT = v === 'nada'; if (v !== 'nada') RUT_E = v; rutPintar();
-    dmFin('hoy', { nada:'Sin rutina: Hoy y la hoja dicen lo mismo', base:'Con la base: sin kilos, la carga se anota después de la serie', firmada:'Rutina firmada por su profe' }[v]);
+    dmFin('hoy', { nada:'Sin rutina: Hoy y la hoja dicen lo mismo', base:'Con la base: sin kilos, la carga se anota después de la serie', firmada:'Rutina firmada por su profe', vencida:'Rutina vencida: no figura en curso' }[v]);
   });
   $('#pasigPick').addEventListener('click', e => {
     const b = e.target.closest('[data-pasig]'); if (!b) return; PROFE_ASIG = b.dataset.pasig === '1'; rutPintar();

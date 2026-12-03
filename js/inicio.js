@@ -178,11 +178,11 @@
       igual:'<strong>Hoy cuidamos ' + zt + '.</strong> <span class="muted">Con alternativas y sin subir la carga.</span>',
       peor:'<strong>Hoy ' + zt + ' descansa.</strong> <span class="muted">Evitamos los ejercicios que la cargan.</span>',
       cuidar:'<strong>Hoy cuidamos ' + zt + '.</strong> <span class="muted">Ya cambiamos tu rutina.</span>',
-      profe:'<strong>Hoy: lo hablás con Lucas.</strong> <span class="muted">Ya le avisamos.</span>',
-      menor:'<strong>Hoy: contale a tu profe.</strong> <span class="muted">Lucas te ayuda a cuidarte.</span>' }[CHK];
+      profe:'<strong>Hoy: lo hablás con ' + pN() + '.</strong> <span class="muted">Ya le avisamos.</span>',
+      menor:'<strong>Hoy: contale a ' + pN() + '.</strong> <span class="muted">Te ayuda a cuidarte.</span>' }[CHK];
     if (res) txt = '<span style="flex:1">' + res + '</span>';
     else { const v = prep.score; dot = v >= 70 ? 'var(--dat)' : v >= 45 ? 'var(--orange)' : 'var(--pink)';
-      txt = '<span style="flex:1"><strong>Hoy: ' + (prep.skip ? 'entrená normal' : v >= 70 ? 'estás para darlo todo' : v >= 45 ? 'entrená normal, sin buscar récords' : 'conviene algo suave') + '.</strong> <span class="muted">Preparación ' + v + (prep.skip ? ', solo con tu entrenamiento' : '') + '.</span></span>'; }
+      txt = '<span style="flex:1"><strong>Hoy: ' + (prep.skip ? 'entrená normal' : v >= 70 ? 'estás para darlo todo' : v >= 45 ? 'entrená normal, sin buscar récords' : 'conviene algo suave') + '.</strong></span></span>'; }   // T37: sin el puntaje (nadie lo validó)
     $('#hoyRow').innerHTML = '<span class="hdot" style="background:' + dot + '"></span>' + txt + '<button class="link lime" id="prepRedo" style="min-height:44px;padding:0;font-size:13px">Cambiar</button>';
     avisosLater();
   }

@@ -17,10 +17,9 @@
 
   // ===== Rutinas activas (ejemplo) =====
   const rutinas = {
-    profe:{ tipo:'profe', nombre:'Hipertrofia · 4 días', by:'Prof. Lucas Pérez', sub:'Semana 3 de 8 · vence el 15/11', next:1,
+    profe:{ tipo:'profe', nombre:'Hipertrofia · 4 días', by:'', sub:'', next:1,   // T37 (fila 43): quién, la semana y el vencimiento salen de rutEstado()
       dias:[ {k:'A', n:'Pierna y glúteos', ex:['sentadilla','puente','plancha'], lbl:'Lun'}, {k:'B', n:'Espalda, pecho y bíceps', ex:['remo','jalon','pecho','curl'], lbl:'Mar'}, {k:'C', n:'Hombros y core', ex:['press','plancha','curl'], lbl:'Jue'}, {k:'D', n:'Full body', ex:['sentadilla','press','remo'], lbl:'Vie'} ] },
-    ia:{ tipo:'ia', nombre:'Core y movilidad · 2 días', by:'Generada con IA', sub:'Creada el 12/10 · 3 ejercicios por día', next:0,
-      dias:[ {k:'A', n:'Core', ex:['plancha','puente','sentadilla'], lbl:'Mié'}, {k:'B', n:'Movilidad y fuerza', ex:['puente','press','plancha'], lbl:'Sáb'} ] }
+    // T37 (fila 44): sin la rutina generada con IA. En el beta la rutina llega del profe; cómo entrenar lo prescribe un profe (piso).
   };
   let actual = 'profe';
 
@@ -57,8 +56,12 @@
     if (typeof renderCambios === 'function') renderCambios();
     $('#rutList').innerHTML = order.map(rid => {
       const r = rutinas[rid], cur = rid === actual;
+      // T37 (fila 43): la rutina dice quién la firmó y cuándo, su semana y su vencimiento, con el mismo estado que Hoy (rutEstado / rutLinea, R5)
+      let RE = null, RL = null; try { RE = rutEstado(rid); RL = rutLinea(rid); } catch (_) {}
+      if (RE && r.tipo === 'profe' && RE.e === 'nada') return '<div class="card rut"><span class="h2">' + RL.t + '</span><span class="small muted" style="line-height:1.45">' + RL.sub + '</span></div>';
+      const venc = !!(RE && RE.vencida), subR = RE && r.tipo === 'profe' ? (RE.e === 'firmada' ? (venc ? RL.sub : 'Semana ' + RE.sem + ' de ' + PLAN_SEM + ' · vence el ' + RE.vence) : RL.sub) : r.sub;
       const head = r.tipo === 'profe'
-        ? '<span class="avatar">LP</span><span class="stack" style="gap:0;flex:1"><span class="small muted">Asignada por</span><span style="font-size:14px;font-weight:700">' + r.by + '</span></span>'
+        ? '<span class="stack" style="gap:0;flex:1"><span style="font-size:14px;font-weight:700">' + (RL ? RL.t : '') + '</span></span>'
         : '<span class="pill ia"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>GENERADA CON IA</span><span class="spacer"></span>';
       const days = r.dias.map((d, i) => {
         const st = i < r.next ? 'done' : i === r.next ? (cur ? 'today' : 'nextd') : '';
@@ -66,8 +69,8 @@
         return '<button class="day ' + st + (RUT_VER === rid + ':' + i ? ' sel' : '') + '" data-ver="' + rid + ':' + i + '" aria-expanded="' + (RUT_VER === rid + ':' + i) + '" aria-label="Día ' + d.k + ', ' + d.n + '"><b>' + d.k + '</b><span>' + lab + '</span></button>';
       }).join('');
       return '<div class="card rut' + (cur ? ' cur' : '') + '">' +
-        '<div style="display:flex;align-items:center;gap:10px">' + head + (cur ? '<span class="pill">EN CURSO</span>' : '<span class="pill gris">ACTIVA</span>') + '</div>' +
-        '<div class="stack" style="gap:4px"><span class="h2">' + r.nombre + '</span><span class="small muted">' + r.sub + '</span></div>' +
+        '<div style="display:flex;align-items:center;gap:10px">' + head + (venc ? '<span class="pill gris">VENCIDA</span>' : cur ? '<span class="pill">EN CURSO</span>' : '<span class="pill gris">ACTIVA</span>') + '</div>' +
+        '<div class="stack" style="gap:4px"><span class="h2">' + r.nombre + '</span><span class="small muted" style="line-height:1.45">' + subR + '</span></div>' +
         '<div class="days" style="grid-template-columns:repeat(' + r.dias.length + ',minmax(0,1fr))">' + days + '</div>' +
         (RUT_VER && RUT_VER.split(':')[0] === rid ? rutDetalle(rid, +RUT_VER.split(':')[1]) : '') +
         (r.tipo === 'ia' ? '<div class="note muted"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg>' + (r.valida === false ? 'Sin validar: Lucas la está revisando. La usás cuando la valide.' : 'Generada con IA y validada por tu profe') + '</div>' : '') +

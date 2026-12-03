@@ -296,7 +296,7 @@
   $('#varPick').addEventListener('click', e => { const b = e.target.closest('[data-var]'); if (!b) return; VAR = b.dataset.var; $$('#varPick .varopt').forEach(x => x.setAttribute('aria-pressed', x === b)); renderForma(); renderHoy(); if (curScr === 'forma') renderFormaDet(); });
   // Visitas que necesita esta semana para volver al valor de hace 7 días (o 0 si no alcanza)
   function recupera(target){ const dias = ((7 - todayWd) % 7) + 1, libres = dias - (hoyEntreno ? 1 : 0); for (let n = 1; n <= Math.min(libres, META_SEM + 1); n++) if (alDomingo(n) >= target) return n; return 0; }
-  $('#fitPick').addEventListener('click', e => { const b = e.target.closest('[data-fit]'); if (!b) return; nIB = +b.dataset.fit; FIT_NOV = nIB ? 'medicion' : null; fitPromoNo = false; fitPedido = false; $$('#fitPick .opt').forEach(x => x.setAttribute('aria-pressed', x === b)); renderForma(); renderFit(); });
+  $('#fitPick').addEventListener('click', e => { const b = e.target.closest('[data-fit]'); if (!b) return; nIB = +b.dataset.fit; if (typeof INBODY_SEDE !== 'undefined') INBODY_SEDE = nIB > 0; FIT_NOV = nIB ? 'medicion' : null; fitPromoNo = false; fitPedido = false; $$('#fitPick .opt').forEach(x => x.setAttribute('aria-pressed', x === b)); renderForma(); renderFit(); });
   $('#ausDemo').addEventListener('click', () => {
     ausente = !ausente;
     if (ausente) { for (let d = 1; d <= 10; d++) if (entrenoDia.has(d)) { entrenoDia.delete(d); sacados.push(d); } }

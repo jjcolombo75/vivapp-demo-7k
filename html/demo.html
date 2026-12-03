@@ -220,7 +220,7 @@
         <div class="opts g2" id="diaPick"><button class="opt" data-dia="0" aria-pressed="false">A · superserie</button><button class="opt" data-dia="1" aria-pressed="true">B · pirámide y drop</button><button class="opt" data-dia="2" aria-pressed="false">C · AMRAP y RIR</button><button class="opt" data-dia="3" aria-pressed="false">D · circuito</button></div>
         <span class="dmayu">Las variantes que el profe escribe; el cardio por tiempo está en todos los días.</span></div>
       <div class="dmrow"><span class="dmk">Estado de la rutina</span>
-        <div class="opts g3" id="rutePick"><button class="opt" data-rute="nada" aria-pressed="false">Sin nada</button><button class="opt" data-rute="base" aria-pressed="false">Con la base</button><button class="opt" data-rute="firmada" aria-pressed="true">Firmada</button></div>
+        <div class="opts g3" id="rutePick"><button class="opt" data-rute="nada" aria-pressed="false">Sin nada</button><button class="opt" data-rute="base" aria-pressed="false">Con la base</button><button class="opt" data-rute="firmada" aria-pressed="true">Firmada</button><button class="opt" data-rute="vencida" aria-pressed="false">Vencida<small>firmada hace 9 semanas</small></button></div>
         <div class="opts g2" id="pasigPick"><button class="opt" data-pasig="1" aria-pressed="true">Profe asignado: sí</button><button class="opt" data-pasig="0" aria-pressed="false">Profe asignado: no</button></div>
         <span class="dmayu">Un solo estado, que leen Hoy, la hoja de arranque y el final del onboarding. Con la base no hay kilos ni variantes: la carga se anota después de la serie. "Sin nada" es el mismo caso que "Sin rutina firmada" del círculo. La base se muestra sin firma: ningún profe la validó todavía.</span></div>
       <div class="dmrow"><span class="dmk">Registros en Vivapp</span>
@@ -250,10 +250,11 @@
         <span class="dmayu">Con 5 y la semana cumplida, Hoy propone descanso; sin la semana cumplida, nunca. Parámetro a validar por los profes.</span></div>
       <div class="dmrow"><span class="dmk">Simular</span>
         <div class="grid2" style="gap:8px"><button class="btn ghost sm" id="segBien">Segundo "Bien" del hombro</button><button class="btn ghost sm" id="noEnt">Simular que no llegó la entrada</button></div>
-        <button class="btn ghost sm" id="limRemo">Dos "Al límite" seguidos en remo</button>
+        <div class="opts g2" id="altKgPick"><button class="opt" data-altkg="0" aria-pressed="true">"Está ocupada": sin carga<small>se anota después (v139)</small></button><button class="opt" data-altkg="1" aria-pressed="false">Con la carga de la demo<small>como en la v138</small></button></div>
         </div>
       <div class="dmrow"><span class="dmk">Pantalla bloqueada</span>
         <button class="btn ghost sm" id="verBloqRut">Rutina en curso con la pantalla bloqueada</button>
+        <button class="btn ghost sm" id="verCorte">Se bloqueó y la sesión quedó detenida</button>
         <div class="grid2" style="gap:8px"><button class="btn ghost sm" id="verBloq">Antes de ir: los avisos</button><button class="btn ghost sm" id="verOlvido">Sesión olvidada</button></div>
         <span class="dmayu">Con la rutina en curso, se sigue la sesión desde el bloqueo: ejercicio, serie, descanso y Listo, sin desbloquear. Muestra "Tu sede" y nada de salud; Cambiar pide desbloquear. Tocá "Tocá para desbloquear" para volver a la app.</span></div>
     </details>
@@ -261,6 +262,12 @@
       <div class="dmrow"><span class="dmk">El cuerpo</span>
         <span class="dmayu" id="genMs">Cuerpo de Progreso: el género sale de EVO y nunca se pregunta.</span>
         <span class="dmayu" id="verCnt">"Ver" el cuerpo: Hoy 0 · ficha 0 · sesión 0</span></div>
+      <div class="dmrow"><span class="dmk">Bandas del cuerpo</span>
+        <div class="opts g2" id="bandaPick"><button class="opt" data-bok="0" aria-pressed="true">Sin validar<small>el beta: no juzga</small></button><button class="opt" data-bok="1" aria-pressed="false">Validadas por su profe<small>dato supuesto</small></button></div>
+        <span class="dmayu">Con 4 semanas de registros y las bandas validadas, el cuerpo dice por debajo, en tu banda o más. Sin eso, solo lo registrado.</span></div>
+      <div class="dmrow"><span class="dmk">Revisión con el profe</span>
+        <div class="opts g2" id="revPick"><button class="opt" data-rev="1" aria-pressed="true">Asignada por Viva</button><button class="opt" data-rev="0" aria-pressed="false">Sin asignar</button></div>
+        <span class="dmayu">La asigna una persona de Viva (agenda de Viva Gestión, supuesto). Sin asignar, ni fecha ni promesa.</span></div>
     </details>
     <details class="dmdet" data-k="social"><summary>Versiones Social</summary>
       <div class="dmrow"><span class="dmk">Versión de la sección social</span>

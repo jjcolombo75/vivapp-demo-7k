@@ -436,3 +436,9 @@ small.vpal{display:block;margin-top:2px}
 .cjprev b{color:var(--dat);font-weight:800}
 .obl{margin:0;padding:0 0 0 18px;display:flex;flex-direction:column;gap:8px;font-size:15px;line-height:1.45;color:var(--txt)}
 .obrut{color:var(--txt)}
+
+/* T37 (fila 49): en Progreso, todo lo que se toca mide 44 px o más */
+#progreso .chips .opt, #progreso .prvistas button, #progreso .prvista button, #progreso .btn.sm, #progreso button.link, #progreso .prq button, #progreso .prq a{min-height:44px}
+#progreso .prvistas button{min-width:44px}
+#avCard.vacio{display:none}
+.prescTx{width:100%;box-sizing:border-box;background:var(--card2, rgba(255,255,255,.06));color:inherit;border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:10px;font:inherit;resize:vertical}

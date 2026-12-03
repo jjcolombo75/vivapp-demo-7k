@@ -4,10 +4,13 @@
 //#bloque 070
   // ===== Progreso: avance por ejercicio y récords =====
   let avKey = 'remo';
+  // T37: Progreso lee el registro de la sesión (histReg, bloque 302), el mismo dato que Hoy. Al cargar, antes de que exista, vacío.
+  const hR = () => { try { return histReg(); } catch (_) { return {}; } };
   function renderAvance(){
-    const keys = Object.keys(hist);
+    const keys = Object.keys(hR()); $('#avCard').classList.toggle('vacio', !keys.length); if (!keys.length) { $('#avChips').innerHTML = ''; $('#avChart').innerHTML = ''; return; }
+    if (!keys.includes(avKey)) avKey = keys[0];
     $('#avChips').innerHTML = keys.map(k => '<button class="opt" data-av="' + k + '" aria-pressed="' + (k === avKey) + '">' + lib[k].n + '</button>').join('');
-    const h = hist[avKey], vals = h.map(x => x[1]), u = unidad(avKey);
+    const h = hR()[avKey], vals = h.map(x => x[1]), u = unidad(avKey);
     let lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
     const pad = Math.max(1, (hi - lo) * 0.25); lo = Math.max(0, lo - pad); hi = hi + pad;
     const W = 320, H = 170, L = 34, R = 14, T = 16, B = 26;
@@ -32,8 +35,9 @@
   }
   $('#avChips').addEventListener('click', e => { const b = e.target.closest('[data-av]'); if (b) { avKey = b.dataset.av; renderAvance(); } });
   function renderRecords(){
-    $('#recList').innerHTML = Object.keys(hist).map(k => {
-      const h = hist[k], b = Math.max.apply(null, h.map(x => x[1])), nuevo = h[h.length - 1][0] === hoyLbl && h[h.length - 1][1] === b && b > prevBest(k);
+    if (!Object.keys(hR()).length) { $('#recList').innerHTML = '<div><span class="muted" style="flex:1">Tus mejores marcas aparecen cuando registres tus series.</span></div>'; return; }
+    $('#recList').innerHTML = Object.keys(hR()).map(k => {
+      const h = hR()[k], b = Math.max.apply(null, h.map(x => x[1])), nuevo = h[h.length - 1][0] === hoyLbl && h[h.length - 1][1] === b && b > prevBest(k);
       return '<div><span style="flex:1;font-weight:500">' + lib[k].n + '</span>' + (nuevo ? '<span class="pill">NUEVO</span>' : '') + '<span class="num" style="font-size:22px">' + (b ? fmtN(b) + ' ' + unidad(k) : 'Corporal') + '</span></div>';
     }).join('');
   }
@@ -242,7 +246,7 @@
   const semAcum = () => MUR ? MUR.sem + (semCumplida() ? 1 : 0) : 0;
   function fichaProx(){ if (!MUR) return null; const n = semAcum(); let f = FICHAS.find(x => x.n > n); if (!f) { const k = Math.floor(n / 48) + 1; f = { n:k * 48, k:'viva', nom:(k === 2 ? 'tu segundo VIVA' : 'tu VIVA número ' + k), art:(k === 2 ? 'tu segundo VIVA' : 'tu VIVA número ' + k) }; } return { f:f, falta:f.n - n, art:f.art }; }
   // El mes: semanas cumplidas que ya cerraron en este mes + la actual si está cumplida (cada semana cuenta para el mes de su jueves)
-  function mesMarcas(){ if (!MUR) return 0; return MUR.cerrado ? 4 : Math.min(4, MUR.prevMes + (semCumplida() ? 1 : 0)); }
+  function mesMarcas(){ if (!MUR) return 0; return MUR.cerrado ? 4 : Math.min(4, (sinRitmo() ? 0 : MUR.prevMes) + (semCumplida() ? 1 : 0)); }   // T37: como Inicio (T38): sin entradas en 4 semanas, sin semanas cumplidas
   function mesHtml(){
     if (!MUR) return '';
     const n = mesMarcas(), c = eqFlow ? 'url(#mmFlow)' : eqCol, dk = !$('.app').matches('[data-mode="light"]');
@@ -395,28 +399,33 @@
 
 //#bloque 334
   // ===== T12 · Progreso: el informe del profe (constancia, volumen por zona contra la banda, equilibrio, fuerza, evolución, lo que dice tu profe, fichas VIVA) =====
-  // Fuentes: entries (entrenoDia), series registradas (hist + lib[k].sets), músculos de la ficha (lib[k].mus cuenta 1, sec cuenta ½), banda por objetivo (OBJ) con ajuste del profe (simulado), InBody (IB), comentario del profe (simulado; en producción, tablero del profe, E6).
+  // Fuentes: entries (entrenoDia), series registradas (hR() + lib[k].sets), músculos de la ficha (lib[k].mus cuenta 1, sec cuenta ½), banda por objetivo (OBJ) con ajuste del profe (simulado), InBody (IB), comentario del profe (simulado; en producción, tablero del profe, E6).
   const ZONAS_PR = [['piernas', 'Piernas', ['cuads', 'gluteos', 'isquios']], ['espalda', 'Espalda', ['dorsales', 'trapecio']], ['pecho', 'Pecho', ['pecho']], ['hombros', 'Hombros', ['hombros']], ['brazos', 'Brazos', ['biceps', 'triceps', 'antebrazo']], ['abdomen', 'Abdomen', ['abdomen']]];
   const zonaDe = m => (ZONAS_PR.find(z => z[2].includes(m)) || [null])[0];
   // Empuje / tracción (tren superior) y superior / inferior, por ejercicio
   const EJ_CLASE = { press:['empuje', 'sup'], remo:['traccion', 'sup'], jalon:['traccion', 'sup'], curl:['traccion', 'sup'], sentadilla:[null, 'inf'], puente:[null, 'inf'], plancha:[null, null] };
   // Bandas por objetivo: series por semana por zona (Schoenfeld 2017; Baz-Valle 2022; ACSM 2009). El profe ajusta por socio o por zona.
   const BANDA_OBJ = { bien:[4, 10], forma:[6, 12], ver:[8, 14], musc:[10, 20], rend:[8, 16] };
-  var BANDA_PROFE = { piernas:[8, 14] }; // simulado: Prof. Lucas subió Piernas
+  var BANDA_PROFE = { piernas:[8, 14] }; // simulado: el profe subió Piernas (solo cuenta con las bandas validadas)
+  // T37 (fila 46): el cuerpo juzga (por debajo · en tu banda · más) solo con 4 semanas de registros propios y las bandas validadas por un profe.
+  // En el beta ninguna está validada (la banda por objetivo es ACSM y Schoenfeld, no un profe de Viva): BANDAS_OK es un dato supuesto del panel.
+  var BANDAS_OK = false;
+  function juzga(){ try { return BANDAS_OK && semReg() >= 4; } catch (_) { return false; } }
+  function porQueNo(){ let s = 0; try { s = semReg(); } catch (_) {} return s < 4 ? (s === 0 && nSes() === 0 ? 'Todavía no registraste sesiones en Vivapp.' : 'Con ' + (4 - s) + (4 - s === 1 ? ' semana más' : ' semanas más') + ' de registros lo leés contra tu banda.') : 'Tu banda todavía no la validó un profe: el color dice lo que registraste, no si alcanza.'; }
   function bandaDe(z){ return BANDA_PROFE[z] || BANDA_OBJ[(OBJ[0] || 'forma')] || BANDA_OBJ.forma; }
   // Series por zona en una ventana de días [desde, hasta) contados hacia atrás
   function seriesZona(desde, hasta){
     const S = {}; ZONAS_PR.forEach(z => S[z[0]] = 0);
-    Object.keys(hist).forEach(k => hist[k].forEach(e => { const d = diasDesde(e[0]); if (d < desde || d >= hasta) return; const n = lib[k].sets.length, P = new Set((lib[k].mus || []).map(zonaDe));
+    Object.keys(hR()).forEach(k => hR()[k].forEach(e => { const d = diasDesde(e[0]); if (d < desde || d >= hasta) return; const n = lib[k].sets.length, P = new Set((lib[k].mus || []).map(zonaDe));
       P.forEach(z => { if (z) S[z] += n; }); new Set((lib[k].sec || []).map(zonaDe)).forEach(z => { if (z && !P.has(z)) S[z] += n / 2; }); }));
     return S;
   }
   function seriesClase(dias){
     const C = { empuje:0, traccion:0, sup:0, inf:0 };
-    Object.keys(hist).forEach(k => hist[k].forEach(e => { if (diasDesde(e[0]) >= dias) return; const n = lib[k].sets.length, c = EJ_CLASE[k] || [null, null]; if (c[0]) C[c[0]] += n; if (c[1]) C[c[1]] += n; }));
+    Object.keys(hR()).forEach(k => hR()[k].forEach(e => { if (diasDesde(e[0]) >= dias) return; const n = lib[k].sets.length, c = EJ_CLASE[k] || [null, null]; if (c[0]) C[c[0]] += n; if (c[1]) C[c[1]] += n; }));
     return C;
   }
-  const semanasSin = z => { let min = 999; Object.keys(hist).forEach(k => { const toca = (lib[k].mus || []).concat(lib[k].sec || []).some(m => zonaDe(m) === z); if (toca) hist[k].forEach(e => min = Math.min(min, diasDesde(e[0]))); }); return min === 999 ? null : Math.floor(min / 7); };
+  const semanasSin = z => { let min = 999; Object.keys(hR()).forEach(k => { const toca = (lib[k].mus || []).concat(lib[k].sec || []).some(m => zonaDe(m) === z); if (toca) hR()[k].forEach(e => min = Math.min(min, diasDesde(e[0]))); }); return min === 999 ? null : Math.floor(min / 7); };
   // Fichas validadas por el equipo VIVA (texto fijo; fuente en cada una; el dueño valida: docs/dueno.md)
   const FV = [
     ['vol', 'Cuántas series por semana', 'Para ganar músculo, entre 10 y 20 series por semana por zona rinden más que menos de 5. Para mantener lo que tenés alcanza con 4 a 6. Más de 20 no suma y cuesta recuperar.', 'ACSM 2026 (posición: ~10 o más series por grupo por semana para hipertrofia); Schoenfeld, Ogborn & Krieger 2017 (metaanálisis, 15 estudios); Baz-Valle 2022. Evidencia: posición y metaanálisis.'],
@@ -432,7 +441,7 @@
     ['fit', 'Índice FIT', 'La bioimpedancia varía con el agua, la comida y la hora. Medite siempre en las mismas condiciones y mirá la tendencia entre mediciones, nunca una sola.', 'Kyle 2004 (ESPEN); ACSM Guidelines. Evidencia: posición.']
   ];
   const fvLink = (k, t) => '<button class="fvl" data-fv="' + k + '">' + (t || 'Ficha VIVA') + '</button>';
-  const profeF = () => '<b class="prsig">Prof. Lucas</b>';
+  const profeF = () => '<b class="prsig">' + pAut() + '</b>';
   function fvAbrir(k){ $('#fvSheet').hidden = false; const f = FV.find(x => x[0] === k); $('#fvOne').hidden = !f; $('#fvList').hidden = !!f; if (f) { $('#fvT').textContent = f[1]; $('#fvTx').textContent = f[2]; $('#fvSrc').textContent = 'Fuente: ' + f[3]; }
     else $('#fvList').innerHTML = FV.map(x => '<div><button class="fvl" data-fv="' + x[0] + '" style="flex:1;text-align:left;font-weight:500">' + x[1] + '</button><span class="muted" aria-hidden="true">›</span></div>').join(''); }
   document.addEventListener('click', e => { const b = e.target.closest('[data-fv]'); if (b) { fvAbrir(b.dataset.fv); return; } if (e.target.closest('#prFichas')) fvAbrir(null); if (e.target.closest('#fvX') || (e.target.id === 'fvSheet')) $('#fvSheet').hidden = true; if (e.target.closest('#fvBack')) fvAbrir(null); });
@@ -451,7 +460,7 @@
   var MAPA = { val:{}, sem:[] };
   function seriesMus(desde, hasta){
     const M = {}; Object.keys(MUS_N).forEach(k => M[k] = 0);
-    Object.keys(hist).forEach(k => hist[k].forEach(e => { const d = diasDesde(e[0]); if (d < desde || d >= hasta) return; const n = lib[k].sets.length;
+    Object.keys(hR()).forEach(k => hR()[k].forEach(e => { const d = diasDesde(e[0]); if (d < desde || d >= hasta) return; const n = lib[k].sets.length;
       (lib[k].mus || []).forEach(m => { if (m in M) M[m] += n; }); (lib[k].sec || []).forEach(m => { if (m in M) M[m] += n / 2; }); }));
     return M;
   }
@@ -460,11 +469,12 @@
   // valor → [r,g,b] y tramo
   function colorMus(v, b){
     if (v <= 0) return [hex(C_GRIS), 'sin'];
+    if (!juzga()) return [mixC(C_CEL1, C_CIAN, 0.6), 'reg'];   // T37: lo registraste, sin juicio
     if (v < b[0]) return [mixC(C_CEL0, C_CEL1, v / b[0]), 'bajo'];
     if (v <= b[1]) return [mixC(C_CIAN, C_MAG, (v - b[0]) / Math.max(1, b[1] - b[0])), 'ok'];
     return [mixC(C_MAG, C_AMA, (v - b[1]) / Math.max(1, b[1] * 0.5)), 'alto'];
   }
-  const TRAMO_TXT = { sin:'sin series en 4 semanas', bajo:'por debajo de tu banda', ok:'en tu banda', alto:'más que tu banda' };
+  const TRAMO_TXT = { sin:'sin series en 4 semanas', bajo:'por debajo de tu banda', ok:'en tu banda', alto:'más que tu banda', reg:'lo registraste' };
   // Perfiles de demo (v67): el mismo socio en tres momentos. Series por semana por músculo, 4 semanas (vieja → nueva). Solo el cuerpo y su frase.
   var PERFIL_MAPA = null;
   const PERFILES = {
@@ -476,7 +486,7 @@
       s:{ cuads:[12,13,13,14], gluteos:[11,12,12,13], isquios:[9,10,10,11], dorsales:[11,12,12,12], trapecio:[9,10,10,10], pecho:[14,15,15,16], hombros:[10,11,12,12], biceps:[12,13,14,14], triceps:[11,12,12,13], antebrazo:[5,6,6,7], abdomen:[9,10,11,11] } }
   };
   function renderMapa(x){
-    const off = (todayWd + 6) % 7, PF = PERFIL_MAPA && PERFILES[PERFIL_MAPA];
+    const off = (todayWd + 6) % 7, PF = juzga() && PERFIL_MAPA && PERFILES[PERFIL_MAPA];   // T37: el perfil de demo solo con bandas validadas; si no, lo registrado
     let M, Z;
     if (PF) { MAPA.sem = [3, 2, 1, 0].map(i => { const o = {}; Object.keys(MUS_N).forEach(k => o[k] = PF.s[k][i]); return o; });
       M = {}; Object.keys(MUS_N).forEach(k => M[k] = PF.s[k].reduce((a, b) => a + b, 0));
@@ -488,7 +498,9 @@
       de = s => ZONAS_PR.filter(z => st(z) === s).map(z => z[1].toLowerCase()), lista = L => L.length < 2 ? L.join('') : L.slice(0, -1).join(', ') + ' y ' + L[L.length - 1];
     const P = []; if (de('ok').length) P.push(lista(de('ok')) + ' en tu banda'); if (de('bajo').length) P.push(lista(de('bajo')) + ' por debajo');
     if (de('alto').length) P.push(lista(de('alto')) + ' por encima'); if (de('sin').length) P.push(lista(de('sin')) + ' sin series');
-    const fr = 'Últimas 4 semanas: ' + P.join('; ') + '.';
+    let fr = 'Últimas 4 semanas: ' + P.join('; ') + '.';
+    if (!juzga()) {   // T37: tampoco con el perfil de demo
+      const R = ZONAS_PR.filter(z => Z[z[0]] > 0).map(z => z[1].toLowerCase()); fr = (R.length ? 'Lo que registraste en 4 semanas: ' + lista(R) + '. ' : '') + porQueNo(); }
     $('#prMapaFr').textContent = fr; $('#pr3d').setAttribute('aria-label', fr);
     if (MAPA.pintar) { if (!MAPA.estado) { const cv = document.querySelector('canvas.pr3dc'); if (cv) { if (cv.parentNode !== $('#pr3d')) $('#pr3d').appendChild(cv); $('#pr3dWait').hidden = true; MAPA.resize(); } } MAPA.pintar(); } else cuerpo3D();
   }
@@ -496,13 +508,13 @@
   function musAbrir(k){
     if (!MUS_N[k]) return; const v = MAPA.val[k], b = bandaDe(zonaDe(k)), tr = colorMus(v, b)[1];
     $('#msT').textContent = MUS_N[k]; $('#msN').textContent = fmtN(Math.round(v * 2) / 2);
-    $('#msB').innerHTML = 'promedio de 4 semanas · tu banda <b>' + b[0] + '–' + b[1] + '</b> · ' + TRAMO_TXT[tr];
+    $('#msB').innerHTML = tr === 'reg' ? 'promedio de 4 semanas · ' + porQueNo() : 'promedio de 4 semanas · tu banda <b>' + b[0] + '–' + b[1] + '</b> · ' + TRAMO_TXT[tr];
     const mx = Math.max(b[1], ...MAPA.sem.map(S => S[k]));
     $('#msW').innerHTML = MAPA.sem.slice().reverse().map((S, i) => { const w = S[k], c = colorMus(w, b)[0];
       return '<div><span class="small muted">' + (i === 3 ? 'Semana pasada' : 'Hace ' + (4 - i) + ' sem.') + '</span><span class="msbar" data-n="' + Math.ceil(mx) + '"><i class="pvband" style="left:' + (b[0] / mx * 100).toFixed(1) + '%;width:' + ((b[1] - b[0]) / mx * 100).toFixed(1) + '%"></i><i class="msv" style="width:' + Math.max(1.5, w / mx * 100).toFixed(1) + '%;background:rgb(' + c.join(',') + ')"></i></span><b>' + fmtN(w) + '</b></div>'; }).join('');
-    const ej = PERFIL_MAPA ? [PERFILES[PERFIL_MAPA].ej + ' (perfil de demo)'] : Object.keys(hist).filter(e => (lib[e].mus || []).includes(k) || (lib[e].sec || []).includes(k)).map(e => lib[e].n + ((lib[e].mus || []).includes(k) ? '' : ' (½)'));
+    const ej = PERFIL_MAPA ? [PERFILES[PERFIL_MAPA].ej + ' (perfil de demo)'] : Object.keys(hR()).filter(e => (lib[e].mus || []).includes(k) || (lib[e].sec || []).includes(k)).map(e => lib[e].n + ((lib[e].mus || []).includes(k) ? '' : ' (½)'));
     $('#msE').textContent = PERFIL_MAPA ? ej[0] + '.' : ej.length ? ej.join(', ') + '. Una serie cuenta 1 si es el músculo principal y ½ si ayuda.' : 'Ningún ejercicio de tu rutina lo trabaja hoy.';
-    $('#msH').innerHTML = (tr === 'sin' ? 'No está en tu rutina de ahora. Preguntale a tu profe si es a propósito. ' : tr === 'bajo' ? 'Si sigue por debajo dos semanas más, hablalo con tu profe en la revisión. ' : tr === 'alto' ? 'Lo ve tu profe: más no siempre suma. ' : 'Está donde tu profe lo quiere. ') + fvLink('vol', 'Ficha: series por semana');
+    $('#msH').innerHTML = (tr === 'reg' ? '' : tr === 'sin' ? 'No está en tu rutina de ahora. Preguntale a tu profe si es a propósito. ' : tr === 'bajo' ? 'Si sigue por debajo dos semanas más, hablalo con tu profe en la revisión. ' : tr === 'alto' ? 'Lo ve tu profe: más no siempre suma. ' : 'Está donde tu profe lo quiere. ') + fvLink('vol', 'Ficha: series por semana');
     $('#musSheet').hidden = false;
   }
   document.addEventListener('click', e => { if (e.target.closest('#msX') || e.target.id === 'musSheet') $('#musSheet').hidden = true;
@@ -693,9 +705,9 @@
     const hoy = ahora(), off = (todayWd + 6) % 7, m = META_SEM;
     $('#prHasta').textContent = 'Al ' + dmLbl(hoy);
     // 1. Constancia: entradas esta semana contra la meta; 8 semanas; sesiones registradas
-    let c = (hoyEntreno || sesHecha) ? 1 : 0; for (let d = 1; d <= off; d++) if (entrenoDia.has(d)) c++;
+    let c = hoyEntreno ? 1 : 0; for (let d = 1; d <= off; d++) if (entrenoDia.has(d)) c++;   // T37: la visita de hoy, cuando llegue la entrada
     const W = semWeeks(), cum = W.filter(w => w.cu).length, falta = Math.max(0, m - c), restan = 6 - off;
-    const sesSem = new Set(); Object.keys(hist).forEach(k => hist[k].forEach(e => { if (diasDesde(e[0]) <= off) sesSem.add(e[0]); }));
+    const sesSem = new Set(); Object.keys(hR()).forEach(k => hR()[k].forEach(e => { if (diasDesde(e[0]) <= off) sesSem.add(e[0]); }));
     $('#prConsN').textContent = c; $('#prConsU').textContent = 'de ' + m + ' esta semana';
     $('#prConsT').innerHTML = '<b>' + cum + ' de 8</b> semanas cumplidas';
     $('#prConsS').textContent = 'Entradas por el molinete. Esta semana: ' + c + (c === 1 ? ' entrada' : ' entradas') + ', ' + sesSem.size + ' con series registradas. Tu meta la elegiste vos: ' + m + ' por semana.';
@@ -707,13 +719,14 @@
     $('#prVolSem').textContent = 'Semana del ' + W[7].f;
     const mx = Math.max(24, ...ZONAS_PR.map(z => Math.max(S7[z[0]], bandaDe(z[0])[1])));
     let bajo = [], alto = []; var ZST = {};
-    $('#prVolList').innerHTML = ZONAS_PR.map(z => { const v = S7[z[0]], [lo, hi] = bandaDe(z[0]), st = v < lo ? 'bajo' : v > hi ? 'alto' : 'ok'; ZST[z[0]] = semanasSin(z[0]) === null ? 'sin' : st; if (st === 'bajo' && semanasSin(z[0]) !== null) bajo.push(z[1]); if (st === 'alto') alto.push(z[1]);
-      return '<div class="pvz" data-z="' + z[0] + '"><span class="pvn">' + z[1] + (BANDA_PROFE[z[0]] ? ' <i title="Banda ajustada por tu profe">LP</i>' : '') + '</span><span class="pvb"><i class="pvband" style="left:' + (lo / mx * 100).toFixed(1) + '%;width:' + ((hi - lo) / mx * 100).toFixed(1) + '%"></i><i class="pvv ' + st + '" style="width:' + Math.max(1.5, v / mx * 100).toFixed(1) + '%"></i></span><span class="pvs ' + st + '">' + fmtN(v) + '</span></div>'; }).join('');
+    const J = juzga();
+    $('#prVolList').innerHTML = ZONAS_PR.map(z => { const v = S7[z[0]], [lo, hi] = bandaDe(z[0]), st = !J ? 'ok' : v < lo ? 'bajo' : v > hi ? 'alto' : 'ok'; ZST[z[0]] = semanasSin(z[0]) === null ? 'sin' : st; if (st === 'bajo' && semanasSin(z[0]) !== null) bajo.push(z[1]); if (st === 'alto') alto.push(z[1]);
+      return '<div class="pvz" data-z="' + z[0] + '"><span class="pvn">' + z[1] + (J && BANDA_PROFE[z[0]] ? ' <i title="Banda ajustada por tu profe">' + String(pN()).charAt(0).toUpperCase() + '</i>' : '') + '</span><span class="pvb"><i class="pvband" style="left:' + (lo / mx * 100).toFixed(1) + '%;width:' + ((hi - lo) / mx * 100).toFixed(1) + '%"></i><i class="pvv ' + st + '" style="width:' + Math.max(1.5, v / mx * 100).toFixed(1) + '%"></i></span><span class="pvs ' + st + '">' + fmtN(v) + '</span></div>'; }).join('');
     const ob = objP();
     renderMapa(x);
-    $('#prVolBanda').textContent = 'La franja clara es tu banda: ' + bandaDe('x')[0] + '–' + bandaDe('x')[1] + ' series por semana por tu objetivo (' + ob[1] + ')' + (Object.keys(BANDA_PROFE).length ? '; Prof. Lucas la ajustó en ' + Object.keys(BANDA_PROFE).map(k => ZONAS_PR.find(z => z[0] === k)[1] + ' (' + BANDA_PROFE[k].join('–') + ')').join(', ') : '') + '. Una serie cuenta 1 para el músculo principal y ½ para los secundarios.';
-    $('#prVolS').textContent = 'Cuántas series hizo cada zona en tu última semana cerrada. Dentro de la banda es lo que tu profe espera para tu objetivo; por debajo suele ser un día que faltó; por encima lo mira él.';
-    $('#prVolH').innerHTML = (bajo.length ? bajo.join(', ') + ' por debajo de la banda. Si se repite dos semanas, hablalo con tu profe en la revisión. ' : alto.length ? alto.join(', ') + ' por encima: lo ve tu profe. ' : 'Todas las zonas de tu rutina están dentro de la banda. ') + fvLink('vol', 'Ficha: series por semana');
+    $('#prVolBanda').textContent = !J ? 'La franja clara es la banda de referencia para tu objetivo (' + ob[1] + '): ' + bandaDe('x')[0] + '–' + bandaDe('x')[1] + ' series por semana. ' + porQueNo() : 'La franja clara es tu banda, validada por ' + pN() + ': ' + bandaDe('x')[0] + '–' + bandaDe('x')[1] + ' series por semana por tu objetivo (' + ob[1] + ')' + (Object.keys(BANDA_PROFE).length ? '; la ajustó en ' + Object.keys(BANDA_PROFE).map(k => ZONAS_PR.find(z => z[0] === k)[1] + ' (' + BANDA_PROFE[k].join('–') + ')').join(', ') : '') + '. Una serie cuenta 1 para el músculo principal y ½ para los secundarios.';
+    $('#prVolS').textContent = J ? 'Cuántas series hizo cada zona en tu última semana cerrada. Dentro de la banda es lo que tu profe espera para tu objetivo; por debajo suele ser un día que faltó; por encima lo mira él.' : 'Cuántas series registraste de cada zona en tu última semana cerrada.';
+    $('#prVolH').innerHTML = (!J ? '' : bajo.length ? bajo.join(', ') + ' por debajo de la banda. Si se repite dos semanas, hablalo con tu profe en la revisión. ' : alto.length ? alto.join(', ') + ' por encima: lo ve tu profe. ' : 'Todas las zonas de tu rutina están dentro de la banda. ') + fvLink('vol', 'Ficha: series por semana');
     // 3. Equilibrio: empuje/tracción y superior/inferior en 4 semanas; advertencias por zona con semanas
     const C = seriesClase(28), eqRow = (a, b, la, lb) => { const t = a + b || 1; return '<div class="eqr"><span class="eql">' + la + ' <b>' + fmtN(a) + '</b></span><span class="eqb"><i style="width:' + (a / t * 100).toFixed(1) + '%"></i></span><span class="eql r"><b>' + fmtN(b) + '</b> ' + lb + '</span></div>'; };
     $('#prEqBars').innerHTML = (x === 'arranco' ? '' : eqRow(C.empuje, C.traccion, 'Empuje', 'Tracción')) + eqRow(C.sup, C.inf, 'Superior', 'Inferior');
@@ -724,7 +737,8 @@
     $('#prEqH').innerHTML = (av.some(a => a[2] === 'sin') ? av.filter(a => a[2] === 'sin').map(a => a[0]).join(' y ') + (av.filter(a => a[2] === 'sin').length > 1 ? ' no están' : ' no está') + ' en tu rutina de ahora. Preguntale a tu profe si es a propósito. ' : av.length ? 'Volvé a ' + av.map(a => a[0].toLowerCase()).join(' y ') + ' en tu próxima sesión del día que corresponde. ' : 'Nada que corregir esta semana. ') + fvLink('eq', 'Ficha: empuje y tracción');
     // 4. Fuerza (Avanzado): qué hago con firma
     const PM = PROFE_MSGS[x] || PROFE_MSGS.habitual;
-    $('#prFzH').innerHTML = (PM.fz ? profeF() + ': ' + PM.fz + ' ' : '') + fvLink('carga', 'Ficha: cuándo subir la carga');
+    const NOTA = PROFE_ASIG !== false && NOTA_ON !== false && nSes() >= 3;   // T37: el comentario del profe, solo si un profe asignado lo escribió
+    $('#prFzH').innerHTML = (NOTA && PM.fz ? profeF() + ': ' + PM.fz + ' ' : '') + fvLink('carga', 'Ficha: cuándo subir la carga');
     // 5. Evolución (Índice FIT, solo si se midió)
     if (nIB) { const a = IB[0], u = IBv()[nIB - 1], dm = Math.round((u.m - a.m) * 10) / 10, dg = Math.round((u.g - a.g) * 10) / 10;
       $('#prEvoN').textContent = (dm >= 0 ? '+' : '') + fmtN(dm); $('#prEvoU').textContent = 'kg de músculo desde tu punto de partida (' + a.f + ')';
@@ -732,31 +746,52 @@
       $('#prEvoS').textContent = nIB > 1 ? 'Tu última medición InBody comparada con la primera. El titular es el músculo y la grasa, nunca el peso.' : 'Tu primera medición es el punto de partida. Desde la segunda, te comparás con vos.';
       $('#prEvoH').innerHTML = 'Próxima medición: a las 12 semanas de la última (' + dmLbl(new Date(+hoy + (84 - diasDesde(u.f)) * 864e5)) + '). Misma hora, sin comer antes. ' + fvLink('fit', 'Ficha: Índice FIT'); }
     // 6. Lo que dice tu profe: último comentario y próxima revisión
-    $('#prProfeF').textContent = PROFE_MSG.f; $('#prProfeTxt').textContent = PM.t;
-    $('#prProfeRev').innerHTML = '<b>Próxima revisión: semana 8</b><span>Con Lucas, en la sede · semana del ' + dmLbl(new Date(+hoy + (8 - off) * 864e5)) + '. Lleva este informe.</span>';
+    prProfeRender(NOTA, PM);
   }
 
 //#bloque 335
   // ===== T1 · Progreso según la experiencia (Arranco · Habitual · Avanzado; menores como Arranco) =====
   // Fuentes: entries (entrenamientos, semanas), duración de la sesión en la app (minutos), registro de series (primeras veces, avance, récords, volumen).
-  var PROG_MIN = 0;
+  var PROG_MIN = 0, INBODY_SEDE = false;   // INBODY_SEDE: no hay dato de que la sede del piloto tenga InBody; el escenario "6 meses" lo prende
+  // T37 (fila 48): la tarjeta del profe. Sin profe asignado no aparece. El comentario, si lo escribió. La revisión, si Viva la asignó (gente de Viva):
+  // fecha, quién y cuánto dura; desde el alta (semana 4) o, para el que ya era socio, desde su primera sesión registrada (tres semanas, R10).
+  var REV_ASIG = true, PR_ESCR = false;
+  function revFecha(){
+    let base = null; try { if (MURK === 'nueva' && MUR) base = new Date(MUR.alta.getTime() + 28 * 864e5); else { const R = regTodas().filter(Boolean); if (R.length) base = diaAtras(Math.max.apply(null, R.map(s => s.da)) - 21); } } catch (_) {}
+    const h = ahora(); h.setHours(12, 0, 0, 0); if (!base || base < h) base = new Date(h.getTime() + 7 * 864e5);
+    while (base.getDay() !== 4) base = new Date(base.getTime() + 864e5); return base;
+  }
+  function prProfeRender(nota, PM){
+    const p = PROFE_ASIG !== false ? pN() : null; $('#prProfe').hidden = !p; if (!p) return;
+    $('#prProfeT').textContent = 'Tu profe'; $('#prProfeCara').innerHTML = caraHtml(p); $('#prProfeN').textContent = p;
+    $('#prProfeF').textContent = nota ? PROFE_MSG.f : ''; $('#prProfeTxt').textContent = nota ? PM.t : ''; $('#prProfeTxt').hidden = !nota;
+    const f = revFecha(), DS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+    $('#prProfeRev').hidden = !REV_ASIG;
+    $('#prProfeRev').innerHTML = REV_ASIG ? '<b>Tu revisión: ' + DS[f.getDay()].toLowerCase() + ' ' + dmCorto(f) + ', 18 h</b><span>Con ' + p + ', en la sede · 10 minutos. Lleva este informe.</span>' : '';
+    $('#prEscB').textContent = 'Escribirle a ' + p; $('#prEsc').hidden = !PR_ESCR; $('#prEscL').textContent = 'Le llega a ' + p + ' en su buzón de la tablet.';
+  }
+  document.addEventListener('click', e => {
+    if (e.target.closest('#prEscB')) { PR_ESCR = !PR_ESCR; $('#prEsc').hidden = !PR_ESCR; if (PR_ESCR) $('#prEscTx').focus(); return; }
+    if (e.target.closest('#prEscM')) { const t = $('#prEscTx').value.trim(); if (!t) { toast('Escribí tu mensaje'); return; } $('#prEscTx').value = ''; PR_ESCR = false; $('#prEsc').hidden = true; toast('Le llegó a ' + pN() + ' en su buzón de la tablet'); }
+  });
   function expProg(){ return (typeof esMenor === 'function' && esMenor()) ? 'arranco' : (typeof EXP === 'string' ? EXP : 'habitual'); }
   const durDia = d => 48 + (d * 37) % 19; // simulado: minutos de cada sesión registrada
   function primerasVeces(){
-    const L = Object.keys(hist).map(k => ({ t:'Primera vez en ' + lib[k].n, f:hist[k][0][0] }));
-    if (MUR && MUR.sem > 0) L.push({ t:'Primera semana cumplida', f:dmLbl(new Date(MUR.alta.getTime() + 7 * 864e5)) });
+    let n = 0; try { n = nSes(); } catch (_) {}
+    if (n < 3) { let R = []; try { R = regTodas().filter(Boolean); } catch (_) {} return R.map((s, i) => ({ t:(i ? 'Tu segunda sesión' : 'Tu primera sesión') + ' · Día ' + s.dk, f:dmLbl(diaAtras(s.da)) })).map(x => Object.assign(x, { dd:diasDesde(x.f) })).reverse(); }
+    const H0 = hR(), L = Object.keys(H0).map(k => ({ t:'Primera vez en ' + lib[k].n, f:H0[k][0][0] }));
     return L.map(x => Object.assign(x, { dd:diasDesde(x.f) })).sort((a, b) => a.dd - b.dd);
   }
   function avancePalabras(){
-    const hoyPrimero = k => hist[k][hist[k].length - 1][0] === hoyLbl ? 0 : 1;
-    return Object.keys(hist).sort((a, b) => hoyPrimero(a) - hoyPrimero(b)).map(k => {
-      const h = hist[k], a = h[0][1], b = h[h.length - 1][1]; if (b <= a) return null;
+    const hoyPrimero = k => hR()[k][hR()[k].length - 1][0] === hoyLbl ? 0 : 1;
+    return Object.keys(hR()).sort((a, b) => hoyPrimero(a) - hoyPrimero(b)).map(k => {
+      const h = hR()[k], a = h[0][1], b = h[h.length - 1][1]; if (b <= a) return null;
       const w = Math.max(1, Math.round(diasDesde(h[0][0]) / 7)), cuando = w < 8 ? w + (w === 1 ? ' semana' : ' semanas') : Math.round(w / 4.3) + ' meses';
       return 'En ' + lib[k].n + ' pasaste de ' + (a ? fmtN(a) : 'peso corporal') + ' a ' + fmtN(b) + (esTiempo(k) ? ' segundos' : ' kg') + ' en ' + cuando + '.';
     }).filter(Boolean);
   }
   function renderSemanas(){
-    const off = (todayWd + 6) % 7; let c = (hoyEntreno || sesHecha) ? 1 : 0;
+    const off = (todayWd + 6) % 7; let c = hoyEntreno ? 1 : 0;
     for (let d = 1; d <= off; d++) if (entrenoDia.has(d)) c++;
     const W = semWeeks().slice(1).map(x => ({ n:x.n, f:x.f })).concat([{ n:c, f:'Esta', now:true }]);
     $('#wkChart').innerHTML = '<span class="goal"></span>' + W.map(x => '<i class="' + (x.now ? 'now' : x.n >= META_SEM ? 'hit' : '') + '" style="height:' + Math.max(4, Math.min(118, Math.round(x.n / META_SEM * 100))) + 'px;--h:' + Math.min(120, Math.round(x.n / META_SEM * 100)) + 'px"></i>').join('');
@@ -769,7 +804,7 @@
   function renderProg(){
     const x = expMas(), hoy = ahora(), dm = hoy.getDate(); let n = 0, mins = 0;
     for (let d = 1; d < dm; d++) if (entrenoDia.has(d)) { n++; mins += durDia(d); }
-    if (hoyEntreno || sesHecha) { n++; mins += PROG_MIN || 55; }
+    if (hoyEntreno) { n++; mins += PROG_MIN || 55; }
     $('#mesCount').textContent = n; $('#mesLbl').textContent = 'entrenamientos en ' + mesTxt(hoy.getMonth());
     const pv = primerasVeces();
     if (x === 'arranco') { $('#tile3n').textContent = pv.length; $('#tile3l').textContent = pv.length === 1 ? 'primera vez' : 'primeras veces'; }
@@ -777,9 +812,10 @@
     renderSemanas();
     $('#bienCard').hidden = x !== 'arranco'; $('#palCard').hidden = x !== 'habitual';
     $('#avCard').hidden = x !== 'avanzado'; $('#recBox').hidden = x !== 'avanzado'; $('#prVol').hidden = x === 'arranco'; $('#prEvo').hidden = x !== 'avanzado' || !nIB;
-    $('#pvList').innerHTML = pv.slice(0, 4).map(p => '<div><span style="flex:1;font-weight:500">' + p.t + '</span><span class="small muted">' + (p.dd === 0 ? 'Hoy' : p.f) + '</span></div>').join('');
-    const ap = avancePalabras();
+    $('#pvList').innerHTML = !pv.length ? '<div><span class="muted" style="flex:1">Tu primera sesión va a aparecer acá.</span></div>' : pv.slice(0, 4).map(p => '<div><span style="flex:1;font-weight:500">' + p.t + '</span><span class="small muted">' + (p.dd === 0 ? 'Hoy' : p.f) + '</span></div>').join('');
+    let ap = []; try { ap = nSes() >= 3 ? avancePalabras() : []; } catch (_) {}   // T37: nada de análisis con menos de tres sesiones
     $('#palList').innerHTML = ap.length ? ap.slice(0, 4).map(t => '<div><span style="flex:1;line-height:1.4">' + t + '</span></div>').join('') : '<div><span class="muted" style="flex:1">Cuando registres tus series, acá ves cuánto avanzás.</span></div>';
-    renderInforme(x, n); nvProg(x);
+    renderInforme(x, n); nvProg(x); renderAvance(); renderRecords();
+    $('#prEvo').hidden = $('#prEvo').hidden || !INBODY_SEDE;   // T37: el Índice FIT, fuera del beta sin InBody en la sede del piloto
   }
   renderProg();
