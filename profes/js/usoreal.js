@@ -149,3 +149,156 @@
 
   poner(); a.render();
 })();
+
+/* T30 v6 (4/12) · "Tu opinión": la bitácora de T40 (app/js/usoreal.js, "Anotar") para los profes de Viva que exploran la app con permiso del dueño.
+   La misma pieza: guarda sola la pantalla y el momento, una calificación de un toque y una línea; la misma forma de nota y la misma tabla al copiar.
+   Cambia la calificación (¿Te sirve? sí · más o menos · no), suma tres tareas opcionales y "Mandarle a Juanjo" (compartir del sistema; sin servidor, nada sale solo).
+   Pide un código de profe (P1, P2…), nunca el nombre. ANDAMIO DE LA PRUEBA: se apaga en el panel de demo y no va al paquete de entrega. */
+(function () {
+  var T2 = window.VPT2, a = T2.api, h = a.h, $ = a.$, JID = 401233;
+  var LS = 'vivapp.profe.opinion', T0 = Date.now();
+  var O = (function () { try { return JSON.parse(localStorage.getItem(LS)) || {}; } catch (e) { return {}; } })();
+  if (O.on === undefined) O.on = true;
+  O.notas = O.notas || []; O.tareas = O.tareas || {};
+  var ABIERTA = false, PEND = null, MSG = '', VERSION = (document.querySelector('script[src*="app.js?v="]') || { src: '' }).src.split('v=')[1] || '';
+  function guardar() { try { localStorage.setItem(LS, JSON.stringify(O)); } catch (e) {} }
+  function ymd(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function dm(f) { return +f.slice(8) + '/' + +f.slice(5, 7); }
+
+  // ---- Dónde estaba y qué hacía: se anota solo ----
+  var PANT = { hacer: 'Por hacer', buzon: 'Buzón', alumnos: 'Mis alumnos', ejercicios: 'Ejercicios', armar: 'Armar la rutina', alumno: 'Ficha del alumno' };
+  var HOJA = { firma: 'firmar', origen: 'de dónde arranca', ej: 'elegir un ejercicio', demo: '' };
+  function contexto() {
+    var S = T2.S || {}, s, m;
+    if (!S.persona) return { pant: 'Entrada (nombre y PIN)', mom: 'antes de entrar' };
+    var p = PANT[S.vista] || S.vista || '—';
+    if (S.hoja && HOJA[S.hoja.t] !== '') p += ' · ' + (HOJA[S.hoja.t] || S.hoja.t);
+    s = S.ed ? a.socio(S.ed.socio) : S.socio ? a.socio(S.socio) : null;
+    m = S.ed && s ? 'armando la rutina de ' + s.nombre : s ? 'mirando a ' + s.nombre : 'sin un alumno abierto';
+    return { pant: p, mom: m };
+  }
+
+  // ---- Las tres tareas: se tildan solas cuando pasan ----
+  var TAREAS = [
+    ['rutina', 'Armarle la rutina a Juanjo Colombo', 'Vuelve después de 3 meses. Entrá con cualquier profe: está en Por hacer, en "De la sede". Tomalo, armale la rutina y firmala.'],
+    ['mensaje', 'Contestar un mensaje del buzón', 'Entrá con Lucas o con Carolina, abrí el Buzón, elegí un mensaje y contestalo con una opción.'],
+    ['llamado', 'Tomar un llamado de la sala', 'Tocá "Empezar": en unos segundos te llega un llamado de un socio. Tomalo con "Voy".']
+  ];
+  function revisar() {
+    var D = T2.D, nuevo = false, hoy = a.hoy();
+    if (!D) return;
+    function hecha(k) { if (!O.tareas[k]) { O.tareas[k] = new Date().toTimeString().slice(0, 5); nuevo = k; } }
+    if (D.rutinas.some(function (r) { return r.socioEvoId === JID && r.estado === 'firmada' && r.fecha === hoy && r.firmadaEn >= T0; })) hecha('rutina');
+    if (D.pedidos.some(function (p) { return p.tipo === 'mensaje' && p.estado === 'cerrado' && p.cerradoEn >= T0; })) hecha('mensaje');
+    if (D.pedidos.some(function (p) { return (p.tipo === 'llamado' || p.tipo === 'ayuda_ya') && p.tomadoEn && p.tomadoEn >= T0; })) hecha('llamado');
+    if (nuevo) { guardar(); a.toast('Tarea hecha. Si querés, contá qué te pareció en "Tu opinión".'); pintarBoton(); }
+  }
+
+  // ---- El botón: en el menú, arriba de Demo; en la entrada, chico y abajo a la derecha ----
+  var st = document.createElement('style');
+  st.textContent = '#opBtn{position:fixed;right:12px;bottom:12px;z-index:45;min-height:44px;padding:0 14px;border-radius:8px;border:1px dashed var(--borde);background:var(--panel);color:var(--texto);font-size:13px;font-weight:600;opacity:.92}' +
+    '#opBtn[hidden]{display:none}.menu #opBtn{position:static;flex:none;width:100%;padding:0 6px;opacity:1}.pc .menu #opBtn{width:auto;align-self:flex-start}' +
+    '#opBtn .punto{margin-left:6px}#opHoja{align-items:center}#opHoja .hc{max-width:620px;max-height:calc(100% - 24px);overflow-y:auto;box-sizing:border-box}#opHoja .opcal{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#opHoja .opcal .btn{min-height:52px}' +
+    '#opHoja input[type=text]{width:100%;box-sizing:border-box;min-height:48px;padding:0 12px;border-radius:8px;border:1px solid var(--borde);background:var(--fondo);color:var(--texto);font-size:16px}' +
+    '#opHoja .optar{display:flex;flex-direction:column;gap:8px}#opHoja .opt1{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--borde);border-radius:8px}' +
+    '#opHoja .opt1 .ft{flex:1}#opHoja .opt1 .btn{min-height:44px;font-size:14px}#opHoja .opok{color:var(--exito);font-weight:700}#opHoja p{margin:0;color:var(--tenue);line-height:1.4}#opHoja .opsec{display:flex;flex-direction:column;gap:10px;margin-top:14px}';
+  document.head.appendChild(st);
+  var btn = document.createElement('button');
+  btn.id = 'opBtn'; btn.type = 'button'; btn.setAttribute('aria-label', 'Tu opinión: anotar qué te parece esta pantalla y mandárselo a Juanjo');
+  document.body.appendChild(btn);
+  var hoja = document.createElement('div');
+  hoja.id = 'opHoja'; hoja.className = 'hoja'; hoja.hidden = true; hoja.setAttribute('role', 'dialog'); hoja.setAttribute('aria-labelledby', 'opT'); hoja.style.zIndex = 40;
+  $('#hoja').parentNode.appendChild(hoja);
+  function pintarBoton() {
+    var n = TAREAS.filter(function (t) { return O.tareas[t[0]]; }).length;
+    btn.innerHTML = 'Tu opinión' + (O.notas.length ? '<b class="punto">' + O.notas.length + '</b>' : '');
+    btn.title = O.notas.length + ' notas · ' + n + ' de 3 tareas';
+  }
+  function ubicar() {
+    var S = T2.S || {}, menu = $('#menu'), en = S.persona && menu && !menu.hidden && !document.body.classList.contains('enmarco');
+    if (en) { if (btn.parentNode !== menu) menu.insertBefore(btn, $('#demoFab').parentNode === menu ? $('#demoFab') : $('#reloj')); }
+    else if (btn.parentNode !== document.body) document.body.appendChild(btn);
+    btn.hidden = !O.on || ABIERTA || !$('#demo').hidden;
+    revisar();
+  }
+  setInterval(ubicar, 400);
+
+  // ---- La hoja ----
+  function pintar() {
+    var c = PEND || contexto(), o = '<div class="hc"><div class="hh"><h2 id="opT">Tu opinión</h2><button class="btn" data-op="x">Cerrar</button></div>';
+    if (!O.codigo) {
+      o += '<p>Esto es para que le cuentes a Juanjo qué te parece la app, pantalla por pantalla. Lo que anotes queda en este equipo hasta que se lo mandes.</p>' +
+        '<div class="opsec"><label class="lbl" for="opCod">Tu código de profe (te lo pasa Juanjo: P1, P2…). No pongas tu nombre.</label><input id="opCod" type="text" maxlength="3" autocomplete="off" placeholder="P1" style="max-width:140px">' +
+        '<button class="btn pri" data-op="cod">Seguir</button>' + (MSG ? '<p role="status">' + h(MSG) + '</p>' : '') + '</div></div>';
+      hoja.innerHTML = o; return;
+    }
+    o += '<p>' + h(c.pant) + ' · ' + h(c.mom) + '. Se anota solo, con la hora.</p>' +
+      '<div class="opsec"><input id="opTx" type="text" maxlength="200" placeholder="Qué te parece (si querés)" aria-label="Qué te parece"><span class="lbl">¿Te sirve?</span>' +
+      '<div class="opcal" role="group" aria-label="¿Te sirve?"><button class="btn" data-op="cal" data-v="si">Sí</button><button class="btn" data-op="cal" data-v="masomenos">Más o menos</button><button class="btn" data-op="cal" data-v="no">No</button></div></div>';
+    o += '<div class="opsec"><span class="lbl">Tres tareas, si querés probarlas</span><div class="optar">' + TAREAS.map(function (t) {
+      var ok = O.tareas[t[0]];
+      return '<div class="opt1"><span class="ft"><b>' + (ok ? '<span class="opok">✓ </span>' : '') + h(t[1]) + '</b><p>' + (ok ? 'Hecha a las ' + ok + '.' : h(t[2])) + '</p></span>' +
+        (ok ? '<button class="btn" data-op="sobre" data-v="' + t[0] + '">Opinar sobre esta</button>' : t[0] === 'llamado' ? '<button class="btn" data-op="llamado">Empezar</button>' : '') + '</div>';
+    }).join('') + '</div></div>';
+    o += '<div class="opsec"><span class="lbl">Tus notas: ' + O.notas.length + ' · código ' + h(O.codigo) + '</span><button class="btn pri" data-op="mandar"' + (O.notas.length || TAREAS.some(function (t) { return O.tareas[t[0]]; }) ? '' : ' disabled') + '>Mandarle a Juanjo</button>' +
+      (MSG ? '<p role="status">' + MSG + '</p>' : '') +
+      '<div class="fl"><button class="btn" data-op="borrar">Borrar mis notas</button><button class="btn" data-op="otro">Cambiar el código</button></div></div></div>';
+    hoja.innerHTML = o;
+  }
+  function abrir(sobre) {
+    PEND = sobre ? { pant: 'Tarea: ' + sobre, mom: 'después de hacerla' } : contexto(); MSG = ''; ABIERTA = true; hoja.hidden = false; pintar(); ubicar();
+    var f = $('#opCod') || $('#opTx'); if (f) f.focus();
+  }
+  function cerrar() { ABIERTA = false; PEND = null; MSG = ''; hoja.hidden = true; ubicar(); }
+  var CAL = { si: 'Sí', masomenos: 'Más o menos', no: 'No' };
+  function texto() {
+    var n = TAREAS.filter(function (t) { return O.tareas[t[0]]; });
+    return 'Vivapp Profes · opinión de ' + O.codigo + ' · v' + VERSION + ' · ' + dm(ymd(new Date())) + '\n\n' +
+      'Tareas: ' + TAREAS.map(function (t) { return t[1] + (O.tareas[t[0]] ? ' ✓' : ' —'); }).join(' · ') + ' (' + n.length + ' de 3)\n\n' +
+      '| Fecha | Pantalla | Qué hacía | ¿Te sirve? | Qué le parece |\n|---|---|---|---|---|\n' +
+      O.notas.map(function (b) { return '| ' + dm(b.f) + ' ' + b.h + ' | ' + b.pant + ' | ' + b.mom + ' | ' + CAL[b.cal] + ' | ' + (b.txt ? b.txt.replace(/\|/g, '/') : '—') + ' |'; }).join('\n');
+  }
+  hoja.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-op]');
+    if (e.target === hoja) { cerrar(); return; }
+    if (!b) return;
+    var k = b.dataset.op;
+    if (k === 'x') cerrar();
+    else if (k === 'cod') {
+      var v = String(($('#opCod') || {}).value || '').trim().toUpperCase();
+      if (!/^P\d{1,2}$/.test(v)) { MSG = 'El código es una P y un número: P1, P2… Te lo pasa Juanjo.'; pintar(); return; }
+      O.codigo = v; MSG = ''; guardar(); pintar();
+    } else if (k === 'cal') {
+      var c = PEND || contexto(), d = new Date();
+      O.notas.push({ f: ymd(d), h: d.toTimeString().slice(0, 5), pant: c.pant, mom: c.mom, cal: b.dataset.v, txt: (($('#opTx') || {}).value || '').trim() });
+      guardar(); pintarBoton(); cerrar(); a.toast('Anotado. Cuando termines, "Mandarle a Juanjo".');
+    } else if (k === 'sobre') { abrir(TAREAS.filter(function (t) { return t[0] === b.dataset.v; })[0][1]); }
+    else if (k === 'llamado') {
+      cerrar(); a.toast('En unos segundos te llega un llamado de la sala. Si no entraste, entrá con cualquier profe.');
+      setTimeout(function () { a.AD.dLlega({ v: 'llamado' }); a.render(); }, 6000);
+    } else if (k === 'mandar') {
+      var t = texto(), ok = function (m) { MSG = m; pintar(); };
+      if (navigator.share) navigator.share({ title: 'Vivapp Profes · opinión de ' + O.codigo, text: t }).then(function () { ok('Listo. Gracias.'); }, function () { ok('No se mandó. Probá de nuevo.'); });
+      else {
+        var wa = 'https://wa.me/?text=' + encodeURIComponent(t);
+        try { navigator.clipboard.writeText(t).then(function () { ok('Copiado. Pegalo en un mensaje a Juanjo, o <a href="' + wa + '" target="_blank" rel="noopener">abrí WhatsApp</a>.'); }, function () { ok('<a href="' + wa + '" target="_blank" rel="noopener">Abrí WhatsApp</a> para mandárselo.'); }); }
+        catch (e2) { ok('<a href="' + wa + '" target="_blank" rel="noopener">Abrí WhatsApp</a> para mandárselo.'); }
+      }
+    } else if (k === 'borrar') {
+      if (b.dataset.ok !== '1') { b.dataset.ok = '1'; b.textContent = 'Tocá de nuevo para borrar'; return; }
+      O.notas = []; O.tareas = {}; T0 = Date.now(); guardar(); pintarBoton(); MSG = 'Borradas.'; pintar();
+    } else if (k === 'otro') { O.codigo = null; guardar(); pintar(); }
+  });
+  hoja.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.id === 'opCod') hoja.querySelector('[data-op=cod]').click(); if (e.key === 'Escape') cerrar(); });
+  btn.addEventListener('click', function () { abrir(); });
+
+  // ---- Panel de demo: se apaga acá ----
+  var demo0 = T2.demo;
+  T2.demo = function () {
+    return (demo0 ? demo0() : '') + '<span class="lbl">Tu opinión · para profes que exploran (T30)</span><p>Encendido, el botón "Tu opinión" está en el menú. Es de la prueba: no va al paquete de entrega.</p>' +
+      '<div class="fl"><button class="tg' + (O.on ? ' on' : '') + '" data-a="opOn" role="switch" aria-checked="' + !!O.on + '"><span class="sw' + (O.on ? ' on' : '') + '"><i></i></span>Tu opinión</button></div>';
+  };
+  a.AD.opOn = function () { O.on = !O.on; guardar(); a.pintarDemo(); ubicar(); };
+  window.VPop = { O: function () { return O; }, texto: texto, contexto: contexto };   // para las pruebas
+  pintarBoton(); ubicar();
+})();
