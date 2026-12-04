@@ -133,8 +133,11 @@
 .app[data-vidrio="1"][data-vtab="dock"] .tabs::before{content:"";position:absolute;left:22px;right:22px;top:2px;height:16px;border-radius:14px 14px 60% 60%;z-index:-1;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.02));opacity:var(--vdDR,1)}
 .app[data-vidrio="1"][data-vtab="dock"] .tabs button{border-radius:20px;border:1px solid transparent;color:var(--muted);font-weight:600}
 /* la pestaña activa sale de los tokens --sel-* (sistema.css, con !important): se redefinen acá, como la pestaña activa del dock */
-.app[data-vidrio="1"][data-vtab="dock"] .tabs{--sel-fondo:linear-gradient(180deg,rgba(7,176,242,.24),rgba(7,176,242,.10));--sel-texto:var(--lime);--sel-borde:1px solid rgba(7,176,242,.30);
+.app[data-vidrio="1"][data-vtab="dock"] .tabs{--sel-fondo:linear-gradient(180deg,rgba(7,176,242,.16),rgba(7,176,242,.06));--sel-texto:var(--lime);--sel-borde:1px solid rgba(7,176,242,.30);
   --sel-brillo:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(0,0,0,.25),0 0 12px rgba(7,176,242,.18)}
+
+/* Vidrio calmo · curas de texto (T39 v145): el magenta chico, un tono más claro, sin dejar de ser magenta (decisión del 2/12); solo el texto, no las celdas */
+.app[data-vidrio="1"] :is(.fdelta[style*="--dat"],.ultb>span){color:#ff3cb4!important}
 
 /* ===== Respaldos: reducir transparencia (opaco, sin desenfoque) y reducir movimiento (nada gira) ===== */
 @media (prefers-reduced-transparency: reduce){   /* las variables llevan !important porque el panel las pone en línea en .app */
