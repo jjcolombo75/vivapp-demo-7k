@@ -250,6 +250,7 @@
     ['Alta nueva, semana 1', { ant:'nueva', nv:1, fit:0 }, 'inicio'],
     ['Alta nueva, día 14 sin primera visita', { ant:'nueva', nv:2, aus:14, fit:0 }, 'inicio'],
     ['Alta nueva, revisión de la semana 4', { ant:'nueva', nv:4, fit:0 }, 'inicio'],
+    ['Habitual en FIRME: viene 2 por semana desde hace 2 meses', { exp:'habitual', cad:'firme', meta:2 }, 'inicio'],   // T41 (Juanjo, 4/12): arranque de la demo al dueño; 8 semanas de 2 y 1 esta semana (ayer): 17 letras, FIRME, subiendo
     ['Habitual que viene menos: 10 días sin venir', { exp:'habitual', est:2, aus:10 }, 'inicio'],   // T41: con historia (De siempre); con est 1 solo tenía un mes de entradas
     ['Habitual en la sala, noche llena, con auriculares', { exp:'habitual', mom:'sala', sl:1, voz:1, au:1 }, 'hoy'],
     ['Avanzado, semana completa, VIVA Flow', { ant:'1a', est:3, sem:'completa' }, 'inicio'],
@@ -264,8 +265,8 @@
     ['Socio de prueba: vuelve después de 3 meses', { ant:'1a', exp:'habitual', et:'vuelvo', aus:90, sem:'cero', rut:'nada', sinprofe:true }, 'inicio']   // T38 (3/12): el caso de Juanjo; arranca la demo y es el de "Reiniciar". Va al final para no correr los índices de las sondas
   ];
   const ESC_J = ESCENARIOS.length - 1;
-  // Juanjo, 4/12: para la demo al dueño, la maqueta arranca en "Habitual que viene menos"; el modo Uso real (T40) sigue arrancando con Juanjo
-  const ESC_INI = ESCENARIOS.findIndex(e => e[0].startsWith('Habitual que viene menos'));
+  // Juanjo, 4/12: para la demo al dueño, la maqueta arranca en "Habitual en FIRME" (antes del mismo día, "Habitual que viene menos"); el modo Uso real (T40) sigue arrancando con Juanjo
+  const ESC_INI = ESCENARIOS.findIndex(e => e[0].startsWith('Habitual en FIRME'));   // Juanjo, 4/12 (tarde): arranca en FIRME
   const escArranque = () => (typeof USO !== 'undefined' && USO.on) ? ESC_J : ESC_INI;
   const BASE = { ant:'3m', et:'normal', est:2, aus:0, sem:'mitad', mom:'antes', sl:0, sg:0, voz:0, au:1, rap:1, ds:2, fit:3, obj:null, dia:1, plan:false, saldo:false };
   var AUS_N = 0, DM_ESC = -1;
@@ -315,6 +316,7 @@
     dmTap('[data-ds="' + c.ds + '"]'); dmTap('[data-fit="' + c.fit + '"]');
     setObj(c.obj); setDia(c.dia); setPlan(c.plan); setSaldo(c.saldo);
     if (c.nv != null) { dmTap('[data-exp="arranco"]'); nvAplicar(c.nv); setAus(c.aus); }
+    if (c.cad) { letCad(c.cad); if (c.meta) META_SEM = c.meta; renderForma(); renderHoy(); }   // T41 (4/12): un escenario puede traer su cadencia de entradas (la de la tira del panel) y su meta
     RUT_E = c.rut || 'firmada'; SIN_RUT = false; PROFE_ASIG = !c.sinprofe; REG_ON = null; REG_SEM = null; EN_SALA = 3; NOTA_ON = true; t36Sync(); rutPintar(); renderMuralHome(); renderAvisos();   // T36: cada escenario, con su rutina (T38: y Tu mes y los avisos al día)
   }
   $('#escPick').innerHTML = [ESC_J].concat(ESCENARIOS.map((_, i) => i).filter(i => i !== ESC_J)).map(i => '<button data-esc="' + i + '" aria-pressed="false">' + ESCENARIOS[i][0] + '</button>').join('');   // el de Juanjo, primero
@@ -611,8 +613,8 @@
     if (e === 'P') { PAUSA_SEM.add(w); return; } PAUSA_SEM.delete(w);
     LET_PAT.slice(0, e).forEach(x => { const d = a + 6 - x; if (!cerrado.has(d)) entrenoDia.add(d); });
   }
-  const LET_CAD = { c2:() => 2, c4:() => 4, c5:() => 5, c1:() => 1, alt:w => w % 2 ? 0 : 2, f4:w => w % 4 ? 2 : 0, vac:w => w >= 1 && w <= 2 ? 0 : 2, deja:w => w <= 12 ? 0 : 2 };
-  const LET_NOM = { c2:'2 por semana', c4:'4 por semana', c5:'5 por semana', c1:'1 por semana', alt:'Semana por medio', f4:'Falta 1 de cada 4', vac:'Vacaciones (2 semanas)', deja:'Dejó de venir hace 3 meses' };
+  const LET_CAD = { firme:w => w === 0 ? 1 : w <= 8 ? 2 : 0, c2:() => 2, c4:() => 4, c5:() => 5, c1:() => 1, alt:w => w % 2 ? 0 : 2, f4:w => w % 4 ? 2 : 0, vac:w => w >= 1 && w <= 2 ? 0 : 2, deja:w => w <= 12 ? 0 : 2 };
+  const LET_NOM = { firme:'Habitual en FIRME', c2:'2 por semana', c4:'4 por semana', c5:'5 por semana', c1:'1 por semana', alt:'Semana por medio', f4:'Falta 1 de cada 4', vac:'Vacaciones (2 semanas)', deja:'Dejó de venir hace 3 meses' };
   function letCad(k){ sacados.length = 0; ausente = false; PAUSA_SEM.clear(); const n = NUEVO != null ? NUEVO : 26; for (let w = n; w >= 0; w--) letPonerSem(w, LET_CAD[k](w)); LET.cad = k; LET.modo = 'datos'; }
   function letPrev(){
     const LT = letEstado(), zs = zonas(), nom = zs[LT.ci][1], sem = letSemanas(), ser = letSerie();
@@ -921,5 +923,5 @@
     $$('#notaPick [data-nota]').forEach(x => x.setAttribute('aria-pressed', (x.dataset.nota === '1') === (NOTA_ON !== false)));
   }
 //#bloque 995
-  // Juanjo, 4/12: la maqueta abre en "Habitual que viene menos" (antes, T38: el socio de prueba). Con Uso real encendido (T40), con Juanjo: lo guardado se aplica encima (bloque 996). "Reiniciar la demo" vuelve a este arranque.
+  // Juanjo, 4/12: la maqueta abre en "Habitual en FIRME" (antes, T38: el socio de prueba). Con Uso real encendido (T40), con Juanjo: lo guardado se aplica encima (bloque 996). "Reiniciar la demo" vuelve a este arranque.
   { const t0 = toast; toast = () => {}; try { DM_ESC = escArranque(); aplicar(ESCENARIOS[DM_ESC][1]); dmSync(); } catch (e) { console.error(e); } finally { toast = t0; } go('inicio'); }
