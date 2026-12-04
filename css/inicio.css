@@ -191,9 +191,12 @@
 /* Encabezado de sección: título a la izquierda, círculo de Tu cuenta (44 px) a la derecha, a la altura del título */
 .sechead{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .sechead>.h1{min-width:0}
-.cuentac{flex:none;position:relative;width:44px;height:44px;box-sizing:border-box;border-radius:50%;border:1.5px solid var(--avc,var(--line2));background:var(--panel);color:var(--txt);display:grid;place-items:center;padding:0;font:inherit;font-weight:700;font-size:17px;cursor:pointer}
+.cuentac{flex:none;position:relative;width:50px;height:50px;box-sizing:border-box;border-radius:50%;border:1.5px solid var(--avc,var(--line2));background:var(--panel);color:var(--txt);display:grid;place-items:center;padding:0;font:inherit;font-weight:700;font-size:17px;cursor:pointer}
 .cuentac.av{background:#0b1119;box-shadow:0 0 10px color-mix(in srgb,var(--avc) 45%,transparent),inset 0 0 8px color-mix(in srgb,var(--avc) 22%,transparent)}
 .cuentac.av svg{filter:drop-shadow(0 0 3px var(--avc))}
+/* T39: la insignia JJ lleva su propio halo (cian y magenta): sin el del color único, y el borde del aro en degradé */
+.cuentac.jj{border-color:transparent;background:linear-gradient(#0b1119,#0b1119) padding-box,linear-gradient(140deg,#07b0f2,#f400a0) border-box;box-shadow:0 0 10px rgba(7,176,242,.35),0 0 14px rgba(244,0,160,.25)}
+.cuentac.jj svg,.avopt .avjj{filter:none}
 .cuentac.dot::after{content:"";position:absolute;top:-1px;right:-1px;width:12px;height:12px;border-radius:50%;background:var(--yel);border:2px solid var(--bg)}
 .app[data-est="v122"] .cuentac{display:none}
 .app:not([data-est="v122"]) .inihead .cuentabtn{display:none}

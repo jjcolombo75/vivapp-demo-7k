@@ -417,7 +417,7 @@
   // Tres niveles: las cuatro secciones llevan título + círculo de Tu cuenta, y la barra con el círculo de acción en el centro;
   // lo que se abre desde ellas, flecha y título; la sesión, pantalla completa. Un solo arranque: la hoja de arranque.
   // El círculo sale de la rutina firmada y de las sesiones, nunca de la entrada (el molinete llega de noche).
-  var EST = 'unica', CTA_AV = 'av', AV_K = 'rayo', ANI = 'sesion', SIN_RUT = false, ARR = null, T31_OK = false;   // T31_OK: renderAcc corre antes de este bloque al arrancar
+  var EST = 'unica', CTA_AV = 'av', AV_K = 'jj', ANI = 'sesion', SIN_RUT = false, ARR = null, T31_OK = false;   // T31_OK: renderAcc corre antes de este bloque al arrancar
   // Set provisorio de avatares neón (lo define el brainstorming de Social): [color, trazo]
   const AVS = {
     rayo:['#ffe94a', 'M13 2 4 14h7l-1 8 9-12h-7z'],
@@ -427,13 +427,19 @@
     llama:['#ff8a3d', 'M12 3c1 4 5 5.5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-3.5 2.5-5 .5 2 1.5 2.5 2.5 2.5C12 8 11 6 12 3z'],
     hoja:['#8cff6a', 'M5 19C5 10 10 5 19 5c0 9-5 14-14 14zM5 19l8-8'],
     luna:['#ffe94a', 'M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z'],
-    corona:['#f400a0', 'M3 8l4.5 4L12 5l4.5 7L21 8l-2 10H5z']
+    corona:['#f400a0', 'M3 8l4.5 4L12 5l4.5 7L21 8l-2 10H5z'],
+    // T39 (Juanjo, 3/12): insignia con sus iniciales. Dos J de tubo de neón (cian y magenta), halo de su color y centro blanco
+    jj:['#07b0f2', '', 'JJ']
   };
+  const AV_JJ = (() => { const J1 = 'M7 4h6M11 4v9.5a3.5 3.5 0 0 1-7 0', J2 = 'M14 7h6M18 7v9.5a3.5 3.5 0 0 1-7 0';
+    const tubo = (d, c) => '<path d="' + d + '" stroke="' + c + '" stroke-width="3.4" opacity=".35" filter="url(#avJJh)"/><path d="' + d + '" stroke="' + c + '" stroke-width="2.1"/><path d="' + d + '" stroke="#fff" stroke-width=".7" opacity=".85"/>';
+    return '<defs><filter id="avJJh" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation=".9"/></filter></defs>' + tubo(J2, '#f400a0') + tubo(J1, '#07b0f2'); })();
   const AV_ORD = Object.keys(AVS);
   const ICO_SEG2 = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5.5 6.5 5.5 5.5-5.5 5.5M12.5 6.5l5.5 5.5-5.5 5.5"/></svg>';   // T35: Seguir en el dock
   const ICO_OK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   function estUni(){ return EST !== 'v122'; }
-  function avSvg(k, s){ const a = AVS[k]; return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="' + a[0] + '" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + a[1] + '"/></svg>'; }
+  function avSvg(k, s){ const a = AVS[k]; if (k === 'jj') return '<svg class="avjj" width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + AV_JJ + '</svg>';
+    return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="' + a[0] + '" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + a[1] + '"/></svg>'; }
   // ---- Encabezado de sección: título a la izquierda, Tu cuenta a la derecha (nivel 1: Inicio, Entrenar ×3 pestañas, Club, Social I)
   const SECC = ['inicio', 'hoy', 'rutinas', 'progreso', 'beneficios'];
   // T35: sedes (abre la hoja de ocupación que ya existe) y mensajes de Viva (solo dibujo para el dueño: no se toca, no abre nada).
@@ -456,12 +462,12 @@
     if (!T31_OK) return;
     const av = CTA_AV === 'av', p = !!PLAN_AV, c = AVS[AV_K][0];
     $$('.cuentac').forEach(b => {
-      b.innerHTML = av ? avSvg(AV_K, 24) : '<span>J</span>';
+      b.innerHTML = av ? avSvg(AV_K, 30) : '<span>J</span>'; b.classList.toggle('jj', av && AV_K === 'jj');
       b.classList.toggle('av', av); b.style.setProperty('--avc', av ? c : 'var(--line2)'); b.classList.toggle('dot', p);
       b.setAttribute('aria-label', 'Tu cuenta: plan, datos y permisos' + (p ? '. Hay algo para mirar' : ''));
     });
     const pk = $('#avPick');
-    if (pk) pk.innerHTML = AV_ORD.map(k => '<button class="avopt" type="button" data-av="' + k + '" style="--avc:' + AVS[k][0] + '" aria-pressed="' + (av && k === AV_K) + '" aria-label="Avatar ' + k + '">' + avSvg(k, 24) + '</button>').join('') +
+    if (pk) pk.innerHTML = AV_ORD.map(k => '<button class="avopt" type="button" data-av="' + k + '" style="--avc:' + AVS[k][0] + '" aria-pressed="' + (av && k === AV_K) + '" aria-label="' + (k === 'jj' ? 'Tu insignia JJ' : 'Avatar ' + k) + '">' + avSvg(k, k === 'jj' ? 30 : 24) + '</button>').join('') +
       '<button class="avopt" type="button" data-av="ini" aria-pressed="' + !av + '" aria-label="Tu inicial"><span>J</span></button>';
     $$('#ctaPick [data-cta]').forEach(x => x.setAttribute('aria-pressed', x.dataset.cta === CTA_AV));
   }
@@ -472,7 +478,8 @@
   });
   // ---- El círculo de la barra: cinco estados, de la rutina y las sesiones
   function circEstado(){
-    if (pausa || SIN_RUT) return 'off';
+    let sin = SIN_RUT; try { sin = rutEstado().e === 'nada'; } catch (_) {}   // T39: el estado único de la rutina (Juanjo, el defecto, no tiene rutina y SIN_RUT es falso)
+    if (pausa || sin) return 'off';
     if (MOM === 'sesion') return 'curso';
     if (MOM === 'despues' || sesHecha) return 'hecha';
     if (MOM === 'descanso') return 'nada';

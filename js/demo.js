@@ -743,7 +743,7 @@
   });
   $('#cePick').addEventListener('click', e => {
     const b = e.target.closest('[data-ce]'); if (!b) return; const v = b.dataset.ce;
-    SIN_RUT = v === 'off';
+    SIN_RUT = v === 'off'; if (v !== 'off' && RUT_E === 'nada') { RUT_E = 'firmada'; if (typeof rutPintar === 'function') rutPintar(); }   // T39: el círculo lee la rutina; para ver otro estado hace falta una
     setMom({ toca:'antes', curso:'sesion', hecha:'despues', nada:'descanso', off:'antes' }[v]);
     renderAcc(); renderEntHoy();
     dmFin('inicio', { toca:'Hoy toca entrenar: anillo quieto', curso:'Sesión en curso: el anillo gira', hecha:'Hecha hoy: tilde', nada:'Nada para hoy: semana cumplida', off:'Sin rutina firmada: círculo apagado' }[v] + (pausa && v !== 'off' ? ' (el plan sigue en pausa: apagado)' : ''));
@@ -765,9 +765,10 @@
   });
 
 //#bloque 354
-  // ===== T35 · v131 · Panel · Layout: dock, encabezado de íconos, mensajes (solo dibujo) y vidrio. Todo apagado por defecto (css/layout.css).
-  var T35 = { barra:'hoy', enc:'hoy', msj:'0', vid:'0', dT:27, dB:22, dR:100, cT:52, cB:1, cR:100 };
-  const T35_ATR = { barra:['barra', 'hoy'], enc:['enc', 'hoy'], msj:['msj', '0'], vid:['vidrio', '0'] };
+  // ===== T35 · v131 · Panel · Layout: dock, encabezado de íconos, mensajes (solo dibujo) y vidrio (css/layout.css).
+  // T39 · v140 (Juanjo, 3/12): el defecto pasa a ser el dock (v141: medio afuera, dockm), íconos y mensajes visible; lo anterior queda elegible. Sin atributos, el CSS sigue siendo el de antes.
+  var T35 = { barra:'dockg', enc:'iconos', msj:'1', vid:'0', tab:'dock', dT:27, dB:22, dR:100, cT:52, cB:1, cR:100 };
+  const T35_ATR = { enc:['enc', 'hoy'], msj:['msj', '0'], vid:['vidrio', '0'], tab:['vtab', 'simple'] };   // tab: pestañas de Entrenar (T39)
   function t35Vars(){   // receta del vidrio (T33): f = (100 − transparencia) / 100; saturación = 100 + 3,6 · desenfoque
     const s = (k, v) => $('.app').style.setProperty(k, v), f = (100 - T35.cT) / 100, g = (100 - T35.dT) / 100, n = x => x.toFixed(3);
     s('--vdL0', n((1 - .8 * f) * .30)); s('--vdL30', n((1 - .86 * f) * .08)); s('--vdLb', n((1 - f) * .12));
@@ -779,8 +780,10 @@
   }
   function t35Aplicar(){
     const d = $('.app').dataset;
-    Object.keys(T35_ATR).forEach(k => { const [a, def] = T35_ATR[k]; if (T35[k] === def) delete d[a]; else d[a] = T35[k];
-      $$('#t35Rows [data-t35="' + k + '"] [data-v]').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === T35[k])); });
+    Object.keys(T35_ATR).forEach(k => { const [a, def] = T35_ATR[k]; if (T35[k] === def) delete d[a]; else d[a] = T35[k]; });
+    const DPAL = { dockp:'a', dockc:'c', dockm:'m', dockg:'g' };   // dockg: solo el ícono, grande (el defecto)   // dockp: la palabra debajo · dockc: la palabra adentro · dockm: medio afuera
+    if (T35.barra === 'hoy') { delete d.barra; delete d.dpal; } else { d.barra = 'dock'; if (DPAL[T35.barra]) d.dpal = DPAL[T35.barra]; else delete d.dpal; }
+    ['barra', 'enc', 'msj', 'vid', 'tab'].forEach(k => $$('#t35Rows [data-t35="' + k + '"] [data-v]').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === T35[k])));
     if (T35.vid === '1') t35Vars();
     $('#t35Sl').hidden = T35.vid !== '1';
     $('#t35Prop').setAttribute('aria-pressed', T35.barra === 'dock' && T35.enc === 'iconos' && T35.vid === '1');
@@ -804,17 +807,20 @@
     if (e.target.closest('#t35Prop')) { T35.barra = 'dock'; T35.enc = 'iconos'; T35.vid = '1'; const u = t35Uni(); t35Aplicar(); dmFin('inicio', 'La propuesta del 27/11: dock, íconos y vidrio' + u); return; }
     const b = e.target.closest('[data-v]'), g = b && b.closest('[data-t35]'); if (!g) return;
     const k = g.dataset.t35; T35[k] = b.dataset.v; let u = '';
-    if ((k === 'barra' && T35.barra === 'dock') || (k === 'enc' && T35.enc === 'iconos')) u = t35Uni();
+    if ((k === 'barra' && T35.barra !== 'hoy') || (k === 'enc' && T35.enc === 'iconos')) u = t35Uni();
     if (k === 'msj' && T35.msj === '1' && T35.enc !== 'iconos') { T35.enc = 'iconos'; u = t35Uni() + ' (con el encabezado de íconos)'; }
     if (k === 'enc' && T35.enc === 'hoy') T35.msj = '0';
+    if (k === 'tab' && T35.tab === 'dock' && T35.vid !== '1') { T35.vid = '1'; u = ' (con la estética vidrio)'; }   // T39: las pestañas como el dock solo existen en vidrio
     t35Aplicar();
     if (k === 'vid') { toast(T35.vid === '1' ? 'Estética vidrio: los deslizadores están abajo' : 'Estética como hoy'); return; }   // el panel queda abierto para los deslizadores
-    dmFin(t35Dest(), { barra:{ hoy:'Barra como hoy', dock:'Barra: dock' }, enc:{ hoy:'Encabezado como hoy', iconos:'Encabezado: íconos sueltos' }, msj:{ '0':'Mensajes oculto', '1':'Mensajes: solo dibujo para el dueño' } }[k][T35[k]] + u);
+    if (k === 'tab') { dmFin('hoy', { simple:'Pestañas de Entrenar simples', dock:'Pestañas de Entrenar como el dock de vidrio' }[T35.tab] + u); return; }
+    dmFin(t35Dest(), { barra:{ hoy:'Barra como antes', dock:'Barra: dock sin palabra (27/11)', dockp:'Barra: dock con la palabra debajo', dockc:'Barra: dock, la palabra adentro del botón', dockm:'Barra: dock, el botón medio afuera', dockg:'Barra: dock, botón grande solo con el ícono' }, enc:{ hoy:'Encabezado como antes', iconos:'Encabezado: íconos sueltos' }, msj:{ '0':'Mensajes oculto', '1':'Mensajes: solo dibujo para el dueño' }, tab:{ simple:'Pestañas de Entrenar simples', dock:'Pestañas de Entrenar como el dock' } }[k][T35[k]] + u);
   });
   $('#t35Sl').addEventListener('input', e => { const x = e.target.closest('[data-t35sl]'); if (!x) return;
     T35[x.dataset.t35sl] = +x.value; x.nextElementSibling.textContent = x.value + (/[TR]$/.test(x.dataset.t35sl) ? ' %' : ' px'); t35Vars(); });
   $('#estuPick').addEventListener('click', e => { if (e.target.closest('[data-estu="v122"]') && (T35.barra !== 'hoy' || T35.enc !== 'hoy')) { T35.barra = 'hoy'; T35.enc = 'hoy'; T35.msj = '0'; t35Aplicar(); } });
   document.addEventListener('click', e => { if (e.target.closest('[data-encsede]')) { renderOcc(); $('#occSheet').hidden = false; } });
+  t35Aplicar();   // T39: el defecto ya no es "todo apagado"
 //#bloque 355
   // ===== T36 · tanda 2 · Panel de demo, grupo Entrenar: estado de la rutina, registros en Vivapp y profes en la sala =====
   function rutSync(){

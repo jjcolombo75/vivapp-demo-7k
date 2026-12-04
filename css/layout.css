@@ -7,7 +7,8 @@
 .encic,.nav .navacc .nai>.nvx{display:none}
 
 /* ===== 1 · Dock (D1): barra flotante, cinco columnas iguales, el círculo de 54 adentro y sin palabra ===== */
-.app[data-barra="dock"] #nav{position:absolute;left:14px;right:14px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:12;height:64px;box-sizing:border-box;padding:0;
+.app[data-barra="dock"]{--dkh:64px;--ddh:0px;--dkx:0px}
+.app[data-barra="dock"] #nav{position:absolute;left:14px;right:14px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:12;height:var(--dkh);box-sizing:border-box;padding:0;
   display:grid;grid-template-columns:repeat(5,1fr);align-items:center;justify-items:center;border:1px solid rgba(255,255,255,.12);border-radius:32px;
   background:rgba(17,22,32,.78);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
 .app[data-barra="dock"] #nav[hidden]{display:none}
@@ -22,23 +23,63 @@
 .app[data-barra="dock"]:not([data-chalo="no"]) #nav>.navacc[data-ce="hecha"] .nai{box-shadow:0 0 7px color-mix(in srgb,var(--dat) 55%,transparent),inset 0 0 8px color-mix(in srgb,var(--dat) 22%,transparent)}
 .app[data-barra="dock"]:not([data-chalo="no"]) #nav>.navacc[data-ce="nada"] .nai{box-shadow:0 0 6px rgba(255,255,255,.12)}
 /* El contenido pasa por detrás: 96 px libres al pie de cada sección; lo flotante sube por encima del dock */
-.app[data-barra="dock"]:has(#nav:not([hidden])) .scr .body{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
-.app[data-barra="dock"]:has(#nav:not([hidden])) .cajapill{bottom:calc(92px + env(safe-area-inset-bottom,0px))}
-.app[data-barra="dock"]:has(#nav:not([hidden])) .profefab{bottom:calc(158px + env(safe-area-inset-bottom,0px))}
+.app[data-barra="dock"]:has(#nav:not([hidden])) .scr .body{padding-bottom:calc(var(--dkh) + var(--dkx) + var(--ddh) + 32px + env(safe-area-inset-bottom,0px))}
+.app[data-barra="dock"]:has(#nav:not([hidden])) .cajapill{bottom:calc(var(--dkh) + var(--dkx) + var(--ddh) + 28px + env(safe-area-inset-bottom,0px))}
+.app[data-barra="dock"]:has(#nav:not([hidden])) .profefab{bottom:calc(var(--dkh) + var(--dkx) + var(--ddh) + 94px + env(safe-area-inset-bottom,0px))}
+
+/* ===== 1b · T39 · v140 (Juanjo, 3/12): dock con la palabra. data-dpal="a": círculo de 44 con la palabra debajo, adentro de un dock de 72.
+   La palabra, 12 px en negrita y blanca cuando hay algo para hacer; las pestañas, 12 px en gris: se distinguen por el anillo, el color y el peso.
+   Fondo casi opaco (lo que pasa por detrás no se lee entre las etiquetas). */
+.app[data-barra="dock"][data-dpal]{--dkh:72px}
+.app[data-barra="dock"][data-dpal] #nav{border-radius:36px;background:rgba(13,17,24,.94)}
+.app[data-barra="dock"][data-dpal] #nav>button{height:56px;font-size:12px;gap:4px}
+.app[data-barra="dock"][data-dpal] #nav>.navacc{width:68px;height:64px;gap:3px;justify-content:center}
+.app[data-barra="dock"][data-dpal] #nav>.navacc .nai{width:44px;height:44px;border-radius:22px}
+.app[data-barra="dock"][data-dpal] #nav>.navacc .nai svg{width:19px;height:19px}
+.app[data-barra="dock"][data-dpal] #nav>.navacc .nal{position:static;width:auto;height:auto;overflow:visible;clip:auto;font-size:12px;line-height:14px}
+/* Apagado (sin rutina o en pausa): se apaga el círculo, no el botón entero (con opacidad en el botón, lo que pasa por detrás del dock se veía nítido adentro); la palabra queda legible, en el gris de las pestañas */
+.app[data-barra="dock"][data-dpal] #nav>.navacc[data-ce="off"]{opacity:1}
+.app[data-barra="dock"][data-dpal] #nav>.navacc[data-ce="off"] .nai{border-color:rgba(255,255,255,.10);color:rgba(143,153,171,.45)}
+/* La franja de deuda, arriba del dock (detrás no se leía ni se tocaba "Ver"); el contenido y lo flotante le dejan lugar */
+.app[data-barra="dock"]:has(#deudaBar:not([hidden])){--ddh:42px}
+.app[data-barra="dock"] #deudaBar{position:absolute;left:14px;right:14px;width:auto;bottom:calc(var(--dkh) + var(--dkx) + 24px + env(safe-area-inset-bottom,0px));z-index:12;border-radius:17px;box-shadow:0 6px 16px rgba(0,0,0,.45)}
+
+/* ===== 1c · T39 (Juanjo, 3/12): el botón más grande, dos variantes más (panel · Layout · Barra) ===== */
+/* c · Palabra adentro: círculo de 64 centrado en el dock de 72, sin ícono; la palabra en la letra de marca, angosta, para que entre */
+.app[data-barra="dock"][data-dpal="c"] #nav>.navacc{width:68px;height:68px;position:relative}
+.app[data-barra="dock"][data-dpal="c"] #nav>.navacc .nai{width:64px;height:64px;border-radius:32px}
+.app[data-barra="dock"][data-dpal="c"] #nav>.navacc .nai>svg{display:none}
+.app[data-barra="dock"][data-dpal="c"] #nav>.navacc .nai::before{display:none!important}   /* sin el relleno del espectro: la palabra va sobre oscuro */
+.app[data-barra="dock"][data-dpal="c"] #nav>.navacc .nal{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);z-index:2;text-align:center;pointer-events:none;
+  font-family:var(--display);font-stretch:62%;font-size:14px;line-height:16px;font-weight:800;letter-spacing:0}
+.app[data-barra="dock"][data-dpal="c"] #nav>.navacc:is(.ring) .nal{color:#fff}
+/* m · Medio afuera: círculo de 64 con el centro en el borde de arriba del dock; la palabra, en la línea de las palabras de las pestañas */
+.app[data-barra="dock"][data-dpal="m"]{--dkx:32px}
+.app[data-barra="dock"][data-dpal="m"] #nav>.navacc{align-self:start;margin-top:-32px;width:72px;height:88px;gap:10px;justify-content:flex-start}
+.app[data-barra="dock"][data-dpal="m"] #nav>.navacc .nai{width:64px;height:64px;border-radius:32px}
+.app[data-barra="dock"][data-dpal="m"] #nav>.navacc .nai svg{width:26px;height:26px}
+.app[data-barra="dock"][data-dpal="m"] #nav>.navacc .nai::after{inset:-3px!important;filter:blur(7px)!important}
+.app[data-barra="dock"][data-dpal="m"] #nav>.navacc[data-ce="off"] .nai{background:#11161f}   /* apagado, igual opaco: sobresale sobre el contenido */
+
+/* g · Solo ícono, grande (Juanjo, 3/12; el defecto): círculo de 60 centrado en el dock de 72, sin palabra (queda como nombre accesible) */
+.app[data-barra="dock"][data-dpal="g"] #nav>.navacc{width:64px;height:64px;gap:0}
+.app[data-barra="dock"][data-dpal="g"] #nav>.navacc .nai{width:60px;height:60px;border-radius:30px}
+.app[data-barra="dock"][data-dpal="g"] #nav>.navacc .nai svg{width:25px;height:25px}
+.app[data-barra="dock"][data-dpal="g"] #nav>.navacc .nal{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
 /* ===== 2 · Encabezado (D2): íconos sueltos, sin caja, a la derecha: sedes y Tu cuenta (y mensajes, solo dibujo) ===== */
-.app[data-enc="iconos"] .encic{display:flex;align-items:center;gap:4px;flex:none}
-.app[data-enc="iconos"] .encb{width:40px;height:40px;padding:0;border:0;background:none;color:var(--txt);display:grid;place-items:center;position:relative;cursor:pointer}
+.app[data-enc="iconos"] .encic{display:flex;align-items:center;gap:0;flex:none}
+.app[data-enc="iconos"] .encb{width:44px;height:44px;padding:0;border:0;background:none;color:var(--txt);display:grid;place-items:center;position:relative;cursor:pointer}
 .app[data-enc="iconos"] .encb svg{width:24px;height:24px}
 .app[data-enc="iconos"] .encmsj{display:none;cursor:default}
 .app[data-enc="iconos"][data-msj="1"] .encmsj{display:grid}
-.app[data-enc="iconos"] .encmsj::after{content:"";position:absolute;top:7px;right:6px;width:9px;height:9px;border-radius:50%;background:var(--yel);border:2px solid var(--bg)}
+.app[data-enc="iconos"] .encmsj::after{content:"";position:absolute;top:9px;right:8px;width:9px;height:9px;border-radius:50%;background:var(--yel);border:2px solid var(--bg)}
 .app[data-enc="iconos"] .sechead,.app[data-enc="iconos"] .shbar{gap:4px}
 .app[data-enc="iconos"] .sechead>.h1,.app[data-enc="iconos"] .shbar .shtit{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .app[data-enc="iconos"] .shbar .cuentac{margin-left:0}
 .app[data-enc="iconos"] .shbar .encic{margin-left:auto}
 /* Social: con los íconos, el "+" deja el encabezado y flota arriba de la barra, a la derecha (lienzo T33); lo mueve el bloque 354 */
-.app[data-enc="iconos"] #socialI>.shmas{position:absolute;right:14px;bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:13;width:52px;height:52px;background:#14060f}
+.app[data-enc="iconos"] #socialI>.shmas{position:absolute;right:14px;bottom:calc(var(--dkh,64px) + var(--dkx,0px) + var(--ddh,0px) + 32px + env(safe-area-inset-bottom,0px));z-index:13;width:52px;height:52px;background:#14060f}
 /* Inicio: fecha arriba en chico, el saludo y los íconos en la misma línea; sale el chip de la sede y el contenido sube */
 .app[data-enc="iconos"] .inihead{grid-template-columns:minmax(0,1fr) auto auto;column-gap:4px}
 .app[data-enc="iconos"] .inihead .title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -83,10 +124,22 @@
 .app[data-vidrio="1"][data-barra="dock"] #nav>.navacc .nai>.nvx::after{content:"";position:absolute;inset:3px;border-radius:50%;box-shadow:inset 0 1px 1px rgba(255,255,255,.24),inset 0 -1px 1px rgba(0,0,0,.4)}
 .app[data-vidrio="1"][data-barra="dock"] #nav>.navacc .nai>svg{position:relative;z-index:1;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.65))}
 
+/* Pestañas de Entrenar como el dock de vidrio (T39, Juanjo 3/12; data-vtab="dock", solo con vidrio). Usa las variables del dock (--vdD*) */
+.app[data-vidrio="1"][data-vtab="dock"] .tabs{position:relative;isolation:isolate;border:1px solid transparent;border-radius:25px;padding:4px;
+  background:linear-gradient(180deg,rgba(var(--vdDc0,44,50,62),var(--vdDG0)),rgba(var(--vdDc55,22,27,37),var(--vdDG66)) 55%,rgba(14,18,26,var(--vdDGb))) padding-box,
+    linear-gradient(165deg,rgba(255,255,255,.50),rgba(255,255,255,.10) 28%,rgba(255,255,255,.03) 55%,rgba(255,255,255,.10) 80%,rgba(255,255,255,.28)) border-box;
+  -webkit-backdrop-filter:blur(var(--vdDBl)) saturate(var(--vdDSa));backdrop-filter:blur(var(--vdDBl)) saturate(var(--vdDSa));
+  box-shadow:0 12px 26px rgba(0,0,0,.42),0 3px 8px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.24),inset 0 -1px 0 rgba(255,255,255,.06),inset 0 12px 16px -12px var(--vdDin,rgba(255,255,255,.10)),inset 0 -14px 18px -12px rgba(0,0,0,.5)}
+.app[data-vidrio="1"][data-vtab="dock"] .tabs::before{content:"";position:absolute;left:22px;right:22px;top:2px;height:16px;border-radius:14px 14px 60% 60%;z-index:-1;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.02));opacity:var(--vdDR,1)}
+.app[data-vidrio="1"][data-vtab="dock"] .tabs button{border-radius:20px;border:1px solid transparent;color:var(--muted);font-weight:600}
+/* la pestaña activa sale de los tokens --sel-* (sistema.css, con !important): se redefinen acá, como la pestaña activa del dock */
+.app[data-vidrio="1"][data-vtab="dock"] .tabs{--sel-fondo:linear-gradient(180deg,rgba(7,176,242,.24),rgba(7,176,242,.10));--sel-texto:var(--lime);--sel-borde:1px solid rgba(7,176,242,.30);
+  --sel-brillo:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(0,0,0,.25),0 0 12px rgba(7,176,242,.18)}
+
 /* ===== Respaldos: reducir transparencia (opaco, sin desenfoque) y reducir movimiento (nada gira) ===== */
 @media (prefers-reduced-transparency: reduce){   /* las variables llevan !important porque el panel las pone en línea en .app */
   .app[data-vidrio="1"]{--vdL0:.06!important;--vdL30:.02!important;--vdLb:0!important;--vdG0:1!important;--vdG66:1!important;--vdGb:1!important;--vdBl:0px!important;--vdSa:100%!important;--vdDG0:1!important;--vdDG66:1!important;--vdDGb:1!important;--vdDBl:0px!important;--vdDSa:100%!important}
-  .app[data-barra="dock"] #nav{background:#111620;-webkit-backdrop-filter:none;backdrop-filter:none}
+  .app[data-barra="dock"] #nav,.app[data-barra="dock"][data-dpal] #nav,.app[data-vidrio="1"][data-vtab="dock"] .tabs{background:#111620;-webkit-backdrop-filter:none;backdrop-filter:none}
 }
 @media (prefers-reduced-motion: reduce){
   .app[data-barra="dock"] #nav>.navacc .nai,.app[data-barra="dock"] #nav>.navacc .nai::before,.app[data-barra="dock"] #nav>.navacc .nai::after{animation:none!important}
