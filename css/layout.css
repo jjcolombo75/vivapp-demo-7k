@@ -39,7 +39,7 @@
 .app[data-barra="dock"][data-dpal] #nav>.navacc .nal{position:static;width:auto;height:auto;overflow:visible;clip:auto;font-size:12px;line-height:14px}
 /* Apagado (sin rutina o en pausa): se apaga el círculo, no el botón entero (con opacidad en el botón, lo que pasa por detrás del dock se veía nítido adentro); la palabra queda legible, en el gris de las pestañas */
 .app[data-barra="dock"][data-dpal] #nav>.navacc[data-ce="off"]{opacity:1}
-.app[data-barra="dock"][data-dpal] #nav>.navacc[data-ce="off"] .nai{border-color:rgba(255,255,255,.10);color:rgba(143,153,171,.45)}
+.app[data-barra="dock"][data-dpal] #nav>.navacc[data-ce="off"] .nai{border-color:rgba(255,255,255,.14);color:rgba(143,153,171,.66)}   /* T39 cierre: 3 : 1 contra su fondo (1.4.11); con .45 daba 2,9 */
 /* La franja de deuda, arriba del dock (detrás no se leía ni se tocaba "Ver"); el contenido y lo flotante le dejan lugar */
 .app[data-barra="dock"]:has(#deudaBar:not([hidden])){--ddh:42px}
 .app[data-barra="dock"] #deudaBar{position:absolute;left:14px;right:14px;width:auto;bottom:calc(var(--dkh) + var(--dkx) + 24px + env(safe-area-inset-bottom,0px));z-index:12;border-radius:17px;box-shadow:0 6px 16px rgba(0,0,0,.45)}

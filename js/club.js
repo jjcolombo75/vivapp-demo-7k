@@ -96,8 +96,10 @@
   // Los pedidos de copia y de borrado los recibe alguien en Viva y los contesta en plazo (Ley 25.326, art. 14: 10 días corridos; art. 16: 5 hábiles).
   var CTA = { beta:{ ok:true, f:new Date(2026, 10, 2), rev:null }, saludF:null, saludRev:null, copia:null, borrar:null };
   const CTA_LEY = 'Viva te responde en el plazo que marca la ley.';
-  function ctaHoja(h){ $('#ctaSheetIn').innerHTML = h; $('#ctaSheet').hidden = false; }
-  function ctaCerrar(){ $('#ctaSheet').hidden = true; renderCta(); }
+  let ctaVuelve = null;   // accesibilidad: el foco entra a la hoja y vuelve a lo que la abrió
+  function ctaHoja(h){ if ($('#ctaSheet').hidden) ctaVuelve = document.activeElement; $('#ctaSheetIn').innerHTML = h; $('#ctaSheet').hidden = false; const f = $('#ctaSheetIn [data-ctacl]') || $('#ctaSheetIn button'); if (f) f.focus(); }   // el foco, en la opción segura: Enter sin leer no cierra nada
+  function ctaCerrar(){ $('#ctaSheet').hidden = true; renderCta(); const v = ctaVuelve && ctaVuelve.dataset && ctaVuelve.dataset.cperm ? $('[data-cperm="' + ctaVuelve.dataset.cperm + '"]') : ctaVuelve; if (v && document.contains(v)) v.focus(); ctaVuelve = null; }
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#ctaSheet').hidden) ctaCerrar(); });
   function ctaFila(k, nom, est, on){
     return '<div class="swrow ctaperm"><span class="stack" style="gap:3px;flex:1;min-width:0"><span>' + nom + '</span><span class="small muted ctaest">' + est + '</span>' +
       '<button class="link lime ctaver" type="button" data-ctxt="' + k + '">Ver el texto</button></span><input class="sw" type="checkbox" data-cperm="' + k + '"' + (on ? ' checked' : '') + ' aria-label="' + nom + '"></div>';
@@ -107,12 +109,12 @@
     const b = CTA.beta, sal = SALUD_OK;
     $('#ctaPerm').innerHTML =
       ctaFila('beta', 'Probar Vivapp (beta)', b.ok ? 'Aceptado el ' + ddmm(b.f) : 'Retirado el ' + ddmm(b.rev) + ': tu cuenta de Vivapp está cerrada', b.ok) +
-      ctaFila('salud', 'Datos de salud', sal ? 'Aceptado el ' + ddmm(CTA.saludF || ahora()) : CTA.saludRev ? 'Retirado el ' + ddmm(CTA.saludRev) + ': no guardamos ni preguntamos nada de tu salud' : 'No lo diste. Te lo preguntamos la primera vez que nos contás una molestia', sal);
+      ctaFila('salud', 'Datos de salud', sal ? 'Aceptado el ' + ddmm(CTA.saludF || ahora()) : CTA.saludRev ? 'Retirado el ' + ddmm(CTA.saludRev) + ': no guardamos ni preguntamos nada de tu salud' : 'Todavía no lo aceptaste. Te lo preguntamos la primera vez que nos contás una molestia', sal);
     $$('#ctaMeta .opt').forEach(x => { const m = +x.dataset.m; x.setAttribute('aria-pressed', m === (META_PROX || META_SEM)); x.disabled = PLAN_TOPE !== null && m > PLAN_TOPE; });
-    $('#ctaMetaTxt').textContent = 'Venir ' + META_SEM + ' veces por semana. ' + (META_PROX ? 'Desde el lunes ' + lunesProx() + ', ' + META_PROX + '; esta semana cierra con ' + META_SEM + '.' : 'Si la cambiás, rige desde el lunes.');
-    $('#ctaCopiaTxt').textContent = CTA.copia ? 'La pediste el ' + ddmm(CTA.copia) + '. Te llega a tu mail. ' + CTA_LEY : 'Te mandamos a tu mail todo lo que Vivapp guarda de vos. ' + CTA_LEY;
+    $('#ctaMetaTxt').textContent = 'Tu meta: ' + META_SEM + ' veces por semana. ' + (META_PROX ? 'Desde el lunes ' + lunesProx() + ' pasa a ' + META_PROX + '; esta semana cierra con ' + META_SEM + '.' : 'Si la cambiás, rige desde el lunes.');
+    $('#ctaCopiaTxt').textContent = CTA.copia ? 'Pediste una copia el ' + ddmm(CTA.copia) + '. Te llega a tu mail. ' + CTA_LEY : 'Te mandamos a tu mail todo lo que Vivapp guarda de vos. ' + CTA_LEY;
     $('#datosCopia').hidden = !!CTA.copia;
-    $('#ctaBorrarTxt').textContent = CTA.borrar ? 'Lo pediste el ' + ddmm(CTA.borrar) + '. ' + CTA_LEY : 'Borramos lo que guarda Vivapp: lo que anotás al entrenar y lo que nos contaste. Tu plan y tus entradas los guarda Viva aparte. ' + CTA_LEY;
+    $('#ctaBorrarTxt').textContent = CTA.borrar ? 'Pediste que borremos tus datos el ' + ddmm(CTA.borrar) + '. ' + CTA_LEY : 'Borramos lo que guarda Vivapp: lo que anotás al entrenar y lo que nos contaste. Tu plan y tus entradas los guarda Viva aparte. ' + CTA_LEY;
     $('#ctaBorrar').hidden = !!CTA.borrar;
   }
   $('#ctaMeta').addEventListener('click', e => { const x = e.target.closest('[data-m]'); if (!x || x.disabled) return; const f = $('#fdMeta [data-m="' + x.dataset.m + '"]'); if (f) f.click(); renderCta(); });   // la misma regla que en Tu ritmo
@@ -122,12 +124,12 @@
   $('#ctaPerm').addEventListener('change', e => { const sw = e.target.closest('[data-cperm]'); if (!sw) return; const k = sw.dataset.cperm;
     if (k === 'salud') ctaHoja(sw.checked
       ? '<span class="h2">Es un dato de salud</span><p class="muted ctatxt">' + saludTexto() + '</p><button class="btn" data-ctaok="salud-si">Acepto</button><button class="btn ghost" data-ctacl>Ahora no</button>'
-      : '<span class="h2">¿Retirás el permiso de salud?</span><p class="muted ctatxt">Borramos lo que nos contaste de tu salud y no te preguntamos más. Si algo te molesta al entrenar, la app te dice que pares y le avises a un profe.</p><button class="btn" data-ctaok="salud-no">Retirar y borrar</button><button class="btn ghost" data-ctacl>Cancelar</button>');
+      : '<span class="h2">¿Retirás el permiso de salud?</span><p class="muted ctatxt">Borramos lo que nos contaste de tu salud y no te preguntamos más. Si algo te molesta al entrenar, la app te dice que pares y le avises a un profe.</p><button class="btn" data-ctaok="salud-no">Retirar y borrar</button><button class="btn ghost" data-ctacl>Mantener el permiso</button>');
     else ctaHoja(sw.checked
       ? '<span class="h2">Probar Vivapp (beta)</span>' + betaTexto() + '<button class="btn" data-ctaok="beta-si">Acepto</button><button class="btn ghost" data-ctacl>Ahora no</button>'
-      : '<span class="h2">Si lo retirás, se cierra tu cuenta de Vivapp</span><p class="muted ctatxt">Dejamos de guardar lo que anotás al entrenar y no vas a poder entrar a Vivapp. <b>Tu plan en Viva no cambia:</b> seguís entrando al gimnasio igual.</p><p class="muted ctatxt">Si además querés que borremos lo guardado, pedilo en Tus datos guardados.</p><button class="btn" data-ctaok="beta-no">Retirar y cerrar mi cuenta</button><button class="btn ghost" data-ctacl>Cancelar</button>'); });
-  $('#ctaBorrar').addEventListener('click', () => ctaHoja('<span class="h2">¿Pedís que borremos tus datos?</span><p class="muted ctatxt">Borramos lo que guarda Vivapp: lo que anotás al entrenar y lo que nos contaste. Tu plan y tus entradas los guarda Viva aparte. ' + CTA_LEY + '</p><button class="btn" data-ctaok="borrar">Pedir el borrado</button><button class="btn ghost" data-ctacl>Cancelar</button>'));
-  $('#datosCopia').addEventListener('click', () => { CTA.copia = ahora(); renderCta(); toast('Listo: te llega a tu mail'); });
+      : '<span class="h2">Si lo retirás, se cierra tu cuenta de Vivapp</span><p class="muted ctatxt">Dejamos de guardar lo que anotás al entrenar y no vas a poder entrar a Vivapp. <b>Tu plan en Viva no cambia:</b> seguís entrando al gimnasio igual.</p><p class="muted ctatxt">Si además querés que borremos lo guardado, pedilo en Tus datos guardados.</p><button class="btn" data-ctaok="beta-no">Retirar y cerrar mi cuenta</button><button class="btn ghost" data-ctacl>Mantener mi cuenta</button>'); });
+  $('#ctaBorrar').addEventListener('click', () => ctaHoja('<span class="h2">¿Pedís que borremos tus datos?</span><p class="muted ctatxt">Borramos lo que guarda Vivapp: lo que anotás al entrenar y lo que nos contaste. Tu plan y tus entradas los guarda Viva aparte. ' + CTA_LEY + '</p><button class="btn" data-ctaok="borrar">Pedir que borren mis datos</button><button class="btn ghost" data-ctacl>Volver</button>'));
+  $('#datosCopia').addEventListener('click', () => { CTA.copia = ahora(); renderCta(); toast('Listo: la copia te llega a tu mail'); });
   $('#ctaSheet').addEventListener('click', e => {
     if (e.target.id === 'ctaSheet' || e.target.closest('[data-ctacl]')) return ctaCerrar();   // cancelar deja el interruptor como estaba
     const ok = e.target.closest('[data-ctaok]'); if (!ok) return; const v = ok.dataset.ctaok;
@@ -136,7 +138,7 @@
     if (v === 'beta-si') { CTA.beta = { ok:true, f:ahora(), rev:null }; toast('Tu cuenta de Vivapp está abierta otra vez'); }
     if (v === 'beta-no') { CTA.beta = { ok:false, f:CTA.beta.f, rev:ahora() }; renderCta();
       return ctaHoja('<span class="h2">Tu cuenta de Vivapp quedó cerrada</span><p class="muted ctatxt">Tu plan en Viva sigue igual. Si querés volver, lo aceptás de nuevo en Tu cuenta.</p><span class="small muted">En la maqueta seguís navegando para poder mostrarla.</span><button class="btn" data-ctacl>Entendido</button>'); }
-    if (v === 'borrar') { CTA.borrar = ahora(); toast('Pedido enviado'); }
+    if (v === 'borrar') { CTA.borrar = ahora(); toast('Listo: le pedimos a Viva que borre tus datos'); }
     ctaCerrar();
   });
   renderCta();
