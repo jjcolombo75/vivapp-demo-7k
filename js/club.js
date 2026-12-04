@@ -11,7 +11,7 @@
   $('#deudaToggle').addEventListener('click', () => {
     deuda = !deuda;
     $('#deudaBox').hidden = !deuda;
-    const p = $('#estadoPill'); p.textContent = deuda ? 'CON SALDO' : 'AL DÍA'; p.className = 'pill' + (deuda ? ' bad' : '');
+    renderPlan();   // T39: el estado del plan sale de un solo lugar
     $('#deudaToggle').textContent = deuda ? 'Ver ejemplo al día' : 'Ver ejemplo con saldo pendiente'; deudaFranja();
     renderClub(); renderAvisoPlan();
   });
@@ -53,7 +53,8 @@
   function renderAvisoPlan(){
     const nv = pausa ? new Date(VENCE.getTime() + pausa.n * 864e5) : VENCE, dias = Math.round((nv - HOY0) / 864e5);
     PLAN_AV = deuda || dias <= 5; $('#planAviso').hidden = !PLAN_AV; avisosLater();
-    $('#paTxt').textContent = deuda ? 'Tenés un saldo pendiente.' : dias <= 0 ? 'Tu plan vence hoy. Renovalo en un toque.' : 'Tu plan vence en ' + dias + (dias === 1 ? ' día' : ' días') + ' (' + ddmm(nv) + '). Renovalo en un toque.';
+    const ren = $('.app').dataset.cuenta === 'full' ? 'Renovalo en un toque.' : 'Renovalo en recepción.';   // T39: para el beta, Tu cuenta no renueva (costura)
+    $('#paTxt').textContent = deuda ? 'Tenés un saldo pendiente.' : dias <= 0 ? 'Tu plan vence hoy. ' + ren : 'Tu plan vence en ' + dias + (dias === 1 ? ' día' : ' días') + ' (' + ddmm(nv) + '). ' + ren;
   }
   function renderPlan(){
     const nv = pausa ? new Date(VENCE.getTime() + pausa.n * 864e5) : VENCE;
@@ -63,13 +64,13 @@
     if (pausa) $('#pausaNote').textContent = 'Pausado del ' + ddmm(pausa.desde) + ' al ' + ddmm(pausa.hasta) + ' (' + pausa.mot.toLowerCase() + '). Tus semanas, tu mes y tus fichas quedan congelados: no perdés nada.';
     $('#pausaBtn').lastChild.textContent = pausa ? 'Reanudar mi plan ahora' : 'Pausar mi plan';
     $('#pausaHint').hidden = !!pausa;
-    if (!deuda) { const p = $('#estadoPill'); p.textContent = pausa ? 'PAUSADO' : 'AL DÍA'; p.className = 'pill' + (pausa ? ' gris' : ''); }
+    { const p = $('#estadoPill'), dd = Math.round((nv - HOY0) / 864e5), e = deuda ? ['CON SALDO', ' bad'] : pausa ? ['EN PAUSA', ' gris'] : dd <= 5 ? ['POR VENCER', ' warn'] : ['AL DÍA', ''];   // T39: los cuatro estados
+      p.textContent = e[0]; p.className = 'pill' + e[1]; }
   }
   $('#venceDemo').addEventListener('click', () => { const corto = Math.round((VENCE - HOY0) / 864e5) > 5; VENCE = new Date(HOY0.getTime() + (corto ? 3 : 18) * 864e5); $('#venceDemo').textContent = corto ? 'Volver al plan al día' : 'Ver plan que vence en 3 días'; renderPlan(); $('#demoSheet').hidden = true; go('inicio'); toast(corto ? 'El plan vence en 3 días: aparece el aviso en Inicio' : 'Plan al día: el aviso no aparece'); });
   $('#pausaBtn').addEventListener('click', () => { if (pausa) { pausa = null; renderPlan(); toast('Tu plan está activo otra vez'); return; } updPs(); $('#pausaSheet').hidden = false; });
   // T3 · Tus datos y permisos: en real, cada consentimiento con su fecha en la base propia; apagar salud borra lo guardado (Ley 25.326)
   $$('#permisos .sw').forEach(sw => sw.addEventListener('change', () => toast(sw.checked ? sw.dataset.on : sw.dataset.off)));
-  $('#datosCopia').addEventListener('click', () => toast('Te mandamos una copia de tus datos por mail'));
   $('#pausaSheet').addEventListener('click', e => { if (e.target.id === 'pausaSheet') { $('#pausaSheet').hidden = true; return; } updPs(); });
   $('#psCancel').addEventListener('click', () => $('#pausaSheet').hidden = true);
   $('#psOk').addEventListener('click', () => {
@@ -88,4 +89,55 @@
     $('#clubRetirar').hidden = !u;
     PREM_N = u ? 1 : 0; avisosLater();
   }
+
+//#bloque 272
+  // ===== T39 · Tu cuenta para el beta (v146): tus datos, tu plan, tu meta, tus permisos y tus datos guardados =====
+  // Fuentes (dato supuesto, para-gestion § 13): ficha y plan en EVO; meta, permisos (con fecha y versión del texto) y pedidos, base propia.
+  // Los pedidos de copia y de borrado los recibe alguien en Viva y los contesta en plazo (Ley 25.326, art. 14: 10 días corridos; art. 16: 5 hábiles).
+  var CTA = { beta:{ ok:true, f:new Date(2026, 10, 2), rev:null }, saludF:null, saludRev:null, copia:null, borrar:null };
+  const CTA_LEY = 'Viva te responde en el plazo que marca la ley.';
+  function ctaHoja(h){ $('#ctaSheetIn').innerHTML = h; $('#ctaSheet').hidden = false; }
+  function ctaCerrar(){ $('#ctaSheet').hidden = true; renderCta(); }
+  function ctaFila(k, nom, est, on){
+    return '<div class="swrow ctaperm"><span class="stack" style="gap:3px;flex:1;min-width:0"><span>' + nom + '</span><span class="small muted ctaest">' + est + '</span>' +
+      '<button class="link lime ctaver" type="button" data-ctxt="' + k + '">Ver el texto</button></span><input class="sw" type="checkbox" data-cperm="' + k + '"' + (on ? ' checked' : '') + ' aria-label="' + nom + '"></div>';
+  }
+  function renderCta(){
+    if (!$('#ctaPerm')) return;
+    const b = CTA.beta, sal = SALUD_OK;
+    $('#ctaPerm').innerHTML =
+      ctaFila('beta', 'Probar Vivapp (beta)', b.ok ? 'Aceptado el ' + ddmm(b.f) : 'Retirado el ' + ddmm(b.rev) + ': tu cuenta de Vivapp está cerrada', b.ok) +
+      ctaFila('salud', 'Datos de salud', sal ? 'Aceptado el ' + ddmm(CTA.saludF || ahora()) : CTA.saludRev ? 'Retirado el ' + ddmm(CTA.saludRev) + ': no guardamos ni preguntamos nada de tu salud' : 'No lo diste. Te lo preguntamos la primera vez que nos contás una molestia', sal);
+    $$('#ctaMeta .opt').forEach(x => { const m = +x.dataset.m; x.setAttribute('aria-pressed', m === (META_PROX || META_SEM)); x.disabled = PLAN_TOPE !== null && m > PLAN_TOPE; });
+    $('#ctaMetaTxt').textContent = 'Venir ' + META_SEM + ' veces por semana. ' + (META_PROX ? 'Desde el lunes ' + lunesProx() + ', ' + META_PROX + '; esta semana cierra con ' + META_SEM + '.' : 'Si la cambiás, rige desde el lunes.');
+    $('#ctaCopiaTxt').textContent = CTA.copia ? 'La pediste el ' + ddmm(CTA.copia) + '. Te llega a tu mail. ' + CTA_LEY : 'Te mandamos a tu mail todo lo que Vivapp guarda de vos. ' + CTA_LEY;
+    $('#datosCopia').hidden = !!CTA.copia;
+    $('#ctaBorrarTxt').textContent = CTA.borrar ? 'Lo pediste el ' + ddmm(CTA.borrar) + '. ' + CTA_LEY : 'Borramos lo que guarda Vivapp: lo que anotás al entrenar y lo que nos contaste. Tu plan y tus entradas los guarda Viva aparte. ' + CTA_LEY;
+    $('#ctaBorrar').hidden = !!CTA.borrar;
+  }
+  $('#ctaMeta').addEventListener('click', e => { const x = e.target.closest('[data-m]'); if (!x || x.disabled) return; const f = $('#fdMeta [data-m="' + x.dataset.m + '"]'); if (f) f.click(); renderCta(); });   // la misma regla que en Tu ritmo
+  $('#ctaPerm').addEventListener('click', e => { const t = e.target.closest('[data-ctxt]'); if (!t) return; e.preventDefault();
+    const k = t.dataset.ctxt, f = k === 'beta' ? (CTA.beta.ok ? 'Aceptado el ' + ddmm(CTA.beta.f) : 'Retirado') : (SALUD_OK ? 'Aceptado el ' + ddmm(CTA.saludF || ahora()) : 'No aceptado');
+    ctaHoja('<span class="h2">' + (k === 'beta' ? 'Probar Vivapp (beta)' : 'Datos de salud') + '</span>' + (k === 'beta' ? betaTexto() : '<p class="muted ctatxt">' + saludTexto() + '</p>') + '<span class="small muted">' + f + ' · versión del texto: 1</span><button class="btn ghost" data-ctacl>Cerrar</button>'); });
+  $('#ctaPerm').addEventListener('change', e => { const sw = e.target.closest('[data-cperm]'); if (!sw) return; const k = sw.dataset.cperm;
+    if (k === 'salud') ctaHoja(sw.checked
+      ? '<span class="h2">Es un dato de salud</span><p class="muted ctatxt">' + saludTexto() + '</p><button class="btn" data-ctaok="salud-si">Acepto</button><button class="btn ghost" data-ctacl>Ahora no</button>'
+      : '<span class="h2">¿Retirás el permiso de salud?</span><p class="muted ctatxt">Borramos lo que nos contaste de tu salud y no te preguntamos más. Si algo te molesta al entrenar, la app te dice que pares y le avises a un profe.</p><button class="btn" data-ctaok="salud-no">Retirar y borrar</button><button class="btn ghost" data-ctacl>Cancelar</button>');
+    else ctaHoja(sw.checked
+      ? '<span class="h2">Probar Vivapp (beta)</span>' + betaTexto() + '<button class="btn" data-ctaok="beta-si">Acepto</button><button class="btn ghost" data-ctacl>Ahora no</button>'
+      : '<span class="h2">Si lo retirás, se cierra tu cuenta de Vivapp</span><p class="muted ctatxt">Dejamos de guardar lo que anotás al entrenar y no vas a poder entrar a Vivapp. <b>Tu plan en Viva no cambia:</b> seguís entrando al gimnasio igual.</p><p class="muted ctatxt">Si además querés que borremos lo guardado, pedilo en Tus datos guardados.</p><button class="btn" data-ctaok="beta-no">Retirar y cerrar mi cuenta</button><button class="btn ghost" data-ctacl>Cancelar</button>'); });
+  $('#ctaBorrar').addEventListener('click', () => ctaHoja('<span class="h2">¿Pedís que borremos tus datos?</span><p class="muted ctatxt">Borramos lo que guarda Vivapp: lo que anotás al entrenar y lo que nos contaste. Tu plan y tus entradas los guarda Viva aparte. ' + CTA_LEY + '</p><button class="btn" data-ctaok="borrar">Pedir el borrado</button><button class="btn ghost" data-ctacl>Cancelar</button>'));
+  $('#datosCopia').addEventListener('click', () => { CTA.copia = ahora(); renderCta(); toast('Listo: te llega a tu mail'); });
+  $('#ctaSheet').addEventListener('click', e => {
+    if (e.target.id === 'ctaSheet' || e.target.closest('[data-ctacl]')) return ctaCerrar();   // cancelar deja el interruptor como estaba
+    const ok = e.target.closest('[data-ctaok]'); if (!ok) return; const v = ok.dataset.ctaok;
+    if (v === 'salud-si') { SALUD_OK = true; SALUD_NO = false; CTA.saludF = ahora(); CTA.saludRev = null; toast('Permiso de salud aceptado'); }
+    if (v === 'salud-no') { SALUD_OK = false; SALUD_NO = true; MOLESTIA = null; CUIDA = null; CTA.saludF = null; CTA.saludRev = ahora(); if (typeof renderEntHoy === 'function') renderEntHoy(); toast('Listo: borramos lo que guardamos de tu salud'); }   // la cura 7
+    if (v === 'beta-si') { CTA.beta = { ok:true, f:ahora(), rev:null }; toast('Tu cuenta de Vivapp está abierta otra vez'); }
+    if (v === 'beta-no') { CTA.beta = { ok:false, f:CTA.beta.f, rev:ahora() }; renderCta();
+      return ctaHoja('<span class="h2">Tu cuenta de Vivapp quedó cerrada</span><p class="muted ctatxt">Tu plan en Viva sigue igual. Si querés volver, lo aceptás de nuevo en Tu cuenta.</p><span class="small muted">En la maqueta seguís navegando para poder mostrarla.</span><button class="btn" data-ctacl>Entendido</button>'); }
+    if (v === 'borrar') { CTA.borrar = ahora(); toast('Pedido enviado'); }
+    ctaCerrar();
+  });
+  renderCta();
 

@@ -6,13 +6,21 @@
     <h1 class="h1 sig"><b>Tu</b> <i>cuenta</i></h1>
     <span class="sect">Tu avatar</span>
     <div class="avpick" id="avPick" role="group" aria-label="Elegí tu avatar"></div>
+    <!-- T39 · Tus datos: de la ficha del socio en EVO (dato supuesto, simulado), solo lectura -->
+    <span class="sect">Tus datos</span>
+    <div class="card ctadat" style="gap:0;padding-block:4px">
+      <div class="ctarow"><span class="muted">Nombre</span><b>Juanjo Colombo</b></div>
+      <div class="ctarow"><span class="muted">Mail</span><b>juanjo@correo.ejemplo</b></div>
+      <div class="ctarow"><span class="muted">Teléfono</span><b>11 5555-0123</b></div>
+      <span class="small muted" style="padding:10px 0 8px;line-height:1.4">Para cambiarlos, pasá por recepción.</span>
+    </div>
     <span class="sect">Tu plan</span>
     <div class="alert" id="deudaBox" hidden>
       <div style="display:flex;align-items:center;gap:8px;color:var(--yel);font-weight:700;font-size:14px">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>Tenés un saldo pendiente
       </div>
       <span style="font-size:14px;line-height:1.45">El débito automático del 01/10 fue rechazado. Regularizá para seguir entrando sin problemas.</span>
-      <div class="between"><span class="num" style="font-size:30px">[MONTO]</span><button class="btn sm" style="width:auto;min-height:44px" data-toast="Pago registrado">Pagar ahora</button></div>
+      <div class="between"><span class="num" style="font-size:30px">[MONTO]</span><span class="small ctaBeta" style="line-height:1.4;max-width:62%;text-align:right">Regularizalo en recepción de cualquier sede.</span><button class="btn sm ctaFull" style="width:auto;min-height:44px" data-toast="Pago registrado">Pagar ahora</button></div>
     </div>
     <div class="card">
       <div class="between"><span class="lbl">Plan actual</span><span class="pill" id="estadoPill">AL DÍA</span></div>
@@ -24,37 +32,56 @@
       <div class="note" id="debNote">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg>
         <span class="stack" style="gap:0;flex:1"><span style="font-size:14px;font-weight:500">Débito automático</span><span class="small muted" style="font-size:12px">Visa terminada en 4417</span></span>
-        <button class="link lime" style="font-size:14px">Cambiar</button>
+        <button class="link lime ctaFull" style="font-size:14px">Cambiar</button>
       </div>
       <div class="stack" id="debNo" hidden style="gap:10px">
-        <span class="small muted" style="line-height:1.45">Pagás en recepción o por transferencia. Con el débito automático entrás al Club VIVA.</span>
-        <button class="btn ghost sm" id="debAdherir">Adherirme al débito</button>
+        <span class="small muted" style="line-height:1.45">Pagás en recepción o por transferencia.<span class="ctaFull"> Con el débito automático entrás al Club VIVA.</span></span>
+        <button class="btn ghost sm ctaFull" id="debAdherir">Adherirme al débito</button>
       </div>
     </div>
-    <div class="grid2" style="gap:10px">
+    <div class="grid2 ctaFull" style="gap:10px">
       <button class="btn sm" data-toast="Te llevamos al pago de la renovación">Renovar plan</button>
       <button class="btn ghost sm">Cambiar de plan</button>
     </div>
     <div class="note" id="pausaNote" hidden></div>
-    <button class="btn ghost sm" id="pausaBtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>Pausar mi plan</button>
-    <span class="small muted" style="text-align:center;margin-top:-8px" id="pausaHint">Vacaciones, lesión o trabajo: hasta 30 días por año, sin costo.</span>
-    <div class="stack" style="gap:10px">
+    <button class="btn ghost sm ctaFull" id="pausaBtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>Pausar mi plan</button>
+    <span class="small muted ctaFull" style="text-align:center;margin-top:-8px" id="pausaHint">Vacaciones, lesión o trabajo: hasta 30 días por año, sin costo.</span>
+    <div class="stack ctaFull" style="gap:10px">
       <span class="lbl">Últimos pagos</span>
       <div class="list" id="pagosList"></div>
     </div>
 
-    <!-- T3 · Tus datos y permisos (Ley 25.326): cada consentimiento, qué hace y cómo se revoca -->
-    <span class="sect" style="margin-top:8px">Tus datos y permisos</span>
+    <!-- T39 · Tu meta de la semana: la misma que en Tu ritmo (Ver detalle); rige desde el lunes (T11, 13/11) -->
+    <span class="sect" style="margin-top:8px">Tu meta de la semana</span>
+    <div class="card" style="gap:10px">
+      <div class="opts g4" id="ctaMeta" role="group" aria-label="Tu meta: veces por semana"><button class="opt" data-m="2">2</button><button class="opt" data-m="3">3</button><button class="opt" data-m="4">4</button><button class="opt" data-m="5">5</button></div>
+      <span class="small muted" id="ctaMetaTxt" style="line-height:1.4"></span>
+    </div>
+
+    <!-- T39 · Tus permisos (Ley 25.326): cada consentimiento con su fecha, su texto y un interruptor que lo retira de verdad -->
+    <span class="sect" style="margin-top:8px">Tus permisos</span>
+    <div class="card" id="ctaPerm" style="gap:0;padding-block:2px"></div>
+    <span class="lbl" style="margin-top:4px">Avisos</span>
     <div class="card" id="permisos" style="gap:0;padding-block:2px">
-      <label class="swrow" for="pmSalud"><span class="stack" style="gap:2px;flex:1"><span>Datos de salud</span><span class="small muted" style="line-height:1.4">Molestias e Índice FIT. Si lo apagás, borramos lo guardado.</span></span><input class="sw" type="checkbox" id="pmSalud" checked data-on="Tus datos de salud vuelven a guardarse" data-off="Borramos lo guardado sobre tu salud"></label>
-      <label class="swrow" for="pmSocial"><span class="stack" style="gap:2px;flex:1"><span>Quién ve tu voy</span><span class="small muted" style="line-height:1.4">Solo la gente que elegiste. Si lo apagás, tu voy no lo ve nadie.</span></span><input class="sw" type="checkbox" id="pmSocial" checked data-on="Tu gente vuelve a ver tu voy" data-off="Tu voy no lo ve nadie"></label>
+      <label class="swrow ctaFull" for="pmSocial"><span class="stack" style="gap:2px;flex:1"><span>Quién ve tu voy</span><span class="small muted" style="line-height:1.4">Solo la gente que elegiste. Si lo apagás, tu voy no lo ve nadie.</span></span><input class="sw" type="checkbox" id="pmSocial" checked data-on="Tu gente vuelve a ver tu voy" data-off="Tu voy no lo ve nadie"></label>
       <label class="swrow" for="pmAv1"><span class="stack" style="gap:2px;flex:1"><span>Aviso antes de tu horario</span></span><input class="sw" type="checkbox" id="pmAv1" checked data-on="Aviso antes de tu horario: encendido" data-off="Aviso antes de tu horario: apagado"></label>
       <label class="swrow" for="pmAv2"><span class="stack" style="gap:2px;flex:1"><span>Resumen del lunes</span></span><input class="sw" type="checkbox" id="pmAv2" checked data-on="Resumen del lunes: encendido" data-off="Resumen del lunes: apagado"></label>
       <label class="swrow" for="pmAv3"><span class="stack" style="gap:2px;flex:1"><span>Cierre del mes</span></span><input class="sw" type="checkbox" id="pmAv3" checked data-on="Cierre del mes: encendido" data-off="Cierre del mes: apagado"></label>
     </div>
-    <button class="link lime" id="datosCopia" style="align-self:center;font-size:14px;min-height:44px">Pedir una copia de mis datos</button>
+
+    <!-- T39 · Tus datos guardados: copia y borrado, cada uno con lo que pasa después y en cuánto tiempo (el plazo, la ley; el texto lo valida Viva) -->
+    <span class="sect" style="margin-top:8px">Tus datos guardados</span>
+    <div class="card" style="gap:14px">
+      <div class="stack" style="gap:6px"><button class="btn ghost sm" id="datosCopia">Descargar una copia</button>
+        <span class="small muted" id="ctaCopiaTxt" style="line-height:1.4"></span></div>
+      <div class="stack" style="gap:6px"><button class="btn ghost sm" id="ctaBorrar">Pedir que borren mis datos</button>
+        <span class="small muted" id="ctaBorrarTxt" style="line-height:1.4"></span></div>
+    </div>
   </div>
 </section>
+
+<!-- T39 · Hoja de Tu cuenta: permisos, textos y pedidos (sin vidrio, como todas las hojas) -->
+<div class="sheet" id="ctaSheet" hidden role="dialog" aria-label="Tu cuenta"><div class="sheetin" id="ctaSheetIn"></div></div>
 
 <!-- 8. CLUB VIVA (T3, v117): lo que trae a la sala (premio para retirar, invitar) y una puerta a Club VIVA, que vive en Bonda -->
 <section class="scr" id="beneficios" hidden aria-label="Club VIVA">
@@ -89,7 +116,7 @@
 
     <div class="card" id="clubSinDeb" hidden style="gap:12px">
       <span class="stack" style="gap:4px"><span style="font-size:16px;font-weight:700">Descuentos en comercios</span><span class="small muted" style="line-height:1.45">Más de 1.000 comercios de la zona. Entrás con el débito automático.</span></span>
-      <button class="btn ghost sm" data-go="plan">Adherirme al débito</button>
+      <button class="btn ghost sm ctaFull" data-go="plan">Adherirme al débito</button><span class="small muted ctaBeta" style="line-height:1.45">Adherite en recepción de cualquier sede.</span>
     </div>
   </div>
 </section>

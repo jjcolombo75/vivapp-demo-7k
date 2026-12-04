@@ -191,6 +191,14 @@
 /* Encabezado de sección: título a la izquierda, círculo de Tu cuenta (44 px) a la derecha, a la altura del título */
 .sechead{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .sechead>.h1{min-width:0}
+/* T39 · Tu cuenta para el beta: lo de T3 que mueve plata o cambia el contrato, solo con Panel · Layout · Tu cuenta "Completa" */
+.app:not([data-cuenta="full"]) .ctaFull{display:none!important}
+.app[data-cuenta="full"] .ctaBeta{display:none!important}
+.ctarow{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);font-size:15px}
+.ctarow b{font-weight:600;text-align:right;overflow-wrap:anywhere}
+.ctaperm .ctaest{font-size:13px;line-height:1.4}
+.ctaperm .ctaver{align-self:flex-start;font-size:13px;min-height:44px;padding:0;margin-bottom:-8px}
+.ctatxt{line-height:1.5;margin:0}
 .cuentac{flex:none;position:relative;width:50px;height:50px;box-sizing:border-box;border-radius:50%;border:1.5px solid var(--avc,var(--line2));background:var(--panel);color:var(--txt);display:grid;place-items:center;padding:0;font:inherit;font-weight:700;font-size:17px;cursor:pointer}
 .cuentac.av{background:#0b1119;box-shadow:0 0 10px color-mix(in srgb,var(--avc) 45%,transparent),inset 0 0 8px color-mix(in srgb,var(--avc) 22%,transparent)}
 .cuentac.av svg{filter:drop-shadow(0 0 3px var(--avc))}

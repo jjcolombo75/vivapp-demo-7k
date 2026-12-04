@@ -776,7 +776,7 @@
   $('#salaSheet').addEventListener('click', e => {
     const S = SALA, close = () => { $('#salaSheet').hidden = true; renderSala(); renderEntHoy(); };
     if (e.target.id === 'salaSheet' || e.target.closest('[data-close]')) return close();
-    if (e.target.closest('[data-salud]')) { SALUD_OK = true; chkAnswer('cuidar'); return; }   // T36: el consentimiento de salud, antes del primer dato
+    if (e.target.closest('[data-salud]')) { SALUD_OK = true; SALUD_NO = false; CTA.saludF = ahora(); chkAnswer('cuidar'); return; }   // T36: el consentimiento de salud, antes del primer dato
     const z = e.target.closest('[data-z]');
     if (z) { $('#salaSheet').hidden = true;
       if (z.dataset.z === 'profe') { CUIDA = null; chkFin('profe'); toast('Listo. Le dejamos el aviso a ' + pN() + ': querés hablarlo'); }
@@ -843,7 +843,7 @@
   // ===== T36 · tanda 2 (v135): el estado de la rutina y el registro de la sesión, cada uno en un solo lugar =====
   // rutEstado(): sin nada · con la base · firmada; quién firmó y cuándo; profe asignado o no. Lo leen Hoy, la hoja de arranque
   // y el final del onboarding (R5: tres lugares, un texto). Datos de Viva Gestión, supuestos disponibles (decisiones, 1/12).
-  var RUT_E = 'firmada', PROFE_ASIG = true, REG_ON = null, REG_HOY = [], REG_SEM = null, ULT_AB = false, EN_SALA = 3, SALUD_OK = false, NOTA_ON = true, BETA_OK = false;
+  var RUT_E = 'firmada', PROFE_ASIG = true, REG_ON = null, REG_HOY = [], REG_SEM = null, ULT_AB = false, EN_SALA = 3, SALUD_OK = false, SALUD_NO = false, NOTA_ON = true, BETA_OK = false;
   const PLAN_SEM = 8, PROFE = { n:'Lucas', firmaDa:16 }, PROFES_SALA = [{ n:'Lucas' }, { n:'Caro' }, { n:'Nico' }];
   const dmCorto = d => d.getDate() + '/' + (d.getMonth() + 1);
   function rutEstado(rid){
@@ -952,7 +952,13 @@
     const n = EN_SALA == null ? 3 : EN_SALA; if (!n) return '';   // sin el dato o fuera de horario, no aparece
     return '<div class="arrsala"><span class="small muted">En la sala ahora</span><span class="caras">' + salaProfes().map(p => '<span class="carai">' + caraHtml(p.n) + p.n + '</span>').join('') + '</span><span class="small muted">En la sesión los llamás con el botón Profe.</span></div>';
   }
+  function betaTexto(){ return '<p class="obsub" style="margin:0">Estás probando Vivapp con Viva. Para que funcione, guardamos:</p>' +
+        '<ul class="obl"><li><b>Tus entradas al gimnasio.</b> Viva ya las registra en el molinete; acá las ves vos, hasta el día anterior.</li><li><b>Lo que anotás al entrenar:</b> las series y las cargas.</li><li><b>Lo que nos contás de vos:</b> qué buscás, tu experiencia y tu meta.</li></ul>' +
+        '<p class="obsub" style="margin:0">Lo ves vos y lo pueden ver los profes de Viva. Lo bajás o lo borrás cuando quieras, en Tu cuenta.</p>' +
+        '<p class="obsub" style="margin:0">De tu salud no guardamos nada, salvo que nos lo cuentes vos: ahí te preguntamos aparte.</p>'; }   // T39: el mismo texto en el onboarding y en Tu cuenta
+  function saludTexto(){ return 'Lo usamos solo para armar tu sesión de hoy sin cargar esa zona. No lo guardamos para otro día ni lo ve nadie más, salvo que vos lo pidas.'; }
   function molHtml(){
+    if (SALUD_NO) return '<div class="arrmol"><span>Si algo te molesta, avisale a un profe en la sala</span></div>';   // T39: retiró el permiso de salud (la cura 7)
     const fu = chkFuHtml();
     if (MOLESTIA && !esMenor() && !prep.done) return '<div class="arrmol q">' + chkHtml(true) + '</div>';   // con una molestia guardada: cómo está hoy
     if (CUIDA) return '<div class="arrmol"><span>Hoy cuidamos ' + zonaTxt(CUIDA) + '</span><button class="link lime" type="button" data-mol="no">Quitar</button></div>' + fu;
@@ -962,7 +968,7 @@
   // El consentimiento de salud va aparte, la primera vez que el socio declara algo (piso; R8). Menores: no se guarda nada.
   function molClick(v){
     if (v === 'no') { chkReset(); if (!MOLESTIA) CUIDA = null; if (SALA) salaRehacer(); renderEntHoy(); return; }
-    if (!SALUD_OK && !esMenor()) { $('#salaSheetIn').innerHTML = '<span class="h2">Es un dato de salud</span><span class="muted" style="line-height:1.45">Lo usamos solo para armar tu sesión de hoy sin cargar esa zona. No lo guardamos para otro día ni lo ve nadie más, salvo que vos lo pidas.</span><button class="btn" data-salud="si">Dale, te cuento</button><button class="btn ghost" data-close>Ahora no</button>'; $('#salaSheet').hidden = false; return; }
+    if (!SALUD_OK && !esMenor()) { $('#salaSheetIn').innerHTML = '<span class="h2">Es un dato de salud</span><span class="muted" style="line-height:1.45">' + saludTexto() + '</span><button class="btn" data-salud="si">Dale, te cuento</button><button class="btn ghost" data-close>Ahora no</button>'; $('#salaSheet').hidden = false; return; }
     chkAnswer('cuidar');
   }
 //#bloque 305
@@ -1004,10 +1010,7 @@
       ft = '<button class="accbtn on" data-ob="ing"><span>Entrar</span></button>';
     } else if (OB.step === 'beta') {   // el consentimiento del beta: qué se guarda, quién lo ve, cómo se baja y se borra; nombra las entradas antes de Inicio
       h = '<div style="height:24px"></div><span class="wktit"><span class="sig">' + firma('Antes de empezar') + '</span></span>' +
-        '<p class="obsub" style="margin:0">Estás probando Vivapp con Viva. Para que funcione, guardamos:</p>' +
-        '<ul class="obl"><li><b>Tus entradas al gimnasio.</b> Viva ya las registra en el molinete; acá las ves vos, hasta el día anterior.</li><li><b>Lo que anotás al entrenar:</b> las series y las cargas.</li><li><b>Lo que nos contás de vos:</b> qué buscás, tu experiencia y tu meta.</li></ul>' +
-        '<p class="obsub" style="margin:0">Lo ves vos y lo pueden ver los profes de Viva. Lo bajás o lo borrás cuando quieras, en Tu cuenta.</p>' +
-        '<p class="obsub" style="margin:0">De tu salud no guardamos nada, salvo que nos lo cuentes vos: ahí te preguntamos aparte.</p>';
+        betaTexto();
       ft = '<button class="accbtn on" data-ob="beta"><span>Acepto y sigo</span></button><button class="link obsec" data-ob="betano" style="width:100%">Ahora no</button>';
     } else if (OB.step === 'inv') {
       h = '<div style="height:24px"></div><span class="wktit"><span class="sig">' + firma('Armemos tu entrenamiento') + '</span></span>' +
@@ -1095,7 +1098,7 @@
   $('#obFoot').addEventListener('click', e => {
     const a = e.target.closest('[data-ob]'); if (!a || a.disabled) return; const k = a.dataset.ob;
     if (k === 'ing') { OB.step = 'beta'; obRender(); }
-    else if (k === 'beta') { BETA_OK = true; OB.step = 'inv'; obRender(); }
+    else if (k === 'beta') { BETA_OK = true; CTA.beta = { ok:true, f:ahora(), rev:null }; OB.step = 'inv'; obRender(); }
     else if (k === 'betano') { toast('Sin tu acuerdo no guardamos nada. Cuando quieras, volvé a entrar'); OB.step = 'ing'; obRender(); }
     else if (k === 'later' && OB.dia1) { OB.dia1 = false; metaElegir(2); try { renderHoy(); renderToday(); } catch (_) {} toast('Dale. Tu meta es de 2 por semana: la cambiás cuando quieras'); go('inicio'); }   // el que saltea llega a un Inicio con meta 2 (R8)
     else if (k === 'dale') { OB.step = 'obj'; obRender(); }
