@@ -9,6 +9,7 @@
 .eqsvg .ha,.eqsvg .co{display:none}
 .eqsvg .el{font-size:11.5px;fill:var(--muted);font-family:var(--body)}
 .eqsvg .el.full{fill:var(--txt);font-weight:700}
+.eqsvg .eln{font-size:12px;fill:var(--txt);font-family:var(--body);font-weight:600;font-variant-numeric:tabular-nums}.eqsvg .eln.full{fill:var(--dat)}   /* T41 v155 */
 .eqsvg .eqbolt path{fill:none;stroke:var(--muted);stroke-width:1.3;stroke-linejoin:round;opacity:.6}
 .eqsvg .eqbolt.on path{fill:var(--yel);stroke:none;opacity:1}
 /* Tubos y Neón, modo oscuro: tubos de vidrio que se encienden */

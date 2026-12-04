@@ -92,7 +92,7 @@
     const L = mesSemanas(), n = L.length, mes = meses[HOY_D.getMonth()];
     const col = eqFlow ? 'var(--z2)' : eqCol;
     $('#mesNm').textContent = MES_ABR[HOY_D.getMonth()];
-    const bar = $('#mesBar'); bar.innerHTML = eqMesSvg(L, { est:EQ_EST, col:eqCol, flow:eqFlow });
+    const bar = $('#mesBar'); bar.innerHTML = eqMesSvg(INI_NUM ? L.slice(0, 3) : L, { est:EQ_EST, col:eqCol, flow:eqFlow, N:INI_NUM ? 3 : 4 });   // T41 v155: tres casillas, las del Mes cumplido
     const nc = L.filter(x => x).length;
     bar.setAttribute('aria-label', 'Tu mes, ' + mes + ': ' + (n >= 3 ? 'Mes cumplido, ' + n + ' semanas cumplidas' : n + ' de 3 semanas cumplidas') + (nc ? ', ' + nc + (nc === 1 ? ' completa' : ' completas') : '') + '.');
     $('#mesTxt').innerHTML = pausa ? 'Plan en pausa: tu mes no pierde nada.'
@@ -308,6 +308,7 @@
   $('#evoPick').addEventListener('click', e => { const b = e.target.closest('[data-evo]'); if (!b) return; EVO_IN = b.dataset.evo === '1'; $$('#evoPick .opt').forEach(x => x.setAttribute('aria-pressed', x === b)); avisosLater(); });
   $('#fokPick').addEventListener('click', e => { const b = e.target.closest('[data-fok]'); if (!b) return; FIT_OK = b.dataset.fok === '1'; fitOkNo = false; $$('#fokPick .opt').forEach(x => x.setAttribute('aria-pressed', x === b)); renderEvo(); avisosLater(); });
   // ===== T41 (fila 3) · La alta, en sus semanas 1 a 4, abre con "qué hago": Tu rutina hoy (con su profe) arriba de Tu ritmo. "Tu ritmo arriba" (v138) queda en el panel.
+  $('#iniNumPick').addEventListener('click', e => { const b = e.target.closest('[data-ininum]'); if (!b) return; INI_NUM = b.dataset.ininum === '1'; $$('#iniNumPick .opt').forEach(x => x.setAttribute('aria-pressed', x === b)); renderForma(); renderMuralHome(); });
   var INI_ALTA = 'quehago';
   const altaQueHago = () => INI_ALTA === 'quehago' && NUEVO != null && NUEVO >= 1 && NUEVO <= 4;
   $('#ialtaPick').addEventListener('click', e => { const b = e.target.closest('[data-ialta]'); if (!b) return; INI_ALTA = b.dataset.ialta; $$('#ialtaPick .opt').forEach(x => x.setAttribute('aria-pressed', x === b)); avisosLater(); });

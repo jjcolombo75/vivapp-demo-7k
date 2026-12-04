@@ -14,6 +14,7 @@
 #formaCard .fhito{font-size:40px}
 /* T32 · Tu ritmo en letras: la letra apagada queda como vidrio, sin luz */
 @keyframes ltOn{0%{opacity:.15;filter:brightness(.4)}55%{opacity:1;filter:brightness(1.9)}100%{opacity:1;filter:none}}
+.fregla{display:block;margin-top:4px;color:var(--muted)!important;font-weight:500!important}   /* T41 v155: la regla corta junto a la palabra */
 .tdprofe{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:14px;line-height:1.35;color:var(--muted)}.tdprofe b{color:var(--txt)}.tdprofe .cara{flex-shrink:0}   /* T41 (fila 4) */
 .fhito .lt.nueva{animation:ltOn 1.4s ease-out .35s both}   /* T41 (R1): la letra de la visita de ayer, delante del socio */
 .fhito .lt.off{color:var(--line2)!important;-webkit-text-fill-color:var(--line2);-webkit-text-stroke-color:var(--line2);text-shadow:none!important}

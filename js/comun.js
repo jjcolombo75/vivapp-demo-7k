@@ -184,7 +184,7 @@
     $$('[data-mname]').forEach(e => e.innerHTML = firma(nom)); $$('#estPick [data-est]').forEach((b, i) => b.textContent = zonas()[i][1]); $$('[data-mtu]').forEach(e => e.textContent = V().tu); $$('[data-msub]').forEach(e => e.textContent = V().sub); $$('[data-msubaja]').forEach(e => e.textContent = Cap(V().tu.replace('tu', 'su')) + ' ' + V().baja); $('#altaLbl').textContent = nom + vb(' arranca hoy', ' arrancan hoy'); $('#altaZ').textContent = zonas()[0][1]; $('#onbPaso2').textContent = V().paso2;
     const delta = deltaTxt(dv);
     const delL = LT ? letLinea(LT) : null;   // T41 (R1): solo la letra nueva y de qué visita salió
-    const aria = SR ? nom + ': todavía sin ritmo. Arranca con tu primera visita.' : LT ? nom + ': ' + (LT.n ? z[0] + ', ' + LT.lit + ' de ' + LET_T[LT.ci] + ' letras prendidas.' + (LT.nueva ? ' ' + letNueva(LT) + ' se prendió con tu visita de ayer.' : '') : 'todas las letras apagadas. Cada visita prende una.') : nom + ': ' + z[0] + ', ' + v + ' de 100. ' + (semPrevHubo() && dv > 0 ? 'Subió ' + dv + ' contra la semana pasada. ' : '') + V().sub + '.';
+    const aria = SR ? nom + ': todavía sin ritmo. Arranca con tu primera visita.' : LT ? nom + ': ' + (LT.n ? z[0] + ', ' + LT.lit + ' de ' + LET_T[LT.ci] + ' letras prendidas.' + (LT.nueva ? ' ' + letNueva(LT) + ' se prendió con tu visita de ayer.' : '') + (INI_NUM ? ' ' + letRegla(LT) : '') : 'todas las letras apagadas. Cada visita prende una.') : nom + ': ' + z[0] + ', ' + v + ' de 100. ' + (semPrevHubo() && dv > 0 ? 'Subió ' + dv + ' contra la semana pasada. ' : '') + V().sub + '.';
     const top = vt >= zs[zs.length - 1][0], tr = dv > 1 ? 'tup' : 'tflat', hc = 'fhito ' + tr + (top ? ' flow' : '');
     const num = LT || SR ? '' : '<span class="fnumsm">' + v + '<small> de 100</small></span>';
     const sub = SR ? '' : LT ? delL : '<strong style="color:var(--txt)">' + v + '</strong> de 100' + (delta ? ' · ' + delta : '');
@@ -284,7 +284,7 @@
     const rec = recupera(s[s.length - 8].f);
     renderSemana(z[1], top && !!V().flow);
     const wmsg = EQ_ON ? semMsg(dv, rec) : null;
-    $('#formaGoal').innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--dat)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg><span>' + (LT ? letMsg(LT) : nvGoal(dv) !== null ? nvGoal(dv) : wmsg !== null ? wmsg :
+    $('#formaGoal').innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--dat)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg><span>' + (LT && !INI_NUM ? letMsg(LT) : LT && wmsg === null ? letMsg(LT) : nvGoal(dv) !== null ? nvGoal(dv) : wmsg !== null ? wmsg :
       (top && V().flow ? '<strong>¡Estás en VIVA Flow! ⚡</strong> Sostenelo viniendo a tu meta.' : g.sube ? (g.n ? 'Venís <strong>' + vez(g.n) + ' más</strong> esta semana y llegás a <strong>' + g.meta + '</strong> el domingo.' : 'Vas bien: llegás a <strong>' + g.meta + '</strong> el domingo.')
         : (g.n ? 'Venís <strong>' + vez(g.n) + ' más</strong> esta semana y ' + V().tu + vb(' se mantiene', ' se mantienen') + ' en ' + g.meta + '.' : 'Esta semana ya cumpliste. Descansar también suma.'))) + '</span>';
     $('#varZonas').textContent = nom + ': ' + zs.map(q => q[1]).join(' · ');
@@ -422,7 +422,7 @@
     const p = o.p || '', EQ_HALO = !!o.halo, F = o.flow ? 'url(#eqFlowG' + p + ')' : o.col;
     const showBars = o.reg ? B : B.slice(0, 1);
     // Geometría: columnas angostas con aire para el rótulo; Visitas un poco aparte; el rayo al final
-    const BAR = o.est === 'barras', PX = 64, CW = BAR ? 30 : 20, H0 = 6, HB = 46, BOLT = 26;
+    const BAR = o.est === 'barras', PX = 64, CW = BAR ? 30 : 20, H0 = 6, HB = 46, BOLT = o.sinRayo ? 0 : 26, NUM = !!o.nums, HX = NUM ? 15 : 0;
     const xs = [0]; for (let i = 1; i < 4; i++) xs.push(xs[i - 1] + PX + (i === 1 ? 8 : 0));
     const W = o.reg ? xs[3] + PX + BOLT : PX, cxc = i => xs[i] + PX / 2;
     let segs = '', labs = '', delay = 0;
@@ -449,22 +449,23 @@
       }
       segs += g + '</g>';
       labs += '<text class="el' + (full ? ' full' : '') + '" x="' + cxc(i) + '" y="' + (H0 + HB + 17) + '" text-anchor="middle">' + b.n + '</text>';
+      if (NUM) labs += '<text class="eln' + (full ? ' full' : '') + '" x="' + cxc(i) + '" y="' + (H0 + HB + 32) + '" text-anchor="middle">' + Math.min(b.val, b.meta) + ' de ' + b.meta + (b.min ? ' min' : '') + '</text>';   // T41 v155: la cifra a la vista
     });
-    const bolt = o.reg ? '<g class="eqbolt' + (o.comp ? ' on' : '') + '" transform="translate(' + (xs[3] + PX + 6) + ' ' + (H0 + HB / 2 - 12) + ') scale(1)"><path d="M6.93 1.64 L13.48 0.00 L9.62 8.71 L12.82 8.18 L2.52 24.00 L6.24 13.20 L3.05 13.83 Z"/></g>' : '';
-    const fl = showBars.map((b, i) => '<filter id="eqBl' + p + i + '" filterUnits="userSpaceOnUse" x="-30" y="-30" width="' + (W + 60) + '" height="' + (H0 + HB + 60) + '"><feGaussianBlur stdDeviation="' + (eqLuz(b.on / b.N).hb * (BAR ? .7 : .45)).toFixed(1) + '"/></filter>').join('');
+    const bolt = o.reg && !o.sinRayo ? '<g class="eqbolt' + (o.comp ? ' on' : '') + '" transform="translate(' + (xs[3] + PX + 6) + ' ' + (H0 + HB / 2 - 12) + ') scale(1)"><path d="M6.93 1.64 L13.48 0.00 L9.62 8.71 L12.82 8.18 L2.52 24.00 L6.24 13.20 L3.05 13.83 Z"/></g>' : '';
+    const fl = showBars.map((b, i) => '<filter id="eqBl' + p + i + '" filterUnits="userSpaceOnUse" x="-30" y="-30" width="' + (W + 60) + '" height="' + (H0 + HB + HX + 60) + '"><feGaussianBlur stdDeviation="' + (eqLuz(b.on / b.N).hb * (BAR ? .7 : .45)).toFixed(1) + '"/></filter>').join('');
     const gr = '<linearGradient id="eqFlowG' + p + '" gradientUnits="userSpaceOnUse" x1="0" y1="' + (H0 + HB) + '" x2="0" y2="' + H0 + '"><stop offset="0" stop-color="var(--z1)"/><stop offset=".5" stop-color="var(--z2)"/><stop offset="1" stop-color="var(--z3)"/></linearGradient>';
-    return '<svg class="eqsvg" data-halo="' + (EQ_HALO ? 1 : 0) + '" viewBox="-4 0 ' + (W + 8) + ' ' + (H0 + HB + 21) + '" style="max-width:' + (W + 8) + 'px" aria-hidden="true"><defs>' + fl + gr + '</defs>' + segs + bolt + labs + '</svg>';
+    return '<svg class="eqsvg" data-halo="' + (EQ_HALO ? 1 : 0) + '" viewBox="-4 0 ' + (W + 8) + ' ' + (H0 + HB + 21 + HX) + '" style="max-width:' + (W + 8) + 'px" aria-hidden="true"><defs>' + fl + gr + '</defs>' + segs + bolt + labs + '</svg>';
   }
   // T34 · Tu mes como pieza: la fila de cuatro semanas, una sola vez (Inicio y la galería de piezas). Sin estado de la app.
   // L = una entrada por semana cumplida (true = completa, false = cumplida), hasta 4. o: est, col, flow, p (como eqSemanaSvg).
   function eqMesSvg(L, o){
-    const p = o.p || '', n = L.length, BAR = o.est === 'barras', W = 340, H = BAR ? 16 : 18, GP = BAR ? 10 : 6, sw = (W - 3 * GP) / 4, F = o.flow ? 'url(#msFlow' + p + ')' : o.col;
+    const p = o.p || '', NC = o.N || 4, n = L.length, BAR = o.est === 'barras', W = 340, H = BAR ? 16 : 18, GP = BAR ? 10 : 6, sw = (W - (NC - 1) * GP) / NC, F = o.flow ? 'url(#msFlow' + p + ')' : o.col;
     let g = '<defs><linearGradient id="msFlow' + p + '" x1="0" x2="1"><stop offset="0" stop-color="var(--z1)"/><stop offset=".5" stop-color="var(--z2)"/><stop offset="1" stop-color="var(--z3)"/></linearGradient>' +
       '<filter id="msBl' + p + '" filterUnits="userSpaceOnUse" x="-20" y="-20" width="' + (W + 40) + '" height="' + (H + 40) + '"><feGaussianBlur stdDeviation="3.2"/></filter><filter id="msBl2' + p + '" filterUnits="userSpaceOnUse" x="-20" y="-20" width="' + (W + 40) + '" height="' + (H + 40) + '"><feGaussianBlur stdDeviation="1.6"/></filter></defs>';
     // Realista: una ranura oscura con 4 LEDs; cumplida = encendida a media luz; completa = plena, con halo y rayo
     if (!BAR) g += '<rect class="rl-slot" x="-4" y="-4" width="' + (W + 8) + '" height="' + (H + 8) + '" rx="6"/>';
     const BOLT = 'M6.93 1.64 L13.48 0.00 L9.62 8.71 L12.82 8.18 L2.52 24.00 L6.24 13.20 L3.05 13.83 Z';
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < NC; i++) {
       const st = i >= n ? 'off' : L[i] ? 'full' : 'half', x = i * (sw + GP), Lz = eqLuz(st === 'full' ? 1 : st === 'half' ? .45 : 0);
       if (!BAR) {
         g += eqCeldaFila(x, 0, sw, H, st !== 'off', F, Lz, 'msBl' + p);   // T16: la misma celda que usan los demás medidores
@@ -496,6 +497,7 @@
   let eqPend = 0; const eqProg = () => { if (!eqPend) eqPend = requestAnimationFrame(() => { eqPend = 0; eqHidratar(); }); };
   new MutationObserver(eqProg).observe(document.querySelector('.app'), { childList:true, subtree:true, attributes:true, attributeFilter:['style','class'] });
   eqProg();
+  var INI_NUM = true;   // T41 v155 (PM, 4/12 tarde): Inicio con números a la vista; false = como la v154 (panel)
   var MH_POS = 'tumes'; let EQ_HALO = false, EQ_EST = 'real', eqCol = 'var(--z3)', eqFlow = false;
   function renderSemana(col, flow){
     if (col) { eqCol = col; eqFlow = !!flow; }
@@ -506,9 +508,9 @@
     const B = semSegs(), comp = semCompleta(), cump = semCumplida();
     const leg = comp ? '<span class="tagi sm"><span>Completa</span></span>' : cump ? '<span class="wkleg2" style="color:' + (eqFlow ? 'var(--txt)' : eqCol) + '">· Cumplida</span>' : '';
     const onIns = curScr === 'inicio' && !$('#inicio').hidden;
-    const svg = eqSemanaSvg(B, { est:EQ_EST, halo:EQ_HALO, col:eqCol, flow:eqFlow, reg:WK.reg, comp:comp, visto:semVisto });
+    const svg = eqSemanaSvg(B, { est:EQ_EST, halo:EQ_HALO, col:eqCol, flow:eqFlow, reg:WK.reg, comp:comp, visto:semVisto, nums:INI_NUM, sinRayo:INI_NUM });
     const aria = 'Tu semana. ' + (WK.reg ? B : B.slice(0, 1)).map(b => b.n + ': ' + Math.min(b.val, b.meta) + ' de ' + b.meta + (b.min ? ' minutos' : '')).join('. ') + '.' + (comp ? ' Semana completa.' : cump ? ' Semana cumplida.' : '');
-    box.innerHTML = '<div class="wkqh"><span class="wktit"><span class="sig"><b>Tu</b> <i>semana</i></span>' + leg + '</span>' + (MH_POS === 'no' ? mesHtml() : '') + '</div>' +
+    box.innerHTML = '<div class="wkqh"><span class="wktit"><span class="sig"><b>Tu</b> <i>semana</i></span>' + leg + '</span>' + (MH_POS === 'no' ? mesHtml() : '') + (INI_NUM ? '<button class="link" id="wkVer" aria-label="Ver el detalle de tu semana">Ver semana ›</button>' : '') + '</div>' +
       (WK.reg ? '<button class="eqhit" id="eqHit" aria-label="' + aria + ' Ver el detalle de tu semana.">' + svg + '</button>'
               : '<div style="display:flex;align-items:flex-end;gap:16px"><button class="eqhit" id="eqHit" style="width:auto" aria-label="' + aria + ' Ver el detalle de tu semana.">' + svg + '</button>' +
                 '<div class="stack" style="flex:1;gap:8px;padding-bottom:20px"><span class="small muted" style="line-height:1.4">Activación, fuerza y cardio se encienden cuando registrás tu sesión.</span><button class="btn ghost sm wkinv" id="wkInv">Registrá tu sesión y mirá cómo entrenás</button></div></div>');
@@ -568,7 +570,7 @@
   }
   function openSemana(){ renderSemanaDet(); go('semana'); }
   document.addEventListener('click', e => {
-    if (e.target.closest('#eqHit')) { openSemana(); return; }
+    if (e.target.closest('#eqHit') || e.target.closest('#wkVer')) { openSemana(); return; }   // T41 v155: "Ver semana ›" dice que la caja abre
     if (e.target.closest('#wkInv')) { go('rutinas'); return; }
     const lw = e.target.closest('[data-lw]');
     if (lw) {
@@ -688,9 +690,13 @@
   // Debajo de la palabra: solo lo que subió y de qué visita salió (R1). Sin flecha, sin comparación, sin comentario al bajar (refinamiento del 30/11).
   function letLinea(LT){
     const acu = LET.acu ? letAcu() : null;
+    if (INI_NUM) return (LT.nueva ? '<span class="fdelta" style="color:var(--dat)">Tu visita de ayer prendió una letra ⚡</span>' : '') +
+      '<span class="fdelta fregla">' + letRegla(LT) + '</span>' + (acu != null ? '<span class="fdelta" style="color:var(--muted)">' + acu + (acu === 1 ? ' semana' : ' semanas') + ' con tus ' + (LET.tope ? NUM[LET.tope] + ' letras' : 'letras') + '</span>' : '');   // T41 v155
     return (LT.nueva ? '<span class="fdelta" style="color:var(--dat)">' + letNueva(LT) + ': tu visita de ayer</span>' : '') +
       (acu != null ? '<span class="fdelta" style="color:var(--muted)">' + acu + (acu === 1 ? ' semana' : ' semanas') + ' con tus ' + (LET.tope ? NUM[LET.tope] + ' letras' : 'letras') + '</span>' : '');
   }
+  // T41 v155: la regla corta, junto a la palabra (el resto, en Ver detalle)
+  function letRegla(LT){ return LT.n === 26 ? 'Palabra completa. Venir la mantiene prendida.' : 'Cada visita prende una letra' + (LET.tope ? ', hasta ' + LET.tope + ' por semana' : '') + '.'; }
   // Alternativa del panel: un acumulado que solo crece (semanas en que prendió sus dos letras)
   const letAcu = () => letSemanas().filter(w => w.e >= (LET.tope || 1)).length;
   // El texto de abajo: la regla en una o dos frases, según el caso. Nunca dice cuánto bajó ni cuánto falta.
