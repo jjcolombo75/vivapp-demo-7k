@@ -340,6 +340,7 @@
   }
   function draw3D(p){
     if (!rig || !curEx) return;
+    if (!poses[curEx.anim]) return;   // T40: un ejercicio sin dibujo no tiene demostración 3D (la caja no la usa; medido el 4/12)
     const r = poses[curEx.anim](p);
     placeEquip(r.eq); paintMuscles(curEx, p);
     const tgt = r.target, lying = tgt < 0.5;
@@ -561,7 +562,7 @@
   const fmtKg = v => (Math.round(v * 10) / 10).toString().replace('.', ',');
   function salaPlan(){
     const r = rutinas[actual], d = r.dias[r.next];
-    let P = actual === 'profe' && d.k === 'B' ? JSON.parse(JSON.stringify(SALA_B)) : {
+    let P = actual === 'profe' && d.k === 'B' && !USO_RUT ? JSON.parse(JSON.stringify(SALA_B)) : {   // T40: con la rutina recibida, el día B es el del profe
       act:{ min:8, items:ACT_B },
       fue:d.ex.map(k => { const st = lib[k].sets[0], kg = parseFloat(String(st[1]).replace(',', '.')); return { k:k, n:lib[k].n, maq:'generic', zona:'Zona musculación', sr:lib[k].sets.length, rep:parseInt(String(st[2]), 10) || 12, kg:isNaN(kg) ? null : kg, prev:null, seg:esTiempo(k), alt:(ALT_G[k] || []).map(n => ({ n:n, zona:'Zona musculación', kg:null, maq:'generic' })) }; }),
       car:{ maq:'Cinta', min:12, txt:'caminata en subida', zona:'Zona cardio · frente a las ventanas' } };
@@ -1339,7 +1340,7 @@
   var RUT_VER = null, RUT_AJ = {};
   function rutEx(rid, i){
     const r = rutinas[rid], d = r.dias[i];
-    if (rid === 'profe' && d.k === 'B') return SALA_B.fue.map(f => ({ k:f.k, n:f.n, sr:f.sr, rep:f.rep, kg:f.kg, seg:false }));
+    if (rid === 'profe' && d.k === 'B' && !USO_RUT) return SALA_B.fue.map(f => ({ k:f.k, n:f.n, sr:f.sr, rep:f.rep, kg:f.kg, seg:false }));
     return d.ex.map(k => { const st = lib[k].sets[0], kg = parseFloat(String(st[1]).replace(',', '.')); return { k:k, n:lib[k].n, sr:lib[k].sets.length, rep:parseInt(String(st[2]), 10) || 12, kg:isNaN(kg) ? null : kg, seg:esTiempo(k) }; });
   }
   function rutDetalle(rid, i){

@@ -1,0 +1,247 @@
+/* Vivapp · T40 (4/12) · Modo "Uso real": Juanjo usa la maqueta en el gimnasio. ANDAMIO DE LA PRUEBA: no es producto ni va al paquete de entrega.
+   En el producto lo hace Viva Gestión (para-gestion.md § 13, puntos 8 a 11): la rutina firmada llega del servidor, las entradas de EVO de noche,
+   el registro de la sesión vive en la base de Vivapp. Acá, sin servidor: el teléfono guarda lo de Juanjo (vivapp.uso) y nada sale de él salvo lo que copia.
+   Encendido: la app vive en la fecha real (la demo vive el 18/11), arranca del escenario de Juanjo, apaga la historia simulada y recuerda
+   el onboarding, la rutina recibida, sus sesiones, sus entradas y la bitácora. Apagado, la maqueta es la de siempre.
+   Bloques de la función principal (cargar.js): 012 corre antes que todo lo que lee la fecha (la fecha del encabezado sale en el 015); 996, después del escenario inicial (995). */
+//#bloque 012
+  // T40 · Uso real: si está encendido, la app vive en la fecha de hoy. Un enlace con una rutina (#vivapp=…) lo enciende.
+  var USO_LS = 'vivapp.uso', USO_RUT = null, USO_ENTRA = null, USO_PEND = null;
+  var USO = (() => { try { return JSON.parse(localStorage.getItem(USO_LS)) || {}; } catch (e) { return {}; } })();
+  function usoDec(t){
+    const m = /vivapp=([A-Za-z0-9_-]+)/.exec(String(t || '')); if (!m) return null;
+    let b = m[1].replace(/-/g, '+').replace(/_/g, '/'); while (b.length % 4) b += '=';
+    try { return JSON.parse(decodeURIComponent(escape(atob(b)))); } catch (e) { return null; }
+  }
+  function usoEnc(o){ return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+  function usoGuardarLS(){ try { localStorage.setItem(USO_LS, JSON.stringify(USO)); } catch (e) {} }
+  if (/vivapp=/.test(location.hash || '')) {   // abierto desde el enlace de la app del profe (en Safari; la copia instalada lo recibe pegando)
+    const o = usoDec(location.hash); try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+    if (o && o.t === 'rutina') { USO.on = true; USO_ENTRA = o; usoGuardarLS(); }
+  }
+  if (USO.on) ahora = function(){ return new Date(); };
+//#bloque 996
+  // ---- T40 · Uso real: fechas ----
+  const usoYmd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const usoHoy = () => usoYmd(ahora());
+  const usoF = s => { const p = String(s).slice(0, 10).split('-'); return new Date(+p[0], p[1] - 1, +p[2], 12); };
+  const usoEntre = (a, b) => Math.round((usoF(b) - usoF(a)) / 864e5);
+  const usoDM = s => { const d = usoF(s); return d.getDate() + '/' + (d.getMonth() + 1); };
+  const MUS_G = { 'Piernas':['cuads'], 'Glúteos':['gluteos'], 'Espalda':['dorsales'], 'Pecho':['pecho'], 'Hombros':['hombros'], 'Bíceps':['biceps'], 'Tríceps':['triceps'], 'Abdomen':['abdomen'], 'Antebrazo':['antebrazo'] };
+  const OBJ_P = { bien:'sentirme_bien', forma:'estar_en_forma', ver:'verme_mejor', musc:'ganar_musculo', rend:'mejorar_rendimiento' };
+  const CIE_P = { liviana:'liviana', justa:'justa', limite:'al_limite' };
+
+  // ---- El traductor: la rutina que firmó un profe en profe/ (biblioteca de E18) → la forma de app/ (lib, rutinas.profe, VARIANTES) ----
+  // Sin carga, sin "sug" (ninguna afirmación sin dato). Lo que la caja no sabe mostrar se lleva a lo más cercano y se anota en el ticket.
+  function usoTraducir(P){
+    Object.keys(lib).filter(k => k.indexOf('r_') === 0).forEach(k => delete lib[k]);
+    Object.keys(VARIANTES).forEach(k => delete VARIANTES[k]);
+    const dias = P.dias.map(d => {
+      const V = VARIANTES[d.k] = {}; let g = 0, enG = false;
+      const ex = d.ex.map(x => {
+        const k = 'r_' + x.id, tiempo = x.con === 'por_tiempo', reps = tiempo ? x.seg : x.con === 'rango' ? x.repH : x.rep, kg = x.kg != null ? x.kg : null;
+        const tip = x.base || x.ind || '', cl = (x.claves || []).filter(Boolean);
+        lib[k] = { n:x.n, grupo:x.g, mus:(MUS_G[x.g] || []).slice(), sec:[], tip:tip, sug:'', sets:Array.from({ length:Math.max(1, x.sr) }, () => ['—', kg != null ? String(kg) : '', String(reps || '')]), cues:[cl[0] || tip, cl[1] || cl[0] || tip] };
+        const v = { desc:x.desc };
+        if (tiempo) Object.assign(v, { obj:'tiempo', seg:true });
+        else if (x.con === 'rango') Object.assign(v, { obj:'rango', rango:[x.rep, x.repH] });
+        else if (x.con === 'las_que_salgan') Object.assign(v, { obj:'amrap' });
+        if (x.vari === 'sube' && kg != null && x.paso) Object.assign(v, { esq:'asc', kgs:Array.from({ length:x.sr }, (_, j) => kg + j * x.paso) });
+        else if (x.vari === 'baja_ultima' && kg != null && x.paso) v.kgs = Array.from({ length:x.sr }, (_, j) => j === x.sr - 1 ? Math.max(0, kg - x.paso) : kg);
+        else if (x.vari) v.nota = x.vari === 'sube' ? 'Subí el peso en cada serie.' : 'En la última serie, bajá el peso.';
+        if (kg == null && x.kg0) v.pideKg = true;   // "carga a probar": la caja la pide en la primera serie
+        if (x.ind) v.ctl = x.ind;                   // la indicación del profe, con su nombre (exCue la firma con quien firmó)
+        if (x.unido || enG) { if (!enG) g++; v.grp = 'u' + g; }   // unido al siguiente: superserie, triserie o serie gigante
+        enG = !!x.unido;
+        V[k] = v; return k;
+      });
+      const grupos = {}; ex.forEach(k => { const v = V[k]; if (v.grp) (grupos[v.grp] = grupos[v.grp] || []).push(k); });
+      Object.keys(grupos).forEach(gk => { const m = grupos[gk], n = m.length, ult = V[m[n - 1]].desc;
+        m.forEach(k => Object.assign(V[k], { gt:n === 2 ? 'super' : n === 3 ? 'tri' : 'gigante', desc:0, descG:ult || 90 })); });
+      return { k:d.k, n:d.n, ex:ex, lbl:'' };
+    });
+    const nx = Math.min(USO.next || 0, dias.length - 1);
+    rutinas.profe = { tipo:'profe', nombre:P.titulo + ' · ' + dias.length + (dias.length === 1 ? ' día' : ' días'), by:'', sub:'', next:Math.max(0, nx), dias:dias };
+    actual = 'profe'; USO_RUT = P;
+    PROFE.n = P.firmo; RUT_E = 'firmada'; SIN_RUT = false; PROFE_ASIG = true;
+  }
+  // El estado de la rutina (R5) sale de la rutina recibida: quién firmó, cuándo, hasta cuándo
+  const rutEstado0 = rutEstado;
+  rutEstado = function(rid){
+    const R = rutEstado0(rid), P = USO_RUT; if (!P || (rid && rid !== 'profe')) return R;
+    const h = usoHoy(), fd = usoEntre(P.fecha, h), dv = usoEntre(h, P.hasta), tot = Math.max(1, Math.round(usoEntre(P.fecha, P.hasta) / 7));
+    return Object.assign(R, { e:'firmada', ia:false, profe:P.firmo, firmo:P.firmo, cuando:usoDM(P.fecha), vencida:dv < 0, sem:Math.min(tot, Math.floor(fd / 7) + 1), vence:usoDM(P.hasta) });
+  };
+  // Activación y cardio del día, como los dejó el profe (minutos y equipo)
+  const salaPlan0 = salaPlan;
+  salaPlan = function(){
+    const P = salaPlan0(), R = USO_RUT; if (!R || actual !== 'profe') return P;
+    const d = R.dias[rutinas.profe.next]; if (!d) return P;
+    if (d.act && d.act.on && d.act.min && !CORTO) P.act.min = d.act.min;
+    if (d.car && d.car.on && !CORTO) { P.car.maq = d.car.eq || P.car.maq; P.car.min = d.car.min || P.car.min; P.car.txt = ''; P.car.zona = ''; }
+    return P;
+  };
+  // La nota de la firma, en el lugar que ya existe (#hProfe): con cara, nombre y fecha
+  const renderEntHoy0 = renderEntHoy;
+  renderEntHoy = function(){
+    renderEntHoy0.apply(this, arguments);
+    const P = USO_RUT, n = $('#hProfe'); if (!P || !n) return;
+    n.innerHTML = P.nota && NOTA_ON !== false ? caraHtml(P.nota.por || P.firmo, 'sm') + '<b>' + (P.nota.por || P.firmo) + '</b> · ' + usoDM(P.nota.fecha) + '<br>' + String(P.nota.texto).replace(/</g, '&lt;') : '';
+    n.hidden = !n.innerHTML;
+  };
+
+  // ---- El registro de la sesión dura: lo guardado vuelve a REG_HOY con sus días atrás; la historia simulada, apagada ----
+  function usoReg(){ REG_ON = false; REG_SEM = null; const h = usoHoy();
+    REG_HOY = (USO.ses || []).map(s => Object.assign({}, s, { da:usoEntre(s.fecha, h) })).filter(s => s.da >= 0); }
+  const salaCerrar0 = salaCerrar;
+  salaCerrar = function(){
+    const S = SALA, n = REG_HOY.length; salaCerrar0.apply(this, arguments);
+    if (!USO.on || REG_HOY.length <= n || !S) return;
+    Object.assign(REG_HOY[REG_HOY.length - 1], { fecha:usoHoy(), de:S.P.fue.length, act:!!S.actDone, car:S.carReal || 0, min:typeof PROG_MIN === 'number' ? PROG_MIN : null });
+    usoGuardar();
+  };
+  document.addEventListener('click', e => { if (!USO.on) return;
+    const fl = e.target.closest('#ciFeel [data-fl]'); if (fl) { const s = REG_HOY.filter(x => x.da === 0).pop(); if (s) s.cierre = CIE_P[fl.dataset.fl] || null; }
+    setTimeout(usoGuardar, 0); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) usoGuardar(); });
+
+  // ---- Las entradas: "Pasé el molinete" las anota hoy y cuentan desde el día siguiente (R3: en el producto llegan de EVO de noche) ----
+  function usoEntradas(){
+    const h = usoHoy(), cont = (USO.ent || []).filter(f => f < h).sort();
+    sacados.length = 0; entrenoDia.clear(); cont.forEach(f => { const d = usoEntre(f, h); if (d >= 1) entrenoDia.add(d); });
+    const ult = cont.length ? usoEntre(cont[cont.length - 1], h) : null;
+    AUS_N = ult == null ? 90 : ult - 1; ausente = AUS_N > 0; NV_VOLVIO = false;
+    const lun = (ahora().getDay() + 6) % 7, sem = (USO.ses || []).concat(REG_HOY.filter(s => !s.fecha)).filter(s => usoEntre(s.fecha || h, h) <= lun);
+    // Tu mes: las semanas cumplidas de este mes, antes de la actual, salen de las entradas (cada semana cuenta para el mes de su jueves)
+    const Lm = []; for (let w = 1; w <= 5; w++) { const ini = lun + 7 * w; if (diaAtras(ini - 3).getMonth() !== ahora().getMonth()) continue; let n = 0; for (let c = 0; c < 7; c++) if (entrenoDia.has(ini - c)) n++; Lm.push(n >= META_SEM); }
+    if (MUR) { MUR.prevMes = Lm.filter(Boolean).length; MUR.prevW = Lm.filter(Boolean).map(() => false); MUR.cerrado = false; }
+    WK = { vis:cont.filter(f => usoEntre(f, h) <= lun).length, act:sem.filter(s => s.act).length, fue:sem.filter(s => s.ej && s.ej.length).length, car:sem.reduce((a, s) => a + (s.car || 0), 0), reg:sem.length > 0 };
+  }
+
+  // ---- Guardar y aplicar ----
+  function usoGuardar(){
+    if (!USO.on) return; const h = usoHoy();
+    USO.ses = REG_HOY.map(s => { const o = Object.assign({}, s); if (!o.fecha) o.fecha = h; delete o.da; return o; });
+    if (USO_RUT) USO.next = rutinas.profe.next;
+    if (OB.hecho && !USO.obEn) USO.obEn = Date.now();
+    USO.ob = { hecho:OB.hecho, res:OB.res, later:OB.later, obj:OBJ.slice(), meta:META_SEM, metaProx:META_PROX, exp:EXP, etapa:ETAPA, beta:BETA_OK, saludOk:SALUD_OK, saludNo:SALUD_NO, molestia:MOLESTIA, cuida:CUIDA };
+    usoGuardarLS();
+  }
+  function usoAplicar(){
+    const o = USO.ob;
+    if (o) {
+      OB.hecho = !!o.hecho; OB.res = o.res || {}; OB.later = o.later || 0; OBJ.length = 0; (o.obj || []).forEach(x => OBJ.push(x));
+      if (o.meta) META_SEM = o.meta; META_PROX = o.metaProx || null; if (o.exp) EXP = o.exp; if (o.etapa) { ETAPA = o.etapa; $('.app').dataset.etapa = ETAPA; }
+      BETA_OK = !!o.beta; SALUD_OK = !!o.saludOk; SALUD_NO = !!o.saludNo; MOLESTIA = o.molestia || null; CUIDA = o.cuida || null;
+    }
+    if (USO.rut) usoTraducir(USO.rut);
+    usoReg(); usoEntradas();
+    [renderForma, renderHoy, renderAcc, renderToday, renderEntHoy, renderRoutines, rutPintar, renderAvisos, renderMuralHome, renderProg, renderSemana, dmSync].forEach(f => { try { f(); } catch (e) {} });
+  }
+  function usoRecibir(P){
+    if (!P || P.t !== 'rutina' || !Array.isArray(P.dias) || !P.dias.length) return 'Eso no es una rutina de la app del profe. Copiala de nuevo desde su panel: Uso real · Copiar para la app del socio.';
+    const misma = USO.rut && USO.rut.id === P.id;
+    USO.rut = P; if (!misma) USO.next = 0; usoGuardarLS(); usoAplicar(); usoGuardar();
+    return 'Recibida: ' + P.titulo + ', firmada por ' + P.firmo + ' el ' + usoDM(P.fecha) + '.';
+  }
+
+  // ---- Lo que vuelve al profe: sus sesiones, sus entradas y lo que contó en el onboarding ----
+  function usoParaProfe(){
+    usoGuardar(); const r = OB.res || {};
+    return { t:'socio', v:1, socio:401233, copiado:usoHoy() + 'T' + ahora().toTimeString().slice(0, 5),
+      perfil:OB.hecho ? { objetivos:(r.obj || OBJ).map(k => OBJ_P[k]).filter(Boolean), experiencia:r.exp || 'retomo', diasPorSemana:META_SEM } : null, onboardingEn:USO.obEn || null,
+      entradas:(USO.ent || []).slice(),
+      sesiones:(USO.ses || []).map(s => { const c = {}; (s.ej || []).forEach(e => { const kg = Math.max.apply(null, e.series.map(x => x.kg || 0)); if (e.k && e.k.indexOf('r_') === 0 && kg > 0) c[e.k.slice(2)] = kg; });
+        return { fecha:s.fecha, dia:s.dk, modo:s.modo === 'solo' ? 'voy_solo' : 'guiada', hechos:s.modo === 'solo' ? null : (s.ej || []).length, de:s.modo === 'solo' ? null : s.de || (s.ej || []).length, minutos:s.min || null, cierre:s.cierre || null, cargasKg:s.modo === 'solo' ? null : c }; }) };
+  }
+  const usoBase = () => location.origin + location.pathname.replace(/index\.html$/, '');
+
+  // ---- La bitácora: "Anotar", flotante, solo con el modo encendido. Guarda sola la pantalla y el momento ----
+  const PANT = { inicio:'Inicio', hoy:'Entrenar', progreso:'Progreso', beneficios:'Club', comunidad:'Social', onbE:'Onboarding', plan:'Tu cuenta', entrenando:'Sesión' };
+  const CAL = [['anduvo', 'Anduvo'], ['trabe', 'Me trabé'], ['rompio', 'Se rompió']];
+  function usoContexto(){
+    let m = MOM === 'sesion' ? 'en la sesión' : MOM === 'despues' ? 'después de entrenar' : MOM === 'descanso' ? 'día de descanso' : 'antes de entrenar';
+    try { if (SALA && MOM === 'sesion') { const i = curF(); if (i >= 0) m += ' · ' + fx(i).n; } } catch (e) {}
+    const e = curScr === 'onbE' ? 'entrar' : MOM === 'sesion' || (MOM === 'despues' && curScr === 'hoy') ? 'sesión' : '';
+    return { pant:(PANT[curScr] || curScr) + (curScr === 'hoy' && typeof ENT_TAB !== 'undefined' ? ' · ' + ENT_TAB : ''), mom:m, etapa:e };
+  }
+  function usoAnotarAbrir(){
+    const c = usoContexto(); USO_PEND = c;
+    $('#usoIn').innerHTML = '<span class="h2" id="usoT">Anotar</span><span class="small muted">' + c.pant + ' · ' + c.mom + '. Queda en este teléfono, para la bitácora de la prueba.</span>' +
+      '<input class="usotx" id="usoTx" type="text" maxlength="200" placeholder="Qué pasó (si querés)" aria-label="Qué pasó">' +
+      '<div class="opts g3">' + CAL.map(x => '<button class="opt" type="button" data-usocal="' + x[0] + '">' + x[1] + '</button>').join('') + '</div>' +
+      '<button class="btn ghost sm" type="button" data-usox>Cerrar</button>';
+    $('#usoSheet').hidden = false;
+  }
+  function usoAnotar(cal){
+    const c = USO_PEND || usoContexto(), d = ahora();
+    (USO.bit = USO.bit || []).push({ f:usoYmd(d), h:d.toTimeString().slice(0, 5), etapa:c.etapa, pant:c.pant, mom:c.mom, cal:cal, txt:($('#usoTx') || {}).value || '' });
+    usoGuardarLS(); USO_PEND = null; $('#usoSheet').hidden = true; toast('Anotado en la bitácora');
+  }
+  function usoBitacora(){
+    const C = { anduvo:'Anduvo', trabe:'Me trabé', rompio:'Se rompió' };
+    return '| Fecha | Etapa (entrar · rutina firmada · sesión · el profe la ve · volver) | Qué pasó | Dónde se rompió |\n|---|---|---|---|\n' +
+      (USO.bit || []).map(b => '| ' + usoDM(b.f) + ' ' + b.h + ' | ' + (b.etapa || '—') + ' | ' + C[b.cal] + (b.txt ? ': ' + b.txt.replace(/\|/g, '/') : '') + ' | ' + (b.cal === 'anduvo' ? '—' : b.pant + ' · ' + b.mom) + ' |').join('\n');
+  }
+  // La pieza flotante y su hoja: andamio, con el borde punteado del panel de demo
+  (() => {
+    const st = document.createElement('style');
+    st.textContent = '.usoanot{position:absolute;right:12px;bottom:104px;z-index:24;min-height:44px;min-width:44px;padding:0 14px;border-radius:22px;border:1px dashed var(--line2);background:var(--panel);color:var(--txt);font:600 13px/1 inherit;opacity:.92}' +
+      '.usoanot[hidden]{display:none}.usotx{width:100%;min-height:48px;border-radius:12px;border:1px solid var(--line2);background:var(--panel);color:var(--txt);font-size:16px;padding:0 12px}' +
+      '#usoBox .dmk b{color:var(--txt)} #usoBox textarea{width:100%;min-height:72px;border-radius:12px;border:1px solid var(--line2);background:var(--panel);color:var(--txt);font-size:16px;padding:10px}';
+    document.head.appendChild(st);
+    const app = $('.app'), b = document.createElement('button');
+    b.className = 'usoanot'; b.id = 'usoAnotar'; b.type = 'button'; b.textContent = 'Anotar'; b.hidden = true; b.setAttribute('aria-label', 'Anotar algo para la bitácora de la prueba');
+    app.appendChild(b); b.addEventListener('click', usoAnotarAbrir);
+    const sh = document.createElement('div'); sh.className = 'sheet'; sh.id = 'usoSheet'; sh.hidden = true; sh.style.zIndex = 30; sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-labelledby', 'usoT');
+    sh.innerHTML = '<div class="sheetin" id="usoIn"></div>'; $('#arrSheet').parentNode.appendChild(sh);
+    sh.addEventListener('click', e => { if (e.target === sh || e.target.closest('[data-usox]')) { sh.hidden = true; USO_PEND = null; return; } const c = e.target.closest('[data-usocal]'); if (c) usoAnotar(c.dataset.usocal); });
+    // Nunca en medio de una serie: con la sesión abierta, el botón no está
+    setInterval(() => { b.hidden = !USO.on || MOM === 'sesion' || curScr === 'login' || !$('#demoSheet').hidden; }, 400);
+  })();
+
+  // ---- Panel de demo: la sección "Uso real", primera ----
+  var USO_MSG = '', USO_PEGAR = false;
+  function usoPanel(){
+    const h = usoHoy(), R = USO.rut, ent = USO.ent || [], hoyE = ent.includes(h), cont = ent.filter(f => f < h).sort(), nb = (USO.bit || []).length, ns = (USO.ses || []).length;
+    let o = '<span class="dmh">Uso real · Juanjo en el gimnasio (T40)</span><span class="dmayu">Encendido, este teléfono recuerda lo tuyo al cerrar y abrir, y la app vive en la fecha de hoy. Es andamio de la prueba: nada sale del teléfono salvo lo que copiás.</span>' +
+      '<div class="opts g2"><button class="opt" type="button" data-uso="off" aria-pressed="' + !USO.on + '">Apagado</button><button class="opt" type="button" data-uso="on" aria-pressed="' + !!USO.on + '">Encendido</button></div>';
+    if (USO.on) {
+      o += '<div class="dmrow"><span class="dmk">Entrada: ' + (hoyE ? '<b>la de hoy está anotada</b>; se suma mañana' : cont.length ? 'la última contada, el ' + usoDM(cont[cont.length - 1]) : 'ninguna todavía') + '</span>' +
+        '<button class="btn sm" type="button" data-uso="mol"' + (hoyE ? ' disabled' : '') + '>Pasé el molinete</button></div>' +
+        '<div class="dmrow"><span class="dmk">Rutina: ' + (R ? '<b>' + R.titulo + '</b>, firmada por ' + R.firmo + ' el ' + usoDM(R.fecha) + ' · vale hasta el ' + usoDM(R.hasta) : 'todavía no recibiste una') + '</span>' +
+        '<button class="btn sm" type="button" data-uso="pegar">Recibir rutina · Pegar</button>' +
+        (USO_PEGAR ? '<textarea id="usoPega" aria-label="El enlace que copió la app del profe" placeholder="Pegá acá el enlace de la rutina"></textarea><button class="btn sm" type="button" data-uso="tomar">Tomar</button>' : '') + '</div>' +
+        (USO_MSG ? '<span class="dmayu" role="status">' + USO_MSG + '</span>' : '') +
+        '<div class="dmrow"><span class="dmk">Onboarding: ' + (OB.hecho ? 'hecho' : 'sin hacer') + ' · sesiones guardadas: ' + ns + '</span>' +
+        '<button class="btn sm ghost" type="button" data-uso="dia1">Hacer el primer día (consentimiento y onboarding)</button>' +
+        '<button class="btn sm ghost" type="button" data-uso="profe">Copiar para el profe</button></div>' +
+        '<div class="dmrow"><span class="dmk">Bitácora: ' + nb + (nb === 1 ? ' nota' : ' notas') + ' (botón "Anotar", abajo a la derecha)</span>' +
+        '<button class="btn sm ghost" type="button" data-uso="bit">Copiar la bitácora</button></div>' +
+        '<button class="btn sm ghost" type="button" data-uso="borrar">Borrar lo guardado en este teléfono</button>' +
+        '<span class="dmayu">Sigue simulado: los profes en la sala, Tu ritmo en letras y lo que no sale de tus sesiones ni de tus entradas.</span>';
+    }
+    $('#usoBox').innerHTML = o;
+  }
+  (() => { const box = document.createElement('div'); box.className = 'dmsec'; box.id = 'usoBox'; const esc = $('#escPick').closest('.dmsec'); esc.parentNode.insertBefore(box, esc); })();
+  function usoCopiar(t, b, ok){ try { navigator.clipboard.writeText(t).then(() => { b.textContent = ok; }, () => { b.textContent = 'No se pudo copiar'; }); } catch (e) { b.textContent = 'No se pudo copiar'; } }
+  $('#usoBox').addEventListener('click', e => {
+    const b = e.target.closest('[data-uso]'); if (!b || b.disabled) return; const v = b.dataset.uso;
+    if (v === 'on' || v === 'off') { if ((v === 'on') === !!USO.on) return; USO.on = v === 'on'; usoGuardarLS(); location.reload(); return; }   // la fecha y el escenario se ponen al abrir
+    if (v === 'mol') { const h = usoHoy(); USO.ent = USO.ent || []; if (!USO.ent.includes(h)) USO.ent.push(h); usoGuardarLS(); USO_MSG = 'Anotada tu entrada de hoy. Se suma mañana, como en el producto: las entradas llegan de noche.'; usoPanel(); return; }
+    if (v === 'pegar') { USO_MSG = '';
+      try { navigator.clipboard.readText().then(t => { const o = usoDec(t); if (o) { USO_MSG = usoRecibir(o); USO_PEGAR = false; } else { USO_PEGAR = true; USO_MSG = 'En el portapapeles no hay una rutina. Pegala acá.'; } usoPanel(); }, () => { USO_PEGAR = true; usoPanel(); }); }
+      catch (_) { USO_PEGAR = true; usoPanel(); }
+      return; }
+    if (v === 'tomar') { const o = usoDec(($('#usoPega') || {}).value); USO_MSG = o ? usoRecibir(o) : 'No es un enlace de la app del profe.'; if (o) USO_PEGAR = false; usoPanel(); return; }
+    if (v === 'dia1') { primerDia(); return; }
+    if (v === 'profe') { usoCopiar(usoBase() + 'profes/#vivapp=' + usoEnc(usoParaProfe()), b, 'Copiado: pegalo en la app del profe'); return; }
+    if (v === 'bit') { usoCopiar(usoBitacora(), b, 'Copiada: pegala en el chat de T40'); return; }
+    if (v === 'borrar') { if (b.dataset.ok !== '1') { b.dataset.ok = '1'; b.textContent = 'Tocá de nuevo: se borra todo lo tuyo'; setTimeout(() => { if (b.isConnected) { b.dataset.ok = ''; b.textContent = 'Borrar lo guardado en este teléfono'; } }, 4000); return; }
+      try { localStorage.removeItem(USO_LS); } catch (_) {} location.reload(); return; }
+  });
+  $('#demoFab').addEventListener('click', usoPanel);
+  window.vivaUso = { USO:() => USO, recibir:usoRecibir, paraProfe:usoParaProfe, bitacora:usoBitacora, enc:usoEnc, dec:usoDec };   // para tools/probar_t40.py
+  // Al abrir: con el modo encendido, lo guardado se aplica sobre el escenario de Juanjo (bloque 995)
+  if (USO.on) { usoAplicar(); if (USO_ENTRA) { USO_MSG = usoRecibir(USO_ENTRA); toast(USO_MSG); } }
+  usoPanel();
