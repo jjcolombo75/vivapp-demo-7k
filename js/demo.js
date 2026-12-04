@@ -250,7 +250,7 @@
     ['Alta nueva, semana 1', { ant:'nueva', nv:1, fit:0 }, 'inicio'],
     ['Alta nueva, día 14 sin primera visita', { ant:'nueva', nv:2, aus:14, fit:0 }, 'inicio'],
     ['Alta nueva, revisión de la semana 4', { ant:'nueva', nv:4, fit:0 }, 'inicio'],
-    ['Habitual que viene menos: 10 días sin venir', { exp:'habitual', est:1, aus:10 }, 'inicio'],
+    ['Habitual que viene menos: 10 días sin venir', { exp:'habitual', est:2, aus:10 }, 'inicio'],   // T41: con historia (De siempre); con est 1 solo tenía un mes de entradas
     ['Habitual en la sala, noche llena, con auriculares', { exp:'habitual', mom:'sala', sl:1, voz:1, au:1 }, 'hoy'],
     ['Avanzado, semana completa, VIVA Flow', { ant:'1a', est:3, sem:'completa' }, 'inicio'],
     ['Avanzado edita su rutina', { ant:'1a', dia:1 }, 'hoy'],
@@ -264,6 +264,9 @@
     ['Socio de prueba: vuelve después de 3 meses', { ant:'1a', exp:'habitual', et:'vuelvo', aus:90, sem:'cero', rut:'nada', sinprofe:true }, 'inicio']   // T38 (3/12): el caso de Juanjo; arranca la demo y es el de "Reiniciar". Va al final para no correr los índices de las sondas
   ];
   const ESC_J = ESCENARIOS.length - 1;
+  // Juanjo, 4/12: para la demo al dueño, la maqueta arranca en "Habitual que viene menos"; el modo Uso real (T40) sigue arrancando con Juanjo
+  const ESC_INI = ESCENARIOS.findIndex(e => e[0].startsWith('Habitual que viene menos'));
+  const escArranque = () => (typeof USO !== 'undefined' && USO.on) ? ESC_J : ESC_INI;
   const BASE = { ant:'3m', et:'normal', est:2, aus:0, sem:'mitad', mom:'antes', sl:0, sg:0, voz:0, au:1, rap:1, ds:2, fit:3, obj:null, dia:1, plan:false, saldo:false };
   var AUS_N = 0, DM_ESC = -1;
   const DM_LS = 'vivapp.demo.panel';
@@ -312,7 +315,6 @@
     dmTap('[data-ds="' + c.ds + '"]'); dmTap('[data-fit="' + c.fit + '"]');
     setObj(c.obj); setDia(c.dia); setPlan(c.plan); setSaldo(c.saldo);
     if (c.nv != null) { dmTap('[data-exp="arranco"]'); nvAplicar(c.nv); setAus(c.aus); }
-    if (LET_ON) letEsc(c);
     RUT_E = c.rut || 'firmada'; SIN_RUT = false; PROFE_ASIG = !c.sinprofe; REG_ON = null; REG_SEM = null; EN_SALA = 3; NOTA_ON = true; t36Sync(); rutPintar(); renderMuralHome(); renderAvisos();   // T36: cada escenario, con su rutina (T38: y Tu mes y los avisos al día)
   }
   $('#escPick').innerHTML = [ESC_J].concat(ESCENARIOS.map((_, i) => i).filter(i => i !== ESC_J)).map(i => '<button data-esc="' + i + '" aria-pressed="false">' + ESCENARIOS[i][0] + '</button>').join('');   // el de Juanjo, primero
@@ -320,7 +322,7 @@
     DM_ESC = +b.dataset.esc; aplicar(s[1]);
     if (s[1].dia1) { dmFin(null, null); primerDia(); return; }
     dmFin(s[2], s[0]); });
-  $('#dmReset').addEventListener('click', () => { dmTap('[data-gen=""]'); DM_ESC = ESC_J; aplicar(ESCENARIOS[ESC_J][1]); dmFin('inicio', 'Demo reiniciada: ' + ESCENARIOS[ESC_J][0]); });
+  $('#dmReset').addEventListener('click', () => { dmTap('[data-gen=""]'); const k = escArranque(); DM_ESC = k; aplicar(ESCENARIOS[k][1]); if (typeof socArranque === 'function') socArranque(); dmFin('inicio', 'Demo reiniciada: ' + ESCENARIOS[k][0]); });   // Juanjo, 4/12: vuelve al arranque (escenario y Social en H)
   // Controles nuevos del nivel 2
   $('#demoSheet').addEventListener('click', e => { const t = e.target; let b;
     if ((b = t.closest('[data-ant]'))) { setAnt(b.dataset.ant); return dmFin('progreso', 'Antigüedad: ' + b.textContent + '. Progreso y Tu mural con esa historia'); }
@@ -348,9 +350,9 @@
   // ===== T21 · Versiones Social: la sección social en versiones completas e intercambiables =====
   // Agregar una versión = una fila en SOC_VERS, su pantalla (#social + la letra; la A es #social) y su nota (data-socnota) en html/demo.html.
   const SOC_VERS = [
-    ['I', 'Quién va hoy', 'I · Una pantalla que contesta "¿quién de los míos va hoy?": la tira de tu gente (aro = dijo voy hoy), el voy (hoy o mañana; la franja, opcional) y una pieza, el cruce o el dúo. Tres perfiles (abajo). Abre por defecto.'],
+    ['I', 'Quién va hoy', 'I · Una pantalla que contesta "¿quién de los míos va hoy?": la tira de tu gente (aro = dijo voy hoy), el voy (hoy o mañana; la franja, opcional) y una pieza, el cruce o el dúo. Tres perfiles (abajo). Queda para comparar con la H.'],
     ['F', 'Las puertas', 'F · Una pantalla, dos puertas para que nadie entrene solo: Traé a tu gente o Viva te presenta (abajo, Puerta). Con banda: la fecha, el cruce de la semana como protagonista y lo de Viva. Queda para comparar con la G.'],
-    ['H', 'La placa', 'H · Tres zonas: la barra ("+", Desafíos y People), la tira de insignias y el muro de placas, todas con el mismo marco. Tres socios: con banda, nueva y sola, nueva en dúo (abajo, Perfil). Queda para comparar con la I.'],
+    ['H', 'La placa', 'H · Tres zonas: la barra ("+", Desafíos y People), la tira de insignias y el muro de placas, todas con el mismo marco. Tres socios: con banda, nueva y sola, nueva en dúo (abajo, Perfil). Abre por defecto (4/12).'],
     ['G', 'Las insignias', 'G · Cuatro niveles: arriba, la fila de insignias de las bandas; tu banda con cuatro acciones (Voy · Foto · Chat · Sumar); el cruce; lo último. Tocás una insignia y ves su semana en piezas gráficas; el lunes, el resumen para compartir. Sin fotos ni nada que moderar.']
   ];
   const SOC_EE = { sin:['Sin banda', 'El que llega solo (Mica, 19 años, semana 2): el ecualizador apagado con su lugar latiendo y una sola acción, Tu primer jueves.'],
@@ -579,7 +581,8 @@
     duo:'Sofi, día 8 (lunes 9/11), en dúo con Cami y vinculada con Ana. Abajo, el dúo: un tubo por cada semana que cumplen las dos.',
     sin:'Alguien que todavía no se vinculó con nadie: su código de cuatro cifras para mostrar en la sala. Sin "voy": no lo vería nadie.' };
   if (dmMem.socI) { const x = dmMem.socI; if (x.perfil in SI_PTXT) SI.perfil = x.perfil; if (x.mom === 'mie' || x.mom === 'dom') SI.mom = x.mom; }
-  else SOC_V = 'I';   // T29: la I abre por defecto, también para quien tenía guardada otra versión
+  else SOC_V = 'H';   // Juanjo, 4/12: la H (las placas) abre por defecto para la demo al dueño; antes la I (T29)
+  function socArranque(){ SOC_V = 'H'; socSave(); socSync(); }   // "Reiniciar la demo" vuelve a la H
   function siSave(){ dmMem.socI = { perfil:SI.perfil, mom:SI.mom }; dmSave(); }
   function siSync(){
     const r = $('#socIRow'); if (!r || typeof SI_PTXT === 'undefined') return;   // socSync (bloque 345) llama antes de que exista
@@ -600,48 +603,89 @@
 
 //#bloque 352
   // ===== T32 · Tu ritmo en letras en el panel: "Como hoy ✓ · En letras", la barra de letras y la tira de semanas =====
-  // Cadencias de 26 semanas; [entradas por semana, socio nuevo]. 3 = "3 o más" (la tercera no prende).
-  const LET_CAD = { c2:[() => 2, true], c4:[() => 3, true], c1:[() => 1, true], alt:[i => i % 2 ? 0 : 2, true],
-    f4:[i => i % 4 ? 2 : 0, false], vac:[i => i < 2 ? 0 : 2, false], deja:[() => 0, false] };
-  const LET_NOM = { c2:'2 por semana', c4:'4 por semana', c1:'1 por semana', alt:'Semana por medio', f4:'Falta 1 de cada 4', vac:'Vacaciones (2 semanas)', deja:'Deja de venir' };
-  function letCad(k, mira){ const c = LET_CAD[k]; LET.cad = k; LET.sem = Array.from({ length:26 }, (_, i) => c[0](i)); LET.nuevo = c[1]; LET.modo = 'tira'; if (mira != null) LET.mira = mira; }
-  // Escenarios con "En letras" (cuál a cuál, en el ticket T32)
-  function letEsc(c){
-    if (c.nv != null) { if (c.aus >= 7) letCad('deja', c.nv); else letCad('c2', c.nv); LET.nuevo = true; }
-    else if (c.est === 3) letCad('c2', 26), LET.nuevo = false;
-    else if (c.aus >= 7) letCad('deja', c.aus >= 28 ? 4 : c.aus >= 14 ? 2 : 1);
-    else letCad('c2', 8);
-    renderForma();
+  // T41 (fila 2): la tira ya no es otra simulación: muestra las semanas que salen de las entradas y, al tocarla, las cambia (Tu semana, Tu mes y las letras se mueven juntos).
+  const LET_PAT = [1, 3, 5, 2, 4, 6, 0];   // días de la semana (desde el lunes) en que se ponen las entradas simuladas
+  function letPonerSem(w, e){   // w: semanas atrás (0 = la actual); e: 0 a 3 o 'P'
+    if (w === 0) { WK.vis = e === 'P' ? 0 : Math.min(e, letLun() + 1); if (letLun() >= 1) { if (WK.vis) entrenoDia.add(1); else entrenoDia.delete(1); } return; }   // la última entrada de la semana, la de ayer (R1)
+    const a = letLun() + 7 * (w - 1) + 1; for (let d = a; d < a + 7; d++) entrenoDia.delete(d);
+    if (e === 'P') { PAUSA_SEM.add(w); return; } PAUSA_SEM.delete(w);
+    LET_PAT.slice(0, e).forEach(x => { const d = a + 6 - x; if (!cerrado.has(d)) entrenoDia.add(d); });
   }
+  const LET_CAD = { c2:() => 2, c4:() => 4, c5:() => 5, c1:() => 1, alt:w => w % 2 ? 0 : 2, f4:w => w % 4 ? 2 : 0, vac:w => w >= 1 && w <= 2 ? 0 : 2, deja:w => w <= 12 ? 0 : 2 };
+  const LET_NOM = { c2:'2 por semana', c4:'4 por semana', c5:'5 por semana', c1:'1 por semana', alt:'Semana por medio', f4:'Falta 1 de cada 4', vac:'Vacaciones (2 semanas)', deja:'Dejó de venir hace 3 meses' };
+  function letCad(k){ sacados.length = 0; ausente = false; PAUSA_SEM.clear(); const n = NUEVO != null ? NUEVO : 26; for (let w = n; w >= 0; w--) letPonerSem(w, LET_CAD[k](w)); LET.cad = k; LET.modo = 'datos'; }
   function letPrev(){
-    const LT = letEstado(), zs = zonas(), nom = zs[LT.ci][1];
+    const LT = letEstado(), zs = zonas(), nom = zs[LT.ci][1], sem = letSemanas(), ser = letSerie();
     $('#letPrev').innerHTML = $('#formaViz').innerHTML;
     $('#letNv').textContent = LT.n + ' · ' + nom + ' ' + LT.lit + ' de ' + LET_T[LT.ci];
     $('#letRng').value = LT.n;
-    $('#letManda').innerHTML = LET.modo === 'barra' ? 'Manda <b>la barra</b>: la tira queda sin efecto hasta que la toques.' : 'Manda <b>la tira</b>' + (LET.cad ? ' (' + LET_NOM[LET.cad] + ')' : '') + ': la barra solo muestra el resultado.';
-    $('#letMira').value = LET.mira; $('#letMiraV').textContent = LET.mira ? 'semana ' + LET.mira : 'el alta';
-    const ser = letSerie();
-    $('#letTira').innerHTML = LET.sem.map((e, i) => { const n = ser[i], c = zs[letTramo(n)][2];
-      return '<button data-ls="' + i + '" class="' + (i + 1 > LET.mira ? 'fut' : '') + (i + 1 === LET.mira && LET.modo === 'tira' ? ' cur' : '') + '" aria-label="Semana ' + (i + 1) + ': ' + (e === 'P' ? 'en pausa' : e === 3 ? '3 o más entradas' : e + (e === 1 ? ' entrada' : ' entradas')) + ', cierra con ' + n + ' letras">' +
-        (e === 'P' ? 'P' : e === 3 ? '3+' : e) + '<small>' + n + '</small><i style="background:' + (letTramo(n) === zs.length - 1 && n ? 'var(--zflow)' : n ? c : 'transparent') + '"></i></button>'; }).join('');
-    $('#letNuevo').checked = LET.nuevo;
-    $$('#letCad [data-cad]').forEach(x => x.setAttribute('aria-pressed', LET.modo === 'tira' && x.dataset.cad === LET.cad));
+    $('#letManda').innerHTML = LET.modo === 'barra' ? 'Manda <b>la barra</b>: solo el dibujo, sin la regla. Tocá la tira para volver a los datos.' : 'Mandan <b>las entradas</b> del escenario' + (LET.cad ? ' (' + LET_NOM[LET.cad] + ')' : '') + ': las mismas de Tu semana y Tu mes.';
+    $('#letTira').innerHTML = sem.map((w, i) => { const n = ser[i], c = zs[letTramo(n)][2], p = w.d < 4, e = p ? 'P' : w.e;
+      return '<button data-lw="' + w.w + '" class="' + (w.w === 0 ? 'cur' : '') + '" aria-label="' + (w.w ? 'Hace ' + w.w + (w.w === 1 ? ' semana' : ' semanas') : 'Esta semana') + ': ' + (p ? 'en pausa o sede cerrada' : w.e + (w.e === 1 ? ' entrada' : ' entradas')) + ', ' + n + ' letras.">' +
+        e + '<small>' + n + '</small><i style="background:' + (letTramo(n) === zs.length - 1 && n ? 'var(--zflow)' : n ? c : 'transparent') + '"></i></button>'; }).join('');
+    $$('#letCad [data-cad]').forEach(x => x.setAttribute('aria-pressed', LET.modo === 'datos' && x.dataset.cad === LET.cad));
+    if (typeof s12Pintar === 'function') s12Pintar();
+    $$('#letTope [data-tope]').forEach(x => x.setAttribute('aria-pressed', +x.dataset.tope === LET.tope));
+    $$('#letRap [data-rap]').forEach(x => x.setAttribute('aria-pressed', (x.dataset.rap === '1') === LET.rap));
+    $$('#letAcu [data-acu]').forEach(x => x.setAttribute('aria-pressed', (x.dataset.acu === '1') === LET.acu));
   }
   function letSet(on){
     LET_ON = on; $$('#letPick [data-let]').forEach(x => x.setAttribute('aria-pressed', (x.dataset.let === '1') === on));
-    $('#letBox').hidden = !on; $$('#estPick [data-est]').forEach(x => x.disabled = on);
-    $('#estAyu').textContent = on ? 'Sin efecto con "En letras": el tramo lo dan las letras (la barra o la tira de arriba).' : 'Cambia sus entradas de los últimos 120 días (simuladas).';
-    renderForma(); renderHoy(); if (curScr === 'forma') renderFormaDet();
+    $('#letBox').hidden = !on;
+    $('#estAyu').textContent = 'Cambia sus entradas de los últimos 120 días (simuladas)' + (on ? ': las letras las siguen.' : '.');
+    renderForma(); renderHoy(); renderMuralHome(); if (curScr === 'forma') renderFormaDet();
   }
-  const letAct = () => { renderForma(); if (curScr === 'forma') renderFormaDet(); };
+  const letAct = () => { renderForma(); renderMuralHome(); if (curScr === 'forma') renderFormaDet(); };
   $('#letPick').addEventListener('click', e => { const b = e.target.closest('[data-let]'); if (b) letSet(b.dataset.let === '1'); });
   $('#letRng').addEventListener('input', e => { LET.modo = 'barra'; LET.n = +e.target.value; letAct(); });
-  $('#letMira').addEventListener('input', e => { LET.modo = 'tira'; LET.mira = +e.target.value; letAct(); });
-  $('#letNuevo').addEventListener('change', e => { LET.modo = 'tira'; LET.nuevo = e.target.checked; letAct(); });
   $('#letCad').addEventListener('click', e => { const b = e.target.closest('[data-cad]'); if (!b) return; letCad(b.dataset.cad); letAct(); });
-  $('#letTira').addEventListener('click', e => { const b = e.target.closest('[data-ls]'); if (!b) return; const i = +b.dataset.ls, o = [0, 1, 2, 3, 'P'];
-    LET.sem[i] = o[(o.indexOf(LET.sem[i]) + 1) % o.length]; LET.cad = null; LET.modo = 'tira'; letAct(); });
-  window.letrasRegla = letrasRegla; window.letDemo = () => ({ on:LET_ON, modo:LET.modo, n:letEstado().n, mira:LET.mira, nuevo:LET.nuevo, cad:LET.cad, serie:letSerie() }); // para pruebas
+  $('#letTope').addEventListener('click', e => { const b = e.target.closest('[data-tope]'); if (!b) return; LET.tope = +b.dataset.tope; letAct(); });
+  $('#letRap').addEventListener('click', e => { const b = e.target.closest('[data-rap]'); if (!b) return; LET.rap = b.dataset.rap === '1'; letAct(); });
+  $('#letAcu').addEventListener('click', e => { const b = e.target.closest('[data-acu]'); if (!b) return; LET.acu = b.dataset.acu === '1'; letAct(); });
+  $('#letTira').addEventListener('click', e => { const b = e.target.closest('[data-lw]'); if (!b) return; const w = +b.dataset.lw, o = [0, 1, 2, 3, 4, 5, 6, 7, 'P'], sem = letSemanas().find(x => x.w === w);
+    const cur = sem.d < 4 ? 'P' : Math.min(7, sem.e); letPonerSem(w, o[(o.indexOf(cur) + 1) % o.length]); LET.cad = null; LET.modo = 'datos'; letAct(); });
+  // ===== T41 · Simulador · 12 semanas (Juanjo, 4/12): la versión corta del simulador del 30/11, con la regla de la app (letrasRegla) y las mismas entradas =====
+  var S12_ICO = '<svg viewBox="0 0 14 14" aria-hidden="true"><rect x="2" y="1" width="3.6" height="12" rx="1"/><rect x="8.4" y="1" width="3.6" height="12" rx="1"/></svg>';
+  function s12Datos(){
+    const sem = letSemanas().filter(w => w.w > 0), ser = letrasRegla(sem, NUEVO != null, NUEVO != null ? 0 : 26, false, LET.rap), n = Math.min(12, sem.length), k0 = sem.length - n;
+    const ini = k0 ? ser[k0 - 1] : (NUEVO != null ? 0 : 26), act0 = sem.slice(0, k0).filter(w => w.d >= 4).length;
+    let act = act0, prev = ini;
+    return { ini:ini, R:sem.slice(k0).map((w, i) => { const L = ser[k0 + i], d = L - prev, p = w.d < 4, prot = NUEVO != null && act < 13 && !p, top = letTope(); let por;
+      if (p) por = w.e ? 'Pausa o sede cerrada la mayor parte, pero vino ' + vez(w.e) + ': suma igual.' : 'Pausa o sede cerrada: la semana no apaga.';
+      else if (!w.e) por = prot ? 'No vino, pero está en sus primeras 13 semanas: no se apaga nada.' : prev === 0 ? 'No vino. Ya estaba todo apagado.' : d === -3 ? 'Semana entera sin venir: se apagan 3.' : 'Semana entera sin venir: se apagan las ' + (-d) + ' que quedaban.';
+      else if (!d && prev === 26) por = 'La palabra ya está completa.';
+      else if (w.e > top && LET.tope) por = 'Vino ' + w.e + ' veces y prende ' + d + ': ' + (w.e - top === 1 ? 'la otra entrada no prende.' : 'las otras ' + (w.e - top) + ' entradas no prenden.');
+      else por = d ? '' : 'La palabra ya está completa.';
+      if (!p) act++; prev = L; return { sem:i + 1, w:w.w, e:w.e, p:p, d:d, L:L, por:por, n14:NUEVO != null && act0 + i === 13 }; }) };
+  }
+  function s12Pintar(){
+    if (!$('#s12Sem')) return;
+    const D = s12Datos(), R = D.R, zs = zonas(), GX = { l:24, r:8, t:8, b:18, W:360, H:160 }, n = R.length, w = GX.W - GX.l - GX.r, h = GX.H - GX.t - GX.b;
+    const X = k => GX.l + (n ? k * w / n : 0), Y = L => GX.t + h - L / 26 * h, col = zs.map(q => q[2]);
+    let s = ''; for (let g = 0; g < 4; g++) { const y1 = Y(LET_A[g + 1]), y0 = Y(LET_A[g]); s += '<rect x="' + GX.l + '" y="' + y1.toFixed(1) + '" width="' + w + '" height="' + (y0 - y1).toFixed(1) + '" fill="' + (g === 3 ? 'var(--z3)' : col[g]) + '" opacity=".16"/>'; }
+    LET_A.forEach(v => { s += '<line class="grid" x1="' + GX.l + '" x2="' + (GX.l + w) + '" y1="' + Y(v).toFixed(1) + '" y2="' + Y(v).toFixed(1) + '"/><text x="' + (GX.l - 5) + '" y="' + (Y(v) + 3.5).toFixed(1) + '" text-anchor="end">' + v + '</text>'; });
+    for (let k = 0; k <= n; k += 2) s += '<text x="' + X(k).toFixed(1) + '" y="' + (GX.H - 5) + '" text-anchor="middle">' + (k === 0 ? 'inicio' : 's' + k) + '</text>';
+    const pts = [[X(0), Y(D.ini)]].concat(R.map(r => [X(r.sem), Y(r.L)]));
+    s += '<polyline class="ln" points="' + pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ') + '"/>' + pts.map(p => '<circle class="pt" cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="2.4"/>').join('');
+    $('#s12Graf').innerHTML = s;
+    $('#s12Graf').setAttribute('aria-label', 'Letras prendidas al cierre de cada semana: inicio ' + D.ini + ', ' + R.map(r => 's' + r.sem + ' ' + r.L).join(', ') + '.');
+    let hh = '';
+    R.forEach((r, i) => {
+      if (NUEVO != null && i === 0) hh += '<li class="s12mark">Semanas 1 a 13: no se apaga nada</li>';
+      if (r.n14) hh += '<li class="s12mark">Desde la 14, una semana sin venir apaga 3</li>';
+      const t = r.L ? letTramo(r.L) : -1, cls = r.d > 0 ? ' up' : r.d < 0 ? ' down' : '', dtx = r.p && !r.d ? '=' : r.d > 0 ? '+' + r.d : r.d < 0 ? '−' + (-r.d) : '0';
+      hh += '<li class="s12w"><span class="s12n">S' + r.sem + '</span><button class="s12pz" type="button" data-s12w="' + r.w + '" data-s12p="1" aria-pressed="' + r.p + '" aria-label="Semana ' + r.sem + ': pausa o sede cerrada">' + S12_ICO + 'Pausa</button>' +
+        '<span class="s12d' + cls + '">' + dtx + '</span><span class="s12t"><i class="s12dot" style="' + (t < 0 ? '' : 'background:' + (t === 3 ? 'var(--z3)' : zs[t][2]) + ';border-color:transparent') + '"></i>' + r.L + '</span>' +
+        '<div class="s12seg" role="group" aria-label="Entradas de la semana ' + r.sem + '">' + [0, 1, 2, 3, 4, 5, 6, 7].map(v => '<button type="button" data-s12w="' + r.w + '" data-s12v="' + v + '" aria-pressed="' + (!r.p && r.e === v) + '" aria-label="' + (v === 0 ? 'No vino' : v === 1 ? 'Vino 1 vez' : 'Vino ' + v + ' veces') + '">' + v + '</button>').join('') + '</div>' +
+        (r.por ? '<p class="s12why">' + r.por + '</p>' : '') + '</li>';
+    });
+    $('#s12Sem').innerHTML = hh;
+  }
+  $('#s12Sem').addEventListener('click', e => { const b = e.target.closest('[data-s12w]'); if (!b) return; const w = +b.dataset.s12w;
+    if (b.dataset.s12p) { const on = b.getAttribute('aria-pressed') === 'true'; if (on) PAUSA_SEM.delete(w); else PAUSA_SEM.add(w); }
+    else letPonerSem(w, +b.dataset.s12v);
+    LET.cad = null; LET.modo = 'datos'; letAct(); });
+  window.letrasRegla = letrasRegla; window.letDemo = () => ({ on:LET_ON, modo:LET.modo, n:letEstado().n, nueva:letEstado().nueva, cad:LET.cad, sem:letSemanas(), serie:letSerie() }); // para pruebas
 
 //#bloque 353
   // ===== T34 · Galería de piezas: cada pieza por su función real, con datos de muestra (la meta de la demo: 4 visitas, 90 min de cardio). =====
@@ -877,5 +921,5 @@
     $$('#notaPick [data-nota]').forEach(x => x.setAttribute('aria-pressed', (x.dataset.nota === '1') === (NOTA_ON !== false)));
   }
 //#bloque 995
-  // T38 (3/12): la maqueta abre con el socio de prueba (Juanjo vuelve después de 3 meses). El panel y "Reiniciar la demo" lo vuelven a poner.
-  { const t0 = toast; toast = () => {}; try { DM_ESC = ESC_J; aplicar(ESCENARIOS[ESC_J][1]); dmSync(); } catch (e) { console.error(e); } finally { toast = t0; } go('inicio'); }
+  // Juanjo, 4/12: la maqueta abre en "Habitual que viene menos" (antes, T38: el socio de prueba). Con Uso real encendido (T40), con Juanjo: lo guardado se aplica encima (bloque 996). "Reiniciar la demo" vuelve a este arranque.
+  { const t0 = toast; toast = () => {}; try { DM_ESC = escArranque(); aplicar(ESCENARIOS[DM_ESC][1]); dmSync(); } catch (e) { console.error(e); } finally { toast = t0; } go('inicio'); }

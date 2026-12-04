@@ -13,6 +13,9 @@
 #formaCard .gauge{max-width:272px;margin:0 auto;display:block}
 #formaCard .fhito{font-size:40px}
 /* T32 · Tu ritmo en letras: la letra apagada queda como vidrio, sin luz */
+@keyframes ltOn{0%{opacity:.15;filter:brightness(.4)}55%{opacity:1;filter:brightness(1.9)}100%{opacity:1;filter:none}}
+.tdprofe{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:14px;line-height:1.35;color:var(--muted)}.tdprofe b{color:var(--txt)}.tdprofe .cara{flex-shrink:0}   /* T41 (fila 4) */
+.fhito .lt.nueva{animation:ltOn 1.4s ease-out .35s both}   /* T41 (R1): la letra de la visita de ayer, delante del socio */
 .fhito .lt.off{color:var(--line2)!important;-webkit-text-fill-color:var(--line2);-webkit-text-stroke-color:var(--line2);text-shadow:none!important}
 .app[data-mode="light"] .fhito .lt.off{color:#c9ced8!important;-webkit-text-fill-color:#c9ced8;-webkit-text-stroke-color:#c9ced8}
 #formaCard .wkq{padding-top:10px;gap:4px}
@@ -134,6 +137,11 @@
 .app[data-mom="sala"] .sedebox .sbm,.app[data-mom="sesion"] .sedebox .sbm{display:none}
 /* Índice FIT bajo el título "Tu evolución" */
 #fitBox.fitbox{flex-direction:column;align-items:stretch;gap:8px;padding:12px 12px 12px 16px}
+#fitOk.fitbox{flex-direction:column;align-items:stretch;gap:8px;padding:12px 12px 12px 16px;cursor:default}
+#fitOk .fbhead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#fitOk .fbrow{display:flex;align-items:center;gap:12px}
+#fitOk .fbrow .fbtrend{flex:1;min-width:0}
+#fitOk .fpx{width:44px;height:44px;margin:-12px -8px -12px 0;display:flex;align-items:center;justify-content:center;background:none;border:none;color:var(--muted)}   /* T41 */
 #fitBox.nov::before{display:none}
 #fitBox .fbhead{display:flex;align-items:center;justify-content:space-between;gap:8px}
 #fitBox .fbnov:empty{display:none}

@@ -26,6 +26,23 @@
       <span class="small mestxt" id="mesTxt"></span>
     </div>
 
+    <button class="card fitbox" id="fitBox" hidden>
+      <span class="fbhead"><span class="wktit"><span class="sig"><b>Tu</b> <i>evolución</i></span></span><span class="fbnov" id="fitNov"></span></span>
+      <span class="fbrow"><span class="fitmark">Índice <b>FIT</b></span>
+      <span class="fbtrend" id="fitTrend"></span>
+      <span class="btn sm fbgo" aria-hidden="true">Ver</span></span>
+    </button>
+    <div class="card fitbox" id="fitOk" hidden>   <!-- T41: el permiso, con la forma de la caja del dato (Juanjo, 4/12: sin frase) -->
+      <span class="fbhead"><span class="wktit"><span class="sig"><b>Tu</b> <i>evolución</i></span></span><button class="fpx" id="fitOkNo" aria-label="Ahora no"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span>
+      <span class="fbrow"><span class="fitmark">Índice <b>FIT</b></span><span class="fbtrend"></span>
+      <button class="btn sm fbgo" id="fitOkSi">Ver mis mediciones</button></span>
+    </div>
+    <div class="card fitpromo" id="fitPromo" hidden>
+      <div class="fpbody"><span class="wktit fptit"><span class="sig"><b>Tu</b> <i>evolución</i></span></span><span class="fitmark">Índice <b>FIT</b></span><p id="fitPromoTxt"></p><button class="fpwhat" id="fitPromoWhat"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg>¿Qué es?</button></div>
+      <button class="btn sm fpgo" id="fitPromoGo">Pedí tu consulta ⚡</button>
+      <button class="fpx" id="fitPromoNo" aria-label="Ahora no"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+
     <div class="card" id="todayCard" role="button" tabindex="0" style="cursor:pointer">
       <div class="between"><span class="wktit" id="todayLbl"><span class="sig"><b>Tu</b> <i>rutina hoy</i></span></span><button class="link lime" data-go="rutinas" id="todayCambiar" hidden style="min-height:44px;margin:-12px 0;padding:0;font-size:14px">Cambiar</button><span class="small muted" id="todayBy" hidden>Prof. Lucas</span></div>
       <div class="tdline"><span id="todayLine"></span><div class="accbar iniacc" id="iniAcc"><button class="accbtn go" id="iniEmpezar"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg><span>Empezar</span></button></div></div>

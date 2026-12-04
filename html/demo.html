@@ -34,6 +34,22 @@
 .letrng{width:100%;height:44px;accent-color:var(--lime)}
 .letchk{display:flex;align-items:center;gap:10px;min-height:44px;font-size:14px;flex-wrap:wrap}
 .letchk input{width:22px;height:22px;accent-color:var(--lime)}
+.s12chart{width:100%;height:auto;display:block}
+.s12chart text{font-size:10px;fill:var(--muted);font-variant-numeric:tabular-nums}
+.s12chart .ln{fill:none;stroke:var(--txt);stroke-width:2;stroke-linejoin:round}.s12chart .pt{fill:var(--txt)}.s12chart .grid{stroke:var(--line2);stroke-width:1}
+.s12wk{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.s12w{background:var(--panel2);border:1px solid var(--line2);border-radius:12px;padding:6px 8px;display:grid;grid-template-columns:40px 1fr 38px 46px;gap:6px;align-items:center}
+.s12n{font-weight:800;font-size:13px;color:var(--txt);font-variant-numeric:tabular-nums}
+.s12pz{justify-self:start;font:inherit;font-weight:700;font-size:13px;min-height:44px;padding:0 12px;border-radius:8px;border:1.5px solid var(--line2);background:transparent;color:var(--muted);display:inline-flex;gap:7px;align-items:center}
+.s12pz svg{width:12px;height:12px;fill:currentColor}.s12pz[aria-pressed="true"]{background:var(--txt);color:var(--bg);border-color:var(--txt)}
+.s12seg{grid-column:1/-1;display:grid;grid-template-columns:repeat(8,1fr);gap:3px}
+.s12seg button{font:inherit;font-weight:700;font-size:15px;min-height:44px;border-radius:8px;border:1.5px solid var(--line2);background:transparent;color:var(--txt);padding:0}
+.s12seg button[aria-pressed="true"]{background:var(--txt);color:var(--bg);border-color:var(--txt)}
+.s12d{font-weight:800;font-size:15px;text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}.s12d.up{color:var(--dat)}.s12d.down{color:var(--orange)}
+.s12t{display:flex;gap:5px;align-items:center;justify-content:flex-end;font-weight:700;font-variant-numeric:tabular-nums;font-size:15px}
+.s12dot{width:10px;height:10px;border-radius:3px;border:1.5px solid var(--line2);flex:none}
+.s12why{grid-column:1/-1;font-size:13px;color:var(--muted);padding:0 2px 3px;margin:0}
+.s12mark{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--lime);padding:6px 4px 2px}
 .lettira{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));gap:2px}
 .lettira button{min-height:52px;padding:0;border-radius:6px;border:1px solid var(--line2);background:var(--panel2);color:var(--txt);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:15px;font-weight:700;line-height:1}
 .lettira button small{font-size:10px;font-weight:400;color:var(--muted)}
@@ -106,21 +122,34 @@
     </details>
     <details class="dmdet" data-k="ritmo" open><summary>Tu ritmo y Tu semana</summary>
       <div class="dmrow"><span class="dmk">Tu ritmo</span>
-        <div class="opts g2" id="letPick"><button class="opt" data-let="0" aria-pressed="true">Como hoy ✓</button><button class="opt" data-let="1" aria-pressed="false">En letras</button></div>
-        <span class="dmayu">Como hoy: la lógica del 13/11, la que vale. En letras (DIS, 24/11): cada entrada prende una letra de la palabra del estado, hasta dos por semana; una semana sin venir apaga tres; en las primeras 13 semanas no se apaga ninguna. El arco no cambia.</span></div>
-      <div id="letBox" hidden>
+        <div class="opts g2" id="letPick"><button class="opt" data-let="1" aria-pressed="true">En letras ✓</button><button class="opt" data-let="0" aria-pressed="false">Arco de 0 a 100</button></div>
+        <span class="dmayu">En letras (24/11, por defecto desde T41): cada entrada prende una letra de la palabra, hasta dos por semana; una semana sin venir apaga tres si tuvo 4 días o más para venir; en las 13 primeras semanas del nuevo (sin contar pausas) no se apaga ninguna. Arco de 0 a 100: la lógica del 13/11.</span></div>
+      <div class="dmrow"><span class="dmk">Inicio de la alta (semanas 1 a 4)</span>
+        <div class="opts g2" id="ialtaPick"><button class="opt" data-ialta="quehago" aria-pressed="true">Qué hago arriba ✓</button><button class="opt" data-ialta="ritmo" aria-pressed="false">Tu ritmo arriba (v138)</button></div>
+        <span class="dmayu">30/11 (D2): la alta abre con su rutina y su profe; Tu ritmo, debajo.</span></div>
+      <div id="letBox">
         <div class="letprev" id="letPrev" aria-hidden="true"></div>
         <span class="dmayu" id="letManda"></span>
+        <div class="dmrow" style="margin-top:12px"><span class="dmk">Simulador · 12 semanas</span>
+          <svg class="s12chart" id="s12Graf" viewBox="0 0 360 160" role="img" aria-label="Letras prendidas, semana a semana"></svg>
+          <span class="dmayu">Letras prendidas al cierre de cada semana, como en el simulador del 30/11. Son las 12 últimas semanas cerradas del escenario: "inicio" es cómo estaba antes, la s12 es la semana pasada. La semana en curso no está acá: suma en Inicio y no resta hasta el lunes.</span>
+          <span class="dmayu">Tocá cuántas veces vino cada semana, de 0 a 7. <b>Pausa</b> es plan en pausa o sede cerrada la mayor parte de la semana. Cambia las entradas del escenario: Inicio, Tu semana y Tu mes se mueven con ellas.</span>
+          <ol class="s12wk" id="s12Sem"></ol></div>
+        <div class="dmrow" style="margin-top:12px"><span class="dmk">Semana a semana</span>
+          <div class="opts g2" id="letCad"><button class="opt" data-cad="c2">2 por semana</button><button class="opt" data-cad="c4">4 por semana</button><button class="opt" data-cad="c5">5 por semana</button><button class="opt" data-cad="c1">1 por semana</button><button class="opt" data-cad="alt">Semana por medio</button><button class="opt" data-cad="f4">Falta 1 de cada 4</button><button class="opt" data-cad="vac">Vacaciones</button><button class="opt" data-cad="deja">Dejó 3 meses</button></div>
+          <div class="lettira" id="letTira"></div>
+          <span class="dmayu">Cada casilla es una semana, de la más vieja a la actual (la última, en curso: suma y no resta). Arriba las entradas (tocala: 0 · 1 · 2 · 3+ · P, pausa o sede cerrada la mayor parte), abajo las letras al cierre. Cambia las entradas del escenario: Tu semana y Tu mes se mueven con ellas.</span></div>
         <div class="dmrow" style="margin-top:12px"><span class="dmk">Letras prendidas · <b id="letNv"></b></span>
           <input type="range" class="letrng" id="letRng" min="0" max="26" step="1" value="16" aria-label="Letras prendidas, de 0 a 26">
-          <span class="dmayu">Pone el estado, sin la regla: recorre los 27 dibujos.</span></div>
-        <div class="dmrow" style="margin-top:12px"><span class="dmk">Semana a semana</span>
-          <div class="opts g2" id="letCad"><button class="opt" data-cad="c2">2 por semana</button><button class="opt" data-cad="c4">4 por semana</button><button class="opt" data-cad="c1">1 por semana</button><button class="opt" data-cad="alt">Semana por medio</button><button class="opt" data-cad="f4">Falta 1 de cada 4</button><button class="opt" data-cad="vac">Vacaciones (2 semanas)</button><button class="opt" data-cad="deja" style="grid-column:1 / -1">Deja de venir</button></div>
-          <label class="letchk"><input type="checkbox" id="letNuevo" checked> Socio nuevo <span class="dmayu">(13 semanas sin apagar; arranca en 0. Sin tilde: ya tenía la palabra completa)</span></label>
-          <div class="lettira" id="letTira"></div>
-          <span class="dmayu">Cada casilla es una semana: arriba las entradas (tocala: 0 · 1 · 2 · 3+ · P, pausa o sede cerrada), abajo las letras al cierre. La primera fila son las 13 semanas de socio nuevo.</span>
-          <span class="dmk" style="margin-top:6px">Semana que mirás · <b id="letMiraV"></b></span>
-          <input type="range" class="letrng" id="letMira" min="0" max="26" step="1" value="8" aria-label="Semana que mirás, de 0 (el alta) a 26"></div>
+          <span class="dmayu">Solo el dibujo, sin la regla: recorre los 27 estados.</span></div>
+        <div class="dmrow"><span class="dmk">Tope semanal</span>
+          <div class="opts g4" id="letTope"><button class="opt" data-tope="2" aria-pressed="true">Hasta 2 ✓</button><button class="opt" data-tope="3" aria-pressed="false">Hasta 3</button><button class="opt" data-tope="4" aria-pressed="false">Hasta 4</button><button class="opt" data-tope="0" aria-pressed="false">Sin tope</button></div>
+          <span class="dmayu">Cuántas entradas de la semana prenden letra. Hasta 2 es lo decidido (24/11): VIVA Flow en la semana 10 para todos. Viniendo 4 por semana desde cero, VIVA Flow llega en la semana 10 con hasta 2, en la 7 con hasta 3, en la 5 con hasta 4 o sin tope.</span></div>
+        <div class="dmrow"><span class="dmk">Arranque</span>
+          <div class="opts g2" id="letRap"><button class="opt" data-rap="0" aria-pressed="true">Como está ✓</button><button class="opt" data-rap="1" aria-pressed="false">En Tranqui, cada entrada prende 2</button></div></div>
+        <div class="dmrow"><span class="dmk">Acumulado</span>
+          <div class="opts g2" id="letAcu"><button class="opt" data-acu="0" aria-pressed="true">Sin acumulado ✓</button><button class="opt" data-acu="1" aria-pressed="false">Semanas con tus dos letras</button></div>
+          <span class="dmayu">Refinamiento del 30/11: un número que solo crece. Alternativa (se pisa con las Fichas).</span></div>
       </div>
       <div class="dmrow"><span class="dmk">Tramo de Tu ritmo</span>
         <div class="opts g2" id="estPick"><button class="opt" data-est="0" aria-pressed="false">Tranqui</button><button class="opt" data-est="1" aria-pressed="false">Parejo</button><button class="opt" data-est="2" aria-pressed="true">Firme</button><button class="opt" data-est="3" aria-pressed="false">VIVA Flow</button></div>
@@ -133,6 +162,11 @@
       <div class="dmrow"><span class="dmk">Índice FIT (InBody)</span>
         <div class="opts g3" id="fitPick"><button class="opt" data-fit="0" aria-pressed="false">Sin medir</button><button class="opt" data-fit="1" aria-pressed="false">1 medición</button><button class="opt" data-fit="3" aria-pressed="true">3 mediciones</button></div>
         <span class="dmayu">Precio y mediciones incluidas, pendientes del dueño: no se muestra texto al socio.</span></div>
+      <div class="dmrow"><span class="dmk">Tu evolución en Inicio</span>
+        <div class="opts g2" id="evoPick"><button class="opt" data-evo="1" aria-pressed="true">Sí ✓ (4/12)</button><button class="opt" data-evo="0" aria-pressed="false">Escondida (29/11)</button></div>
+        <span class="dmayu">Con medición: pide el permiso y después muestra el dato contra la primera medición. Sin medición: invita a la consulta con la nutricionista; cerrada, no vuelve.</span></div>
+      <div class="dmrow"><span class="dmk">Permiso para ver la medición</span>
+        <div class="opts g2" id="fokPick"><button class="opt" data-fok="0" aria-pressed="true">Todavía no</button><button class="opt" data-fok="1" aria-pressed="false">Dio el sí</button></div></div>
     </details>
 
     <!-- Nivel 3 · Por sección (plegado) -->

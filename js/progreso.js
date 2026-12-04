@@ -246,7 +246,7 @@
   const semAcum = () => MUR ? MUR.sem + (semCumplida() ? 1 : 0) : 0;
   function fichaProx(){ if (!MUR) return null; const n = semAcum(); let f = FICHAS.find(x => x.n > n); if (!f) { const k = Math.floor(n / 48) + 1; f = { n:k * 48, k:'viva', nom:(k === 2 ? 'tu segundo VIVA' : 'tu VIVA número ' + k), art:(k === 2 ? 'tu segundo VIVA' : 'tu VIVA número ' + k) }; } return { f:f, falta:f.n - n, art:f.art }; }
   // El mes: semanas cumplidas que ya cerraron en este mes + la actual si está cumplida (cada semana cuenta para el mes de su jueves)
-  function mesMarcas(){ if (!MUR) return 0; return MUR.cerrado ? 4 : Math.min(4, (sinRitmo() ? 0 : MUR.prevMes) + (semCumplida() ? 1 : 0)); }   // T37: como Inicio (T38): sin entradas en 4 semanas, sin semanas cumplidas
+  function mesMarcas(){ if (!MUR) return 0; return MUR.cerrado ? 4 : Math.min(4, mesPrev().length + (semCumplida() ? 1 : 0)); }   // T41: de las entradas, como Inicio   // T37: como Inicio (T38): sin entradas en 4 semanas, sin semanas cumplidas
   function mesHtml(){
     if (!MUR) return '';
     const n = mesMarcas(), c = eqFlow ? 'url(#mmFlow)' : eqCol, dk = !$('.app').matches('[data-mode="light"]');

@@ -77,11 +77,11 @@
 //#bloque 250
   // ----- Tu mes en Inicio: 4 segmentos, uno por semana del mes (apagado · tenue = cumplida · pleno con ⚡ = completa) -----
   // Semanas cumplidas de este mes, en orden, con si fueron completas (cada semana cuenta para el mes de su jueves)
+  // Semanas cumplidas de este mes antes de la actual, de las entradas (cada semana cuenta para el mes de su jueves; T41, fila 2)
+  function mesPrev(){ const lun = (todayWd + 6) % 7, L = []; for (let w = 5; w >= 1; w--) { const ini = lun + 7 * w; if (diaAtras(ini - 3).getMonth() !== ahora().getMonth()) continue; let n = 0; for (let c = 0; c < 7; c++) if (entrenoDia.has(ini - c)) n++; if (n >= META_SEM) L.push(true); } return L; }
   function mesSemanas(){
     if (!MUR) return [];
-    const pm = sinRitmo() ? 0 : MUR.prevMes;   // T38: quien no entró en 4 semanas no trae semanas cumplidas de este mes
-    let L = (MUR.prevW || []).slice(0, pm);
-    while (L.length < pm) L.push(false);
+    const L = mesPrev().map((x, i) => (MUR.prevW || [])[i] || false);   // T41 (fila 2): de las entradas, la misma fuente que Tu ritmo
     if (semCumplida()) L.push(semCompleta());
     if (MUR.cerrado) { while (L.length < 3) L.push(false); }
     return L.slice(0, 4);
@@ -141,6 +141,25 @@
       row('?', 'var(--muted)', 'Lo que no mide', V().noMide);
     $('#fdPausa').hidden = !pausa;
     if (pausa) $('#fdPausa').textContent = 'Tu plan está pausado del ' + ddmm(pausa.desde) + ' al ' + ddmm(pausa.hasta) + ': mientras tanto ' + V().tu + vb(' no baja', ' no bajan') + ' (' + v + ').';
+
+    if (LET_ON) letDet();   // T41: el detalle, en letras
+  }
+  // T41 · El detalle de Tu ritmo en letras: la palabra, la regla en frases y las cuatro palabras. Sin número, sin curva, sin "de 100".
+  function letDet(){
+    const LT = letEstado(), zs = zonas(), nom = V().nom, last = zs.length - 1;
+    $('#fdSub').textContent = 'Cuán seguido venís: cada entrada prende una letra';
+    $('#fdHead').innerHTML = '<div class="stack" style="gap:8px;align-items:flex-start"><span class="fhito' + (LT.ci === last && LT.n ? ' flow' : '') + '" style="color:' + (LT.n ? zs[LT.ci][2] : 'var(--muted)') + '" role="img" aria-label="' + nom + ': ' + (LT.n ? zs[LT.ci][1] + ', ' + LT.lit + ' de ' + LET_T[LT.ci] + ' letras prendidas.' : 'todas las letras apagadas.') + '">' + letWord(LT) + '</span>' + letLinea(LT) +
+      '<span class="small muted" style="line-height:1.45">' + letMsg(LT) + '</span></div>';
+    $('#fdMetaTxt').textContent = 'Tu meta es para Tu semana y Tu mes.' + (LET.tope ? ' Las letras cuentan ' + letTopeTxt() + ' para todos: subir la meta no las acelera.' : '') + (META_PROX ? ' Desde el lunes ' + lunesProx() + ', tu meta es ' + META_PROX + '.' : ' Si la cambiás, rige desde el lunes.');
+    $('#fdZonas').innerHTML = zs.map((q, i) => { const cur = LT.n > 0 && LT.ci === i, sem = Math.ceil(LET_A[i + 1] / Math.min(2, letTope()));
+      return '<div class="zrow' + (cur ? ' cur' : '') + '"><i' + (i === last ? ' class="flow"' : '') + ' style="background:' + q[2] + '"></i><span><b>' + q[1] + (cur ? ' · estás acá' : '') + '</b><small>Viniendo dos veces por semana desde cero, se completa en la semana ' + sem + '</small></span><span class="small muted">' + LET_T[i] + ' letras</span></div>'; }).join('');
+    const row = (sym, col, t, d) => '<div class="howrow"><span style="color:' + col + ';font-weight:700;width:30px;flex-shrink:0;text-align:center">' + sym + '</span><span><b>' + t + '</b>' + d + '</span></div>';
+    $('#fdHow').innerHTML = row('+', 'var(--dat)', 'Cada entrada prende una letra', 'Entrás por el molinete, en cualquier sede.' + (LET.tope ? ' ' + Cap(letTopeTxt()) + '; las demás cuentan en Tu semana.' : '') + ' La letra se prende cuando llega tu entrada, a la mañana siguiente.') +
+      row('−', 'var(--orange)', 'Una semana sin venir apaga tres', 'Nunca se apaga una letra en una semana en que viniste.') +
+      row('=', 'var(--blue)', 'No cuenta cuando no depende de vos', 'Si tu sede cerró o pausaste tu plan la mayor parte de la semana, esa semana no apaga nada. Un feriado suelto no alcanza: quedan seis días para venir.') +
+      row('13', 'var(--txt)', 'Tus primeros tres meses', 'Si recién te asociaste, en tus primeras 13 semanas no se apaga ninguna. Las semanas en pausa no las consumen.') +
+      row('?', 'var(--muted)', 'Lo que no mide', V().noMide);
+    if (pausa) $('#fdPausa').textContent = 'Tu plan está pausado del ' + ddmm(pausa.desde) + ' al ' + ddmm(pausa.hasta) + ': mientras tanto no se apaga ninguna letra.';
   }
   $('#fdMeta').addEventListener('click', e => {
     const b = e.target.closest('[data-m]'); if (!b || b.disabled) return; const m = +b.dataset.m; if (m === (META_PROX || META_SEM)) return;
@@ -167,7 +186,7 @@
     const fu = typeof chkFuHtml === 'function' ? chkFuHtml() : '';
     if (!chq) {
       $('#prepAsk').hidden = true;
-      $('#hoyRow').innerHTML = mm === 'sesion' ? '' : '<span class="hdot" style="background:var(--dat)"></span><span style="flex:1">' + (mm === 'descanso' ? '<strong>Semana cumplida ⚡</strong> <span class="muted">Viniste ' + vez(WK.vis) + ' esta semana.</span>' : '<strong>Entrenaste hoy ⚡</strong> <span class="muted">Tu visita se suma cuando llegue tu entrada.</span>') + '</span>';
+      $('#hoyRow').innerHTML = mm === 'sesion' ? '' : '<span class="hdot" style="background:var(--dat)"></span><span style="flex:1">' + (mm === 'descanso' ? '<strong>Semana cumplida ⚡</strong> <span class="muted">Viniste ' + vez(WK.vis) + ' esta semana.</span>' : '<strong>Entrenaste hoy ⚡</strong> <span class="muted">' + hechoHoy() + 'Tu visita se suma' + (letPromete() ? ' y prende una letra' : '') + ' cuando llegue tu entrada.</span>') + '</span>';
       $('#hoyRow').hidden = mm === 'sesion'; avisosLater(); return; }
     if (!prep.done) { $('#hoyRow').hidden = true; $('#prepAsk').hidden = false; $('#prepAsk').innerHTML = chkHtml(false); avisosLater(); return; }
     $('#prepAsk').hidden = !fu; $('#prepAsk').innerHTML = fu;
@@ -190,6 +209,12 @@
   $('#hoyRow').addEventListener('click', e => {
     if (e.target.closest('#prepRedo')) { chkReset(); renderHoy(); updWhy(); renderEntHoy(); }
   });
+  // T41 (fila 5): qué hizo hoy, de su registro (regTodas, como Hoy y Progreso). Sin registro, nada.
+  function hechoHoy(){
+    let s = null; try { s = regTodas().filter(x => x && x.da === 0).pop(); } catch (_) {} if (!s) return '';
+    const ej = (s.ej || []).filter(e => e.series && e.series.length), se = ej.reduce((a, e) => a + e.series.length, 0);
+    return ej.length ? 'Día ' + s.dk + ' · ' + ej.length + (ej.length === 1 ? ' ejercicio' : ' ejercicios') + ' · ' + se + (se === 1 ? ' serie' : ' series') + (s.min ? ' · ' + s.min + ' min' : '') + '. ' : '';
+  }
   function updWhy(){
     const v = prep.score;
     $('#todayWhy').textContent = v === null ? 'Elegida con lo que registraste: el lunes hiciste piernas.'
@@ -202,21 +227,13 @@
 
   // T38 (67): el aviso antes del horario salió del beta (IN27): lo define Viva Gestión cuando exista.
 
-  // Volumen por músculo (Avanzado): series registradas en los últimos 7 días. Sin promedio ni déficit: sirve para repartir el trabajo.
-  function renderCarga(){
-    if (!$('#volList')) return; // v58: el volumen vive en el informe de Progreso (T12)
-    const g = {};
-    Object.keys(hist).forEach(k => hist[k].forEach(e => { if (diasDesde(e[0]) <= 7) g[lib[k].grupo] = (g[lib[k].grupo] || 0) + lib[k].sets.length; }));
-    const L = Object.keys(g).map(k => [k, g[k]]).sort((a, b) => b[1] - a[1]), mx = L.length ? L[0][1] : 1;
-    $('#volList').innerHTML = !L.length ? '<span class="small muted">Cuando registres tus series, acá ves cómo repartís el trabajo.</span>' : L.map(([n, v]) =>
-      '<div class="restrow"><span style="width:150px;font-size:14px;font-weight:500;line-height:1.25">' + n + '</span><span class="bar"><i style="width:' + Math.round(v / mx * 100) + '%;background:var(--dat)"></i></span><span class="small muted" style="width:70px;text-align:right">' + v + ' series</span></div>').join('');
-  }
+  // T41 (fila 7): sale renderCarga, que leía el historial viejo (hist) para #volList; ese elemento no existe desde la v58 (el volumen vive en Progreso).
   function showSum(sum){
     const kgTxt = sum.kg ? Math.round(sum.kg).toLocaleString('es-AR') + ' kg' : '—';
     PROG_MIN = sum.min;
     $('#sesSumGrid').innerHTML = '<span><b>' + sum.min + ' min</b>Duración</span><span><b>' + sum.series + ' de ' + sum.total + '</b>Series</span>' + (expProg() === 'arranco' ? '' : '<span><b>' + kgTxt + '</b>Levantados</span>');
     $('#sesKcal').textContent = !sum.series ? 'No registraste series hoy. Tocá el tilde de cada serie y acá ves lo que hiciste.' : '';
-    $('#sesForma').hidden = false; $('#sesForma').innerHTML = '<span><strong>Tu visita se suma cuando llegue tu entrada.</strong></span>';
+    $('#sesForma').hidden = false; $('#sesForma').innerHTML = '<span><strong>Tu visita se suma' + (letPromete() ? ' y prende una letra' : '') + ' cuando llegue tu entrada.</strong></span>';   // T41 (R1)
     $('#sesSum').hidden = false;
   }
 
@@ -267,10 +284,47 @@
   $('#sedeChip').addEventListener('click', () => { renderOcc(); $('#occSheet').hidden = false; });
   $('#occX').addEventListener('click', () => { $('#occSheet').hidden = true; });
   $('#occSheet').addEventListener('click', e => { if (e.target.id === 'occSheet') $('#occSheet').hidden = true; });
+  // ===== T41 (fila 6) · Tu evolución vuelve a Inicio (Juanjo, 4/12): la caja de antes del 29/11, arriba de Tu rutina hoy.
+  // Con medición: primero el permiso (biometría, piso); con el sí, el dato contra la propia primera medición. Sin medición: la consulta con la nutricionista, cerrable y sin insistir.
+  var EVO_IN = true, FIT_OK = false, fitOkNo = false;   // EVO_IN: en el panel, "Escondida" es lo del 29/11
+  const IB_UF = () => IB[nIB - 1].f;
+  function renderEvo(){
+    if (!$('#fitBox')) return;
+    $('#fitTrend').innerHTML = nIB ? fitTrendTxt() : '';
+    $('#fitNov').textContent = FIT_NOV ? (nIB === 1 ? 'tu punto de partida' : 'medición nueva') : '';
+    $('#fitBox').classList.toggle('nov', !!FIT_NOV);
+    $('#fitOkSi').textContent = nIB === 1 ? 'Ver mi medición' : 'Ver mis mediciones';   // T41: la caja del permiso, sin frase (Juanjo, 4/12): el botón es el pedido; el aviso de privacidad va al confirmar
+    $('#fitOkSi').setAttribute('aria-label', (nIB === 1 ? 'Ver mi medición InBody' : 'Ver mis ' + nIB + ' mediciones InBody') + ' acá. En la app solo las ves vos.');
+    $('#fitPromoTxt').innerHTML = fitPedido ? '<strong>¡Pedida! ⚡</strong> Te escriben por WhatsApp para darte turno.' : 'Lo que la balanza no te cuenta, con la nutricionista.';
+    $('#fitPromoGo').hidden = fitPedido; $('#fitPromoWhat').hidden = fitPedido; $('#fitPromoNo').setAttribute('aria-label', fitPedido ? 'Cerrar' : 'Ahora no');
+  }
+  $('#fitBox').addEventListener('click', () => { FIT_NOV = null; fitFrom = 'inicio'; renderFit(); go('fit'); avisosLater(); });
+  $('#fitOkSi').addEventListener('click', () => { FIT_OK = true; renderEvo(); avisosLater(); toast('Listo. En la app solo las ves vos'); });
+  $('#fitOkNo').addEventListener('click', () => { fitOkNo = true; avisosLater(); toast('Listo. No te lo volvemos a preguntar'); });
+  $('#fitPromoNo').addEventListener('click', () => { fitPromoNo = true; avisosLater(); if (!fitPedido) toast('Listo. No vuelve a aparecer'); });
+  $('#fitPromoWhat').addEventListener('click', () => { $('#fitSheet').hidden = false; });
+  $('#fitPromoGo').addEventListener('click', () => { $('#fitSheet').hidden = false; });   // primero la hoja: qué incluye y que se paga aparte; el pedido sale de ahí
+  // Paneles: Tu evolución en Inicio (sí · escondida) y el permiso (todavía no · dio el sí)
+  $('#evoPick').addEventListener('click', e => { const b = e.target.closest('[data-evo]'); if (!b) return; EVO_IN = b.dataset.evo === '1'; $$('#evoPick .opt').forEach(x => x.setAttribute('aria-pressed', x === b)); avisosLater(); });
+  $('#fokPick').addEventListener('click', e => { const b = e.target.closest('[data-fok]'); if (!b) return; FIT_OK = b.dataset.fok === '1'; fitOkNo = false; $$('#fokPick .opt').forEach(x => x.setAttribute('aria-pressed', x === b)); renderEvo(); avisosLater(); });
+  // ===== T41 (fila 3) · La alta, en sus semanas 1 a 4, abre con "qué hago": Tu rutina hoy (con su profe) arriba de Tu ritmo. "Tu ritmo arriba" (v138) queda en el panel.
+  var INI_ALTA = 'quehago';
+  const altaQueHago = () => INI_ALTA === 'quehago' && NUEVO != null && NUEVO >= 1 && NUEVO <= 4;
+  $('#ialtaPick').addEventListener('click', e => { const b = e.target.closest('[data-ialta]'); if (!b) return; INI_ALTA = b.dataset.ialta; $$('#ialtaPick .opt').forEach(x => x.setAttribute('aria-pressed', x === b)); avisosLater(); });
   // Avisos de contexto: como mucho 2 y solo cuando corresponden, en este orden
   function avisosLater(){ clearTimeout(avT); avT = setTimeout(renderAvisos, 0); }
   function renderAvisos(){
     const ref = $('#todayCard'); if (!ref) return;
+    renderEvo();
+    const vf = EVO_IN && nvVer('fit');
+    $('#fitBox').hidden = !(vf && nIB > 0 && FIT_OK && !!FIT_NOV);
+    $('#fitOk').hidden = !(vf && nIB > 0 && !FIT_OK && !fitOkNo);
+    $('#fitPromo').hidden = !(vf && nIB === 0 && !fitPromoNo);
+    { const fc = $('#formaCard'), nc = $('#nvCard'), top = nc && !nc.hidden && nc.nextElementSibling === fc ? nc : fc;
+      if (altaQueHago()) { if (ref.nextElementSibling !== top) top.insertAdjacentElement('beforebegin', ref); }
+      else { const mc = $('#mesCard'); if (mc.compareDocumentPosition(ref) & Node.DOCUMENT_POSITION_PRECEDING) mc.insertAdjacentElement('afterend', ref); }
+      const ev = ['fitBox', 'fitOk', 'fitPromo'].map(i => $('#' + i)).find(e => !e.hidden);
+      if (ev) { if (altaQueHago()) { if (ref.nextElementSibling !== ev) ref.insertAdjacentElement('afterend', ev); } else if (ref.previousElementSibling !== ev) ref.insertAdjacentElement('beforebegin', ev); } }   // Tu evolución: arriba de Tu rutina hoy (con la alta, debajo)
     const cands = [
       ['planAviso', PLAN_AV]
     ];
@@ -284,7 +338,7 @@
     const hr = $('#hoyRow'), ic = $('#iniChk'); if (hr && ic) { const sh = !hr.hidden && !!hr.textContent.trim() && !/Preparación/.test(hr.textContent); ic.hidden = !sh; if (sh) { const c = hr.cloneNode(true), x = c.querySelector('#prepRedo'); if (x) x.remove(); ic.innerHTML = c.innerHTML; } } // v57 · Inicio muestra el resultado del día, no la pregunta
   }
   muralRender(); renderMatches(); renderEvol(); renderCorr(); renderGente(); syncInt();
-  renderOcc(); renderClases(); renderPlan(); renderNuevo(); renderFit(); renderForma(); renderHoy(); renderCarga(); renderLanding();
+  renderOcc(); renderClases(); renderPlan(); renderNuevo(); renderFit(); renderForma(); renderHoy(); renderLanding();
 
 
 //#bloque 318

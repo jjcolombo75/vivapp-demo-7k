@@ -119,6 +119,9 @@
     $('#todayPlan').hidden = sinRut;
     $('#todayLine').innerHTML = sinRut ? '<b>' + RL.t + '</b><span>' + RL.sub + '</span>' : '<b>Día ' + d.k + ' · ' + d.n.toLowerCase() + '</b><span>' + rutPlano(r) + ' · ' + nL + ' ejercicios · ~' + mL + ' min</span><div class="tdex">' + det + '</div>';
     $('#iniAcc').hidden = true;  // T-R v85 · Empezar vive abajo, a todo el ancho
+    // T41 (fila 4): tu profe, con su cara y la firma con fecha, solo si Viva se lo asignó. Sin profe asignado (Juanjo), nada: quién firmó lo dice el estado de la rutina.
+    let tp = $('#todayProfe'); if (!tp) { tp = document.createElement('div'); tp.id = 'todayProfe'; tp.className = 'tdprofe'; $('#todayLine').parentElement.insertAdjacentElement('afterend', tp); }
+    tp.hidden = !(RE && RE.profe && !RE.ia); if (!tp.hidden) tp.innerHTML = caraHtml(RE.profe) + '<span>Tu profe <b>' + RE.profe + '</b>' + (RE.firmo === RE.profe && RE.cuando ? ' · te armó la rutina el ' + RE.cuando : '') + '</span>';
   }
   // T38 (57): un toque en la tarjeta lleva a Entrenar (o a la sesión, si está abierta)
   $('#todayCard').addEventListener('click', e => { if (!e.target.closest('button, a')) accGo(); });
