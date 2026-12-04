@@ -3,7 +3,7 @@
    Todo vive en memoria y se pierde al recargar. Los datos y su forma están en js/datos.js.
    Una regla de armado: al salir o cerrarse la sesión, #main queda vacío. Nada de un profe queda en la pantalla ni en el documento. */
 (function () {
-  var V = '6';   // versión publicada: también en index.html (?v=) y en la fila de T30 de docs/estado.md
+  var V = '7';   // versión publicada: también en index.html (?v=) y en la fila de T30 de docs/estado.md
   var PIN_DEMO = '1234';   // el ingreso (usuario, PIN, tablet compartida) lo resuelve Viva Gestión: el PIN no es un dato del modelo
   var VP = window.VP, DIA = VP.DIA, EJ = VP.EJ, MQ = VP.MAQUINAS, ymd = VP.ymd;
   var T2 = window.VPT2 = { vistas: {}, hojas: {} };   // la tanda 2 (buzón, mis alumnos, ejercicios, avisos) vive en js/tanda2.js y se engancha acá

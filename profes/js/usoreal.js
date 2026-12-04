@@ -159,7 +159,40 @@
   var LS = 'vivapp.profe.opinion', T0 = Date.now();
   var O = (function () { try { return JSON.parse(localStorage.getItem(LS)) || {}; } catch (e) { return {}; } })();
   if (O.on === undefined) O.on = true;
-  O.notas = O.notas || []; O.tareas = O.tareas || {};
+  O.notas = O.notas || []; O.tareas = O.tareas || {}; O.enc = O.enc || {};
+  // ---- La encuesta (v7): diez pasos cortos, ninguno obligatorio; cada toque se guarda y se retoma donde quedó. Frases revisadas con user-research (ticket T30) ----
+  var AC = ['Nada de acuerdo', 'Poco', 'Ni sí ni no', 'Bastante', 'Muy de acuerdo'];
+  var SUS = ['Creo que usaría esta app seguido.', 'La encontré más complicada de lo necesario.', 'Me resultó fácil de usar.', 'Creo que necesitaría que alguien me ayude para poder usarla.',
+    'Las distintas partes de la app están bien conectadas entre sí.', 'Encontré cosas que funcionan distinto en distintos lugares.', 'Me imagino que la mayoría de los profes aprendería a usarla muy rápido.',
+    'Me resultó engorrosa de usar.', 'Me sentí con confianza usándola.', 'Tuve que aprender muchas cosas antes de poder arrancar.'];
+  var FUN = [['armar', 'Armar la rutina'], ['alumnos', 'Mis alumnos'], ['buzon', 'Buzón'], ['llamados', 'Llamados de la sala'], ['hacer', 'Por hacer']];
+  var PANTS = ['En ninguna', 'Entrada (nombre y PIN)', 'Por hacer', 'Armar la rutina', 'Ficha del alumno', 'Buzón', 'Mis alumnos', 'Ejercicios'];
+  function q1(k, t, ops, multi) { return { k: k, t: t, ops: ops, multi: !!multi }; }
+  function qt(k, t) { return { k: k, t: t, txt: true }; }
+  var PASOS = [
+    { t: 'Tu trabajo hoy', p: 'Para leer el resto de tus respuestas.', q: [q1('t_alumnos', '¿A cuántos alumnos les armás rutina por semana?', ['Ninguno', '1 a 5', '6 a 15', 'Más de 15']),
+      q1('t_como', '¿Cómo la armás hoy? (podés marcar varias)', ['Papel', 'Planilla', 'Una app', 'De memoria', 'Otra'], true), q1('t_tiempo', '¿Cuánto te lleva armar una?', ['Menos de 5 min', '5 a 15 min', '15 a 30 min', 'Más de 30 min'])] },
+    { t: 'Facilidad · 1 de 2', p: 'Cuánto estás de acuerdo con cada frase, de 1 (nada) a 5 (muy de acuerdo).', sus: [0, 1, 2, 3, 4] },
+    { t: 'Facilidad · 2 de 2', p: 'Cuánto estás de acuerdo con cada frase, de 1 (nada) a 5 (muy de acuerdo).', sus: [5, 6, 7, 8, 9] },
+    { t: 'Cada parte de la app', p: 'Si no la probaste, marcá "No lo probé".', fun: true },
+    { t: 'Moverte por la app', q: [qt('nav_busco', '¿Hubo algo que buscaste y no encontraste?'), q1('nav_perdi', '¿Hubo alguna pantalla donde no supiste qué hacer? (podés marcar varias)', PANTS, true)] },
+    { t: 'El tiempo', q: [q1('tiempo', 'Armar una rutina acá, comparado con cómo lo hacés hoy:', ['Más rápido', 'Igual', 'Más lento', 'No armé ninguna'])] },
+    { t: 'Agregar y sacar', q: [qt('sirvio', '¿Qué te sirvió, si algo?'), qt('sacarias', '¿Qué sacarías?'), qt('falta', '¿Qué le falta, si le falta algo?')] },
+    { t: 'Tu criterio', q: [qt('criterio', '¿Algo de la app te pide hacer algo que, como profe, no harías?')] },
+    { t: 'Dónde la usarías', q: [q1('donde', '¿Dónde la usarías? (podés marcar varias)', ['Tablet de la sala', 'Teléfono', 'Computadora en casa'], true)] },
+    { t: 'Una sola, al final', q: [q1('usaria', 'Si mañana estuviera en la sala, ¿la usarías?', ['Sí', 'Solo si me obligan', 'No'])] }
+  ];
+  var ENC = null;   // paso abierto de la encuesta, o null
+  function respondido(i) {
+    var P = PASOS[i], e = O.enc;
+    if (P.sus) return P.sus.some(function (j) { return e['sus' + (j + 1)]; });
+    if (P.fun) return FUN.some(function (f) { return e['f_' + f[0] + '_uso']; });
+    return P.q.some(function (q) { var v = e[q.k]; return q.multi ? v && v.length : !!v; });
+  }
+  function nResp() { return PASOS.filter(function (x, i) { return respondido(i); }).length; }
+  function sus() {   // SUS: solo con las 10 respondidas (regla del método). Impares: valor − 1; pares: 5 − valor; la suma × 2,5
+    var t = 0; for (var j = 1; j <= 10; j++) { var v = O.enc['sus' + j]; if (!v) return null; t += j % 2 ? v - 1 : 5 - v; } return t * 2.5;
+  }
   var ABIERTA = false, PEND = null, MSG = '', VERSION = (document.querySelector('script[src*="app.js?v="]') || { src: '' }).src.split('v=')[1] || '';
   function guardar() { try { localStorage.setItem(LS, JSON.stringify(O)); } catch (e) {} }
   function ymd(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
@@ -201,7 +234,11 @@
     '#opBtn .punto{margin-left:6px}#opHoja{align-items:center}#opHoja .hc{max-width:620px;max-height:calc(100% - 24px);overflow-y:auto;box-sizing:border-box}#opHoja .opcal{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#opHoja .opcal .btn{min-height:52px}' +
     '#opHoja input[type=text]{width:100%;box-sizing:border-box;min-height:48px;padding:0 12px;border-radius:8px;border:1px solid var(--borde);background:var(--fondo);color:var(--texto);font-size:16px}' +
     '#opHoja .optar{display:flex;flex-direction:column;gap:8px}#opHoja .opt1{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--borde);border-radius:8px}' +
-    '#opHoja .opt1 .ft{flex:1}#opHoja .opt1 .btn{min-height:44px;font-size:14px}#opHoja .opok{color:var(--exito);font-weight:700}#opHoja p{margin:0;color:var(--tenue);line-height:1.4}#opHoja .opsec{display:flex;flex-direction:column;gap:10px;margin-top:14px}';
+    '#opHoja .opt1 .ft{flex:1}#opHoja .opt1 .btn{min-height:44px;font-size:14px}#opHoja .opok{color:var(--exito);font-weight:700}#opHoja p{margin:0;color:var(--tenue);line-height:1.4}#opHoja .opsec{display:flex;flex-direction:column;gap:10px;margin-top:14px}' +
+    '#opHoja .opch{display:flex;flex-wrap:wrap;gap:8px}#opHoja .opch .btn{min-height:48px;font-size:15px}#opHoja .opch .btn[aria-pressed=true]{background:var(--acento);border-color:var(--acento);color:var(--fondo)}' +
+    '#opHoja .opsus{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}#opHoja .opsus .btn{min-height:48px;padding:0}#opHoja .opq{display:flex;flex-direction:column;gap:8px;padding:12px 0;border-top:1px solid var(--borde)}' +
+    '#opHoja .opq b{font-size:16px}#opHoja .opesc{display:flex;justify-content:space-between;font-size:12px;color:var(--tenue)}#opHoja textarea{width:100%;box-sizing:border-box;min-height:64px;padding:10px 12px;border-radius:8px;border:1px solid var(--borde);background:var(--fondo);color:var(--texto);font:inherit;font-size:16px;resize:none}' +
+    '#opHoja .opnav{display:flex;gap:8px;justify-content:space-between;margin-top:14px;position:sticky;bottom:-20px;background:var(--panel);padding:10px 0}';
   document.head.appendChild(st);
   var btn = document.createElement('button');
   btn.id = 'opBtn'; btn.type = 'button'; btn.setAttribute('aria-label', 'Tu opinión: anotar qué te parece esta pantalla y mandárselo a Juanjo');
@@ -224,7 +261,30 @@
   setInterval(ubicar, 400);
 
   // ---- La hoja ----
+  function ch(k, v, multi, lbl) {
+    var e = O.enc[k], on = multi ? (e || []).indexOf(v) >= 0 : e === v;
+    return '<button class="btn" data-op="r" data-k="' + k + '" data-v="' + h(String(v)) + '"' + (multi ? ' data-m="1"' : '') + ' aria-pressed="' + on + '">' + h(lbl || String(v)) + '</button>';
+  }
+  function pintarEnc() {
+    var P = PASOS[ENC], o = '<div class="hc"><div class="hh"><h2 id="opT">Encuesta · ' + (ENC + 1) + ' de ' + PASOS.length + '</h2><button class="btn" data-op="encX">Seguir después</button></div>';
+    o += '<b>' + h(P.t) + '</b>' + (P.p ? '<p>' + h(P.p) + '</p>' : '');
+    if (P.sus) P.sus.forEach(function (j) {
+      o += '<div class="opq"><b>' + h(SUS[j]) + '</b><div class="opch opsus" role="group" aria-label="' + h(SUS[j]) + '">' + [1, 2, 3, 4, 5].map(function (v) { return ch('sus' + (j + 1), v, false, String(v)); }).join('') + '</div><span class="opesc"><span>1 · nada de acuerdo</span><span>5 · muy de acuerdo</span></span></div>';
+    });
+    if (P.fun) FUN.forEach(function (f) {
+      var u = O.enc['f_' + f[0] + '_uso'];
+      o += '<div class="opq"><b>' + h(f[1]) + '</b><span>¿Lo usarías en un turno real?</span><div class="opch" role="group">' + ['Sí', 'A veces', 'No', 'No lo probé'].map(function (v) { return ch('f_' + f[0] + '_uso', v); }).join('') + '</div>' +
+        (u && u !== 'No lo probé' ? '<span>¿Te ahorra o te suma trabajo?</span><div class="opch" role="group">' + ['Ahorra', 'Igual', 'Suma'].map(function (v) { return ch('f_' + f[0] + '_trab', v); }).join('') + '</div>' : '') + '</div>';
+    });
+    (P.q || []).forEach(function (q) {
+      o += '<div class="opq"><b>' + h(q.t) + '</b>' + (q.txt ? '<textarea data-ek="' + q.k + '" maxlength="300" rows="2" aria-label="' + h(q.t) + '">' + h(O.enc[q.k] || '') + '</textarea>' :
+        '<div class="opch" role="group" aria-label="' + h(q.t) + '">' + q.ops.map(function (v) { return ch(q.k, v, q.multi); }).join('') + '</div>') + '</div>';
+    });
+    o += '<div class="opnav"><button class="btn" data-op="encP" data-v="-1"' + (ENC ? '' : ' disabled') + '>‹ Atrás</button>' + (ENC < PASOS.length - 1 ? '<button class="btn pri" data-op="encP" data-v="1">Siguiente ›</button>' : '<button class="btn pri" data-op="encX">Terminar</button>') + '</div></div>';
+    hoja.innerHTML = o;
+  }
   function pintar() {
+    if (ENC !== null) { pintarEnc(); return; }
     var c = PEND || contexto(), o = '<div class="hc"><div class="hh"><h2 id="opT">Tu opinión</h2><button class="btn" data-op="x">Cerrar</button></div>';
     if (!O.codigo) {
       o += '<p>Esto es para que le cuentes a Juanjo qué te parece la app, pantalla por pantalla. Lo que anotes queda en este equipo hasta que se lo mandes.</p>' +
@@ -240,30 +300,58 @@
       return '<div class="opt1"><span class="ft"><b>' + (ok ? '<span class="opok">✓ </span>' : '') + h(t[1]) + '</b><p>' + (ok ? 'Hecha a las ' + ok + '.' : h(t[2])) + '</p></span>' +
         (ok ? '<button class="btn" data-op="sobre" data-v="' + t[0] + '">Opinar sobre esta</button>' : t[0] === 'llamado' ? '<button class="btn" data-op="llamado">Empezar</button>' : '') + '</div>';
     }).join('') + '</div></div>';
-    o += '<div class="opsec"><span class="lbl">Tus notas: ' + O.notas.length + ' · código ' + h(O.codigo) + '</span><button class="btn pri" data-op="mandar"' + (O.notas.length || TAREAS.some(function (t) { return O.tareas[t[0]]; }) ? '' : ' disabled') + '>Mandarle a Juanjo</button>' +
+    var nr = nResp();
+    o += '<div class="opsec"><span class="lbl">La encuesta · unos 5 minutos, una sola vez</span><p>' + (nr === PASOS.length ? '✓ Completa. Va con tus notas.' : nr ? 'Respondiste ' + nr + ' de ' + PASOS.length + ' pasos. Seguís donde quedaste.' : 'Diez pasos cortos, ninguno obligatorio. Podés dejarla a medias y seguir otro día.') + '</p>' +
+      '<button class="btn" data-op="enc">' + (nr === PASOS.length ? 'Revisarla' : nr ? 'Seguir la encuesta' : 'Empezar la encuesta') + '</button></div>';
+    o += '<div class="opsec"><span class="lbl">Tus notas: ' + O.notas.length + ' · código ' + h(O.codigo) + '</span><button class="btn pri" data-op="mandar"' + (O.notas.length || nResp() || TAREAS.some(function (t) { return O.tareas[t[0]]; }) ? '' : ' disabled') + '>Mandarle a Juanjo</button>' +
       (MSG ? '<p role="status">' + MSG + '</p>' : '') +
-      '<div class="fl"><button class="btn" data-op="borrar">Borrar mis notas</button><button class="btn" data-op="otro">Cambiar el código</button></div></div></div>';
+      '<div class="fl"><button class="btn" data-op="borrar">Borrar todo</button><button class="btn" data-op="otro">Cambiar el código</button></div></div></div>';
     hoja.innerHTML = o;
   }
   function abrir(sobre) {
     PEND = sobre ? { pant: 'Tarea: ' + sobre, mom: 'después de hacerla' } : contexto(); MSG = ''; ABIERTA = true; hoja.hidden = false; pintar(); ubicar();
     var f = $('#opCod') || $('#opTx'); if (f) f.focus();
   }
-  function cerrar() { ABIERTA = false; PEND = null; MSG = ''; hoja.hidden = true; ubicar(); }
+  function cerrar() { ENC = null; ABIERTA = false; PEND = null; MSG = ''; hoja.hidden = true; ubicar(); }
   var CAL = { si: 'Sí', masomenos: 'Más o menos', no: 'No' };
   function texto() {
     var n = TAREAS.filter(function (t) { return O.tareas[t[0]]; });
     return 'Vivapp Profes · opinión de ' + O.codigo + ' · v' + VERSION + ' · ' + dm(ymd(new Date())) + '\n\n' +
       'Tareas: ' + TAREAS.map(function (t) { return t[1] + (O.tareas[t[0]] ? ' ✓' : ' —'); }).join(' · ') + ' (' + n.length + ' de 3)\n\n' +
       '| Fecha | Pantalla | Qué hacía | ¿Te sirve? | Qué le parece |\n|---|---|---|---|---|\n' +
-      O.notas.map(function (b) { return '| ' + dm(b.f) + ' ' + b.h + ' | ' + b.pant + ' | ' + b.mom + ' | ' + CAL[b.cal] + ' | ' + (b.txt ? b.txt.replace(/\|/g, '/') : '—') + ' |'; }).join('\n');
+      O.notas.map(function (b) { return '| ' + dm(b.f) + ' ' + b.h + ' | ' + b.pant + ' | ' + b.mom + ' | ' + CAL[b.cal] + ' | ' + (b.txt ? b.txt.replace(/\|/g, '/') : '—') + ' |'; }).join('\n') + encTexto();
   }
+  function encTexto() {
+    if (!nResp()) return '';
+    var e = O.enc, v = function (k) { var x = e[k]; return x && x.length ? (Array.isArray(x) ? x.join(', ') : String(x)) : '—'; }, s = sus(), o = '\n\nEncuesta (' + nResp() + ' de ' + PASOS.length + ' pasos)\n';
+    o += '1. Tu trabajo: alumnos por semana ' + v('t_alumnos') + ' · cómo arma ' + v('t_como') + ' · cuánto tarda ' + v('t_tiempo') + '\n';
+    o += '2. Facilidad (SUS, 1 a 5): ' + SUS.map(function (x, j) { return (j + 1) + ':' + (e['sus' + (j + 1)] || '—'); }).join(' ') + ' → ' + (s === null ? 'incompleto (hacen falta las 10)' : s + ' de 100') + '\n';
+    o += '3. Por parte: ' + FUN.map(function (f) { return f[1] + ' ' + v('f_' + f[0] + '_uso') + (e['f_' + f[0] + '_trab'] ? ' / ' + e['f_' + f[0] + '_trab'] : ''); }).join(' · ') + '\n';
+    o += '4. Buscó y no encontró: ' + v('nav_busco') + ' · no supo qué hacer en: ' + v('nav_perdi') + '\n';
+    o += '5. Tiempo, comparado con hoy: ' + v('tiempo') + '\n';
+    o += '6. Le sirvió: ' + v('sirvio') + ' · sacaría: ' + v('sacarias') + ' · le falta: ' + v('falta') + '\n';
+    o += '7. Algo que como profe no haría: ' + v('criterio') + '\n8. Dónde la usaría: ' + v('donde') + '\n9. Si mañana estuviera en la sala: ' + v('usaria');
+    return o.replace(/\|/g, '/');
+  }
+  hoja.addEventListener('input', function (e) { var k = e.target.dataset && e.target.dataset.ek; if (k) { O.enc[k] = e.target.value.trim(); guardar(); } });
   hoja.addEventListener('click', function (e) {
     var b = e.target.closest('[data-op]');
     if (e.target === hoja) { cerrar(); return; }
     if (!b) return;
     var k = b.dataset.op;
     if (k === 'x') cerrar();
+    else if (k === 'enc') { var i0 = 0; while (i0 < PASOS.length - 1 && respondido(i0)) i0++; ENC = nResp() === PASOS.length ? 0 : i0; pintar(); hoja.querySelector('.hc').scrollTop = 0; }
+    else if (k === 'encP') { ENC = Math.max(0, Math.min(PASOS.length - 1, ENC + +b.dataset.v)); pintar(); hoja.querySelector('.hc').scrollTop = 0; }
+    else if (k === 'encX') { ENC = null; MSG = ''; pintar(); pintarBoton(); }
+    else if (k === 'r') {
+      var kk = b.dataset.k, vv = /^sus/.test(kk) ? +b.dataset.v : b.dataset.v;
+      if (b.dataset.m) { var arr = O.enc[kk] || [], i = arr.indexOf(vv); if (i >= 0) arr.splice(i, 1); else arr.push(vv);
+        if (kk === 'nav_perdi') arr = vv === 'En ninguna' && i < 0 ? ['En ninguna'] : arr.filter(function (x) { return x !== 'En ninguna' || vv === 'En ninguna'; });
+        O.enc[kk] = arr; }
+      else O.enc[kk] = O.enc[kk] === vv ? null : vv;   // tocar de nuevo la misma, la saca: ninguna es obligatoria
+      if (/_uso$/.test(kk) && O.enc[kk] === 'No lo probé') O.enc[kk.replace('_uso', '_trab')] = null;
+      var sc = hoja.querySelector('.hc').scrollTop; guardar(); pintar(); hoja.querySelector('.hc').scrollTop = sc;
+    }
     else if (k === 'cod') {
       var v = String(($('#opCod') || {}).value || '').trim().toUpperCase();
       if (!/^P\d{1,2}$/.test(v)) { MSG = 'El código es una P y un número: P1, P2… Te lo pasa Juanjo.'; pintar(); return; }
@@ -286,7 +374,7 @@
       }
     } else if (k === 'borrar') {
       if (b.dataset.ok !== '1') { b.dataset.ok = '1'; b.textContent = 'Tocá de nuevo para borrar'; return; }
-      O.notas = []; O.tareas = {}; T0 = Date.now(); guardar(); pintarBoton(); MSG = 'Borradas.'; pintar();
+      O.notas = []; O.tareas = {}; O.enc = {}; T0 = Date.now(); guardar(); pintarBoton(); MSG = 'Borradas.'; pintar();
     } else if (k === 'otro') { O.codigo = null; guardar(); pintar(); }
   });
   hoja.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.id === 'opCod') hoja.querySelector('[data-op=cod]').click(); if (e.key === 'Escape') cerrar(); });
@@ -299,6 +387,6 @@
       '<div class="fl"><button class="tg' + (O.on ? ' on' : '') + '" data-a="opOn" role="switch" aria-checked="' + !!O.on + '"><span class="sw' + (O.on ? ' on' : '') + '"><i></i></span>Tu opinión</button></div>';
   };
   a.AD.opOn = function () { O.on = !O.on; guardar(); a.pintarDemo(); ubicar(); };
-  window.VPop = { O: function () { return O; }, texto: texto, contexto: contexto };   // para las pruebas
+  window.VPop = { O: function () { return O; }, texto: texto, contexto: contexto, sus: sus };   // para las pruebas
   pintarBoton(); ubicar();
 })();
