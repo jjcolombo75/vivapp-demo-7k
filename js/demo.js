@@ -720,6 +720,9 @@
          it('Voy solo y cardio afuera, confirmado', 'eqFila · decl', '<div class="cmbox">' + comoFilas({ partes:PT(1, 0, 15, 0, 12, { decl:true, af:'si' }) }) + '</div>') +
          it('Cardio afuera, pendiente', 'comoFilas', '<div class="cmbox">' + comoFilas({ partes:PT(1, 15, 15, 0, 12, { af:'pend' }) }) + '</div>') +
          it('Marcas: completa · a medias · sin activación en la rutina · declarada', 'eqMarca', '<span class="cmmk">' + [PT(1, 15, 15, 12, 12), PT(0, 12, 15, 8, 12), PT(null, 9, 9, 12, 12), PT(1, 0, 12, 0, 12, { decl:true, af:'si' })].map(p => '<span class="cmmkb">' + eqMarca(p) + '</span>').join('') + '</span>');
+    h += H('Círculo del espectro (T-R v163): Desafíos y Comenzar son la misma pieza') +
+         it('Desafíos (Social) · Comenzar · Seguir', '.circesp', '<span class="pzcirc">' + [['', '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M15 5h4v4M19 19 5 5M5 9V5h4"/></svg>', 'Desafíos'], ['toca', ICO_PLAY, 'Comenzar'], ['curso', ICO_SEG2, 'Seguir']].map(c => '<span class="circesp"' + (c[0] ? ' data-ce="' + c[0] + '"' : '') + '>' + c[1] + '<span>' + c[2] + '</span></span>').join('') + '</span>') +
+         it('Listo · Nada para hoy · Apagado (quietos)', '.circesp[data-ce]', '<span class="pzcirc">' + [['hecha', ICO_OK, 'Listo'], ['nada', ICO_PLAY, 'Comenzar'], ['off', ICO_PLAY, 'Comenzar']].map(c => '<span class="circesp" data-ce="' + c[0] + '">' + c[1] + '<span>' + c[2] + '</span></span>').join('') + '</span>');
     h += H('La cara de un profe · una inicial, nunca una foto real en la maqueta (T36)') +
          it('Grande, con el nombre debajo (38 px): "En la sala ahora"', 'caraHtml(nombre)', '<span class="caras">' + ['Lucas', 'Caro', 'Nico'].map(n => '<span class="carai">' + caraHtml(n) + n + '</span>').join('') + '</span>') +
          it('Chica, junto a un nombre (22 px): quién firmó, la nota', "caraHtml(nombre, 'sm')", '<span class="small muted">' + caraHtml('Lucas', 'sm') + 'Firmada por Lucas el 2/11</span>');
@@ -825,7 +828,7 @@
 //#bloque 354
   // ===== T35 · v131 · Panel · Layout: dock, encabezado de íconos, mensajes (solo dibujo) y vidrio (css/layout.css).
   // T39 · v140 (Juanjo, 3/12): el defecto pasa a ser el dock (v141: medio afuera, dockm), íconos y mensajes visible; lo anterior queda elegible. Sin atributos, el CSS sigue siendo el de antes.
-  var T35 = { barra:'dockg', enc:'iconos', msj:'1', vid:'c', tab:'dock', cta:'beta', dT:10, dB:22, dR:50, cT:5, cB:0, cR:50 };   // T39 v145: Vidrio calmo por defecto (vid 'c'); '1' el del 27/11; '0' Tubos
+  var T35 = { barra:'dockd', enc:'iconos', msj:'1', vid:'c', tab:'dock', cta:'beta', dT:10, dB:22, dR:50, cT:5, cB:0, cR:50 };   // T39 v145: Vidrio calmo por defecto (vid 'c'); '1' el del 27/11; '0' Tubos
   const T35_ATR = { enc:['enc', 'hoy'], msj:['msj', '0'], tab:['vtab', 'simple'], cta:['cuenta', 'beta'] };   // vid va aparte: calmo y 27/11 son el mismo data-vidrio="1" con otros valores
   const T35_VAL = { c:{ cT:5, cR:50, cB:0, dT:10, dR:50 }, '1':{ cT:52, cR:100, cB:1, dT:27, dR:100 } };   // Vidrio calmo (T39, medido) y el del 27/11 (Juanjo)
   function t35Valores(){ const v = T35_VAL[T35.vid]; if (!v) return; Object.assign(T35, v);
@@ -843,7 +846,7 @@
     const d = $('.app').dataset;
     Object.keys(T35_ATR).forEach(k => { const [a, def] = T35_ATR[k]; if (T35[k] === def) delete d[a]; else d[a] = T35[k]; });
     if (T35.vid === '0') delete d.vidrio; else d.vidrio = '1';
-    const DPAL = { dockp:'a', dockc:'c', dockm:'m', dockg:'g' };   // dockg: solo el ícono, grande (el defecto)   // dockp: la palabra debajo · dockc: la palabra adentro · dockm: medio afuera
+    const DPAL = { dockp:'a', dockc:'c', dockm:'m', dockg:'g', dockd:'d' };   // T-R v163: dockd, como Desafíos (el defecto)   // dockg: solo el ícono, grande (el defecto)   // dockp: la palabra debajo · dockc: la palabra adentro · dockm: medio afuera
     if (T35.barra === 'hoy') { delete d.barra; delete d.dpal; } else { d.barra = 'dock'; if (DPAL[T35.barra]) d.dpal = DPAL[T35.barra]; else delete d.dpal; }
     ['barra', 'enc', 'msj', 'vid', 'tab', 'cta'].forEach(k => $$('#t35Rows [data-t35="' + k + '"] [data-v]').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === T35[k])));
     if (T35.vid !== '0') t35Vars();
@@ -878,7 +881,7 @@
     if (k === 'vid') { toast({ c:'Estética Vidrio calmo: los deslizadores están abajo', '1':'Vidrio del 27/11: los deslizadores están abajo', '0':'Estética Tubos' }[T35.vid]); return; }   // el panel queda abierto para los deslizadores
     if (k === 'cta') { renderAvisoPlan(); dmFin('plan', { beta:'Tu cuenta para el beta', full:'Tu cuenta completa (T3): pagar, renovar, cambiar, pausar' }[T35.cta]); return; }
     if (k === 'tab') { dmFin('hoy', { simple:'Pestañas de Entrenar simples', dock:'Pestañas de Entrenar como el dock de vidrio' }[T35.tab] + u); return; }
-    dmFin(t35Dest(), { barra:{ hoy:'Barra como antes', dock:'Barra: dock sin palabra (27/11)', dockp:'Barra: dock con la palabra debajo', dockc:'Barra: dock, la palabra adentro del botón', dockm:'Barra: dock, el botón medio afuera', dockg:'Barra: dock, botón grande solo con el ícono' }, enc:{ hoy:'Encabezado como antes', iconos:'Encabezado: íconos sueltos' }, msj:{ '0':'Mensajes oculto', '1':'Mensajes: solo dibujo para el dueño' }, tab:{ simple:'Pestañas de Entrenar simples', dock:'Pestañas de Entrenar como el dock' } }[k][T35[k]] + u);
+    dmFin(t35Dest(), { barra:{ hoy:'Barra como antes', dock:'Barra: dock sin palabra (27/11)', dockp:'Barra: dock con la palabra debajo', dockc:'Barra: dock, la palabra adentro del botón', dockm:'Barra: dock, el botón medio afuera', dockg:'Barra: dock, botón grande solo con el ícono', dockd:'Barra: dock, Comenzar como Desafíos' }, enc:{ hoy:'Encabezado como antes', iconos:'Encabezado: íconos sueltos' }, msj:{ '0':'Mensajes oculto', '1':'Mensajes: solo dibujo para el dueño' }, tab:{ simple:'Pestañas de Entrenar simples', dock:'Pestañas de Entrenar como el dock' } }[k][T35[k]] + u);
   });
   $('#t35Sl').addEventListener('input', e => { const x = e.target.closest('[data-t35sl]'); if (!x) return;
     T35[x.dataset.t35sl] = +x.value; x.nextElementSibling.textContent = x.value + (/[TR]$/.test(x.dataset.t35sl) ? ' %' : ' px'); t35Vars(); });

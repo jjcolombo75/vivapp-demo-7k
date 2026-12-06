@@ -67,6 +67,18 @@
 .app[data-barra="dock"][data-dpal="g"] #nav>.navacc .nai svg{width:25px;height:25px}
 .app[data-barra="dock"][data-dpal="g"] #nav>.navacc .nal{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
+/* d · Como Desafíos (T-R v163, Juanjo 6/12; el defecto): el círculo es la pieza .circesp de 76, con el ícono y el nombre adentro.
+   Sobresale 10 px arriba del dock de 72 (queda 6 px sobre su borde de abajo); el contenido y lo flotante suben esos 10 (--dkx). */
+.app[data-barra="dock"][data-dpal="d"]{--dkx:10px}
+.app[data-barra="dock"][data-dpal="d"] #nav>.navacc{align-self:start;margin:-10px 0 0;width:76px;height:76px;min-width:0;gap:3px;justify-content:center;border-radius:50%;font-size:11px;font-weight:800}
+.app[data-barra="dock"][data-dpal="d"] #nav>.navacc:not([data-ce="nada"]):not([data-ce="off"]){color:#fff}
+.app[data-barra="dock"][data-dpal="d"] #nav>.navacc[data-ce="nada"]{color:#c4cbd8}
+.app[data-barra="dock"][data-dpal="d"] #nav>.navacc[data-ce="off"]{color:rgba(143,153,171,.8)}
+.app[data-barra="dock"][data-dpal="d"] #nav>.navacc .nai{position:static;width:24px;height:24px;border:0!important;border-radius:0;background:none!important;box-shadow:none!important;animation:none!important;color:inherit!important}
+.app[data-barra="dock"][data-dpal="d"] #nav>.navacc .nai::before,.app[data-barra="dock"][data-dpal="d"] #nav>.navacc .nai::after,.app[data-barra="dock"][data-dpal="d"] #nav>.navacc .nai>.nvx{display:none!important}
+.app[data-barra="dock"][data-dpal="d"] #nav>.navacc .nai svg{width:24px;height:24px;filter:none}
+.app[data-barra="dock"][data-dpal="d"] #nav>.navacc .nal{position:static;width:auto;height:auto;overflow:visible;clip:auto;white-space:nowrap;font-size:11px;line-height:13px;font-weight:800;letter-spacing:.02em;color:inherit!important}
+
 /* ===== 2 · Encabezado (D2): íconos sueltos, sin caja, a la derecha: sedes y Tu cuenta (y mensajes, solo dibujo) ===== */
 .app[data-enc="iconos"] .encic{display:flex;align-items:center;gap:0;flex:none}
 .app[data-enc="iconos"] .encb{width:44px;height:44px;padding:0;border:0;background:none;color:var(--txt);display:grid;place-items:center;position:relative;cursor:pointer}

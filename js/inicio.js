@@ -639,7 +639,8 @@
     if (uni) {
       const e = circEstado(), ring = e === 'toca' || e === 'curso';
       const spin = ring && (ANI === 'siempre' || (ANI === 'sesion' && e === 'curso'));
-      na.className = 'navacc' + (ring ? ' ring' : '') + (spin ? ' spin' : '') + (e === 'toca' && ANI !== 'quieto' ? ' hspin' : ''); na.dataset.ce = e;   // v125: con hoy toca, el halo del espectro gira y el anillo queda quieto
+      const hs = e === 'toca' && ANI !== 'quieto', cd = $('.app').dataset.dpal === 'd' && $('.app').dataset.barra === 'dock';   // T-R v163: Como Desafíos, la pieza .circesp
+      na.className = 'navacc' + (ring ? ' ring' : '') + (spin ? ' spin' : '') + (hs ? ' hspin' : '') + (cd ? ' circesp' + (spin || hs ? '' : ' cequieto') : ''); na.dataset.ce = e;   // v125: con hoy toca, el halo del espectro gira y el anillo queda quieto
       na.querySelector('.nai').innerHTML = (e === 'curso' ? ($('.app').dataset.barra === 'dock' ? ICO_SEG2 : ICO_SES) : e === 'hecha' ? ICO_OK : ICO_PLAY) + '<i class="nvx" aria-hidden="true"></i>';
       na.querySelector('.nal').textContent = e === 'curso' ? 'Seguir' : e === 'hecha' ? 'Listo' : 'Comenzar';
       na.setAttribute('aria-label', { toca:'Comenzar: tu sesión de hoy', curso:'Seguir con tu sesión', hecha:'Listo: lo que hiciste hoy', nada:'Comenzar: tu semana ya está cumplida', off:'Comenzar: todavía no hay rutina para hoy' }[e]);
