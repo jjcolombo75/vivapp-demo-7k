@@ -167,7 +167,7 @@
 .app:not([data-mode="light"]) .fitpromo .fitmark b{text-shadow:0 0 12px rgba(255,48,178,.55)}
 .fitpromo .fpbody p{margin:0;font-size:13px;line-height:1.35;color:var(--muted)}
 .fitpromo .fpgo{width:auto;flex-shrink:0;min-height:44px;padding:0 14px;font-size:14px;white-space:nowrap}
-.fitpromo .fpx{flex-shrink:0;width:36px;height:44px;margin:0 0 0 -6px;display:flex;align-items:center;justify-content:center;background:none;border:none;color:var(--muted);border-radius:20px}
+.fitpromo .fpx{flex-shrink:0;width:44px;height:44px;margin:0 -4px 0 -10px;display:flex;align-items:center;justify-content:center;background:none;border:none;color:var(--muted);border-radius:20px}
 /* Al tocar un cuerpo: halo blanco difuso por detrás, como un neón debajo de la tarjeta */
 .card,.tile,.promo,.choice,.gcard,.slide,.passcard,.list,.post,.pcard,.ben,.cup,.sede,.wk,.slot,.rest{transition:box-shadow .45s ease,border-color .45s ease}
 .app[data-cajas="on"] .lit{border-color:rgba(255,255,255,.7)!important;box-shadow:0 0 0 1px rgba(255,255,255,.25),0 0 16px 2px rgba(255,255,255,.45),0 0 44px 10px rgba(255,255,255,.2)!important}

@@ -17,8 +17,8 @@
 .fregla{display:block;margin-top:4px;color:var(--muted)!important;font-weight:500!important}   /* T41 v155: la regla corta junto a la palabra */
 .tdprofe{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:14px;line-height:1.35;color:var(--muted)}.tdprofe b{color:var(--txt)}.tdprofe .cara{flex-shrink:0}   /* T41 (fila 4) */
 .fhito .lt.nueva{animation:ltOn 1.4s ease-out .35s both}   /* T41 (R1): la letra de la visita de ayer, delante del socio */
-.fhito .lt.off{color:var(--line2)!important;-webkit-text-fill-color:var(--line2);-webkit-text-stroke-color:var(--line2);text-shadow:none!important}
-.app[data-mode="light"] .fhito .lt.off{color:#c9ced8!important;-webkit-text-fill-color:#c9ced8;-webkit-text-stroke-color:#c9ced8}
+.fhito .lt.off{color:#6b7080!important;-webkit-text-fill-color:#6b7080;-webkit-text-stroke-color:#6b7080;text-shadow:none!important}   /* T41 (accesibilidad): apagada pero legible, 3:1 */
+.app[data-mode="light"] .fhito .lt.off{color:#8a909c!important;-webkit-text-fill-color:#8a909c;-webkit-text-stroke-color:#8a909c}
 #formaCard .wkq{padding-top:10px;gap:4px}
 #formaCard .eqsvg{max-height:92px}
 #formaCard .fgoal{margin-top:-2px}
