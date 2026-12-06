@@ -67,17 +67,19 @@
 .app[data-barra="dock"][data-dpal="g"] #nav>.navacc .nai svg{width:25px;height:25px}
 .app[data-barra="dock"][data-dpal="g"] #nav>.navacc .nal{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
-/* d · Como Desafíos (T-R v163, Juanjo 6/12; el defecto): el círculo es la pieza .circesp de 76, con el ícono y el nombre adentro.
+/* d · Como Desafíos (T-R v163, Juanjo 6/12; el defecto): el círculo es la pieza .circesp de 76; desde la v164, solo el ícono adentro (34 px), sin la palabra.
    Sobresale 10 px arriba del dock de 72 (queda 6 px sobre su borde de abajo); el contenido y lo flotante suben esos 10 (--dkx). */
 .app[data-barra="dock"][data-dpal="d"]{--dkx:10px}
 .app[data-barra="dock"][data-dpal="d"] #nav>.navacc{align-self:start;margin:-10px 0 0;width:76px;height:76px;min-width:0;gap:3px;justify-content:center;border-radius:50%;font-size:11px;font-weight:800}
 .app[data-barra="dock"][data-dpal="d"] #nav>.navacc:not([data-ce="nada"]):not([data-ce="off"]){color:#fff}
 .app[data-barra="dock"][data-dpal="d"] #nav>.navacc[data-ce="nada"]{color:#c4cbd8}
 .app[data-barra="dock"][data-dpal="d"] #nav>.navacc[data-ce="off"]{color:rgba(143,153,171,.8)}
-.app[data-barra="dock"][data-dpal="d"] #nav>.navacc .nai{position:static;width:24px;height:24px;border:0!important;border-radius:0;background:none!important;box-shadow:none!important;animation:none!important;color:inherit!important}
+.app[data-barra="dock"][data-dpal="d"] #nav>.navacc .nai{position:static;width:34px;height:34px;border:0!important;border-radius:0;background:none!important;box-shadow:none!important;animation:none!important;color:inherit!important}
 .app[data-barra="dock"][data-dpal="d"] #nav>.navacc .nai::before,.app[data-barra="dock"][data-dpal="d"] #nav>.navacc .nai::after,.app[data-barra="dock"][data-dpal="d"] #nav>.navacc .nai>.nvx{display:none!important}
-.app[data-barra="dock"][data-dpal="d"] #nav>.navacc .nai svg{width:24px;height:24px;filter:none}
-.app[data-barra="dock"][data-dpal="d"] #nav>.navacc .nal{position:static;width:auto;height:auto;overflow:visible;clip:auto;white-space:nowrap;font-size:11px;line-height:13px;font-weight:800;letter-spacing:.02em;color:inherit!important}
+/* v164 (Juanjo, 6/12): sin la palabra, el ícono un poco más grande (34) y centrado; el ▶ se corre 1,5 px a la derecha para que se vea al medio (su centro de masa queda a la izquierda) */
+.app[data-barra="dock"][data-dpal="d"] #nav>.navacc .nai svg{width:34px;height:34px;filter:none}
+.app[data-barra="dock"][data-dpal="d"] #nav>.navacc:is([data-ce="toca"],[data-ce="nada"],[data-ce="off"]) .nai svg{transform:translateX(1.5px)}
+.app[data-barra="dock"][data-dpal="d"] #nav>.navacc .nal{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;white-space:nowrap;margin:0;padding:0}   /* la palabra no se ve, pero el lector de pantalla la dice */
 
 /* ===== 2 · Encabezado (D2): íconos sueltos, sin caja, a la derecha: sedes y Tu cuenta (y mensajes, solo dibujo) ===== */
 .app[data-enc="iconos"] .encic{display:flex;align-items:center;gap:0;flex:none}
