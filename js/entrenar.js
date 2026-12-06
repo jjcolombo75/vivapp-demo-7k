@@ -1092,7 +1092,7 @@
     } else if (OB.step === 'meta') {
       const n = OB.meta;
       h = obTop() + '<span class="h2 obq">¿Nos ponemos una meta?</span>' +
-        '<div class="obmeta"><button data-obm="-1" aria-label="Una vez menos"' + (n <= 2 ? ' disabled' : '') + '>−</button><b>' + n + '</b><button data-obm="1" aria-label="Una vez más"' + (n >= 5 ? ' disabled' : '') + '>+</button></div>' +
+        '<div class="obmeta"><button data-obm="-1" aria-label="Una vez menos"' + (n <= 2 ? ' disabled' : '') + '>−</button><b>' + n + '</b><button data-obm="1" aria-label="Una vez más"' + (n >= 7 ? ' disabled' : '') + '>+</button></div>' +
         '<p class="sv big">' + OB_BOLT + '<span>Venir ' + n + ' veces por semana. ' + (metaHoy(n) ? 'Vale desde hoy.' : 'Esta semana ya viniste ' + WK.vis + ': vale desde el lunes.') + '</span></p>' +
         '<p class="obsub" style="margin:0">La cambiás cuando quieras.</p>';
       ft = '<button class="accbtn on" data-ob="next"><span>Dale</span></button>';
@@ -1141,7 +1141,7 @@
       if (g.dataset.obg !== '0') { MOLESTIA = { zona:OB.zona, bien:0, profe:g.dataset.obg === '1p' }; OB.res.cui = 'guardado'; OB.res.zona = OB.zona; ETAPA = 'molestia'; $('.app').dataset.etapa = ETAPA; $$('#etPick [data-et]').forEach(y => y.setAttribute('aria-pressed', y.dataset.et === 'molestia')); try { chkReset(); } catch (e2) {} toast('Guardado. Te vamos a preguntar cómo está ' + zonaTxt(OB.zona)); }
       else { OB.res.cui = 'hoy'; CUIDA = OB.zona; toast('No lo guardamos. Hoy lo cuidamos igual'); }
       OB.zona = null; OB.zonaAbierta = false; obNext(); return; }
-    const m = e.target.closest('[data-obm]'); if (m) { OB.meta = Math.max(2, Math.min(5, OB.meta + +m.dataset.obm)); obRender(); return; }
+    const m = e.target.closest('[data-obm]'); if (m) { OB.meta = Math.max(2, Math.min(7, OB.meta + +m.dataset.obm)); obRender(); return; }
   });
   $('#obFoot').addEventListener('click', e => {
     const a = e.target.closest('[data-ob]'); if (!a || a.disabled) return; const k = a.dataset.ob;

@@ -104,17 +104,21 @@
   // ===== T42 · La tira de Tu ritmo: las últimas 4 semanas (esta y las tres anteriores), cada una contra la meta propia =====
   // De las mismas entradas que las letras (letSemanas). La meta de las semanas pasadas es la vigente: dato supuesto (para-gestion § 13).
   // Sin venir: apagada y sin cifra (brief C14). Con la sede cerrada o el plan en pausa la mayor parte (menos de 4 días): "Pausa".
+  const RAYO_MAS = '<svg class="rtray" viewBox="0 0 14 24" aria-hidden="true"><path d="M6.93 1.64 L13.48 0.00 L9.62 8.71 L12.82 8.18 L2.52 24.00 L6.24 13.20 L3.05 13.83 Z"/></svg>';   // T44 (D7): el rayo oficial, al lado de la cifra
   function tiraSem(){ const L = letLun(); return letSemanas().slice(-4).map(s => { const lu = diaAtras(L + 7 * s.w); return { e:s.e, d:s.d, w:s.w, pz:s.w > 0 && s.d < 4, f:s.w === 0 ? 'Esta semana' : lu.getDate() + '/' + (lu.getMonth() + 1) }; }); }
   function renderTira(){
     const el = $('#ritTira'); if (!el) return;
     const g = $('#formaGoal'); if (g) g.style.display = INI_DOS ? 'none' : '';   // la frase de Tu semana sale con ella
     renderComo();
     el.hidden = !INI_DOS; if (!INI_DOS) return;
-    const m = META_SEM, S = tiraSem(), fr = S.map(s => s.pz ? 0 : Math.min(1, s.e / m)), col = eqFlow ? 'var(--txt)' : eqCol;
-    el.innerHTML = '<span class="rtrow rtf" aria-hidden="true">' + S.map(s => '<span' + (s.w ? '' : ' class="hoy"') + '>' + s.f + '</span>').join('') + '</span>' +
-      eqMesSvg([true, true, true, true], { est:EQ_EST, col:eqCol, flow:eqFlow, N:4, frac:fr }) +
-      '<span class="rtrow rtn" aria-hidden="true">' + S.map(s => { const v = Math.min(s.e, m); return '<span' + (s.e >= m ? ' style="color:' + col + '"' : '') + '>' + (s.pz ? 'Pausa' : v ? v + ' de ' + m : '') + '</span>'; }).join('') + '</span>';
-    el.setAttribute('aria-label', 'Tus últimas 4 semanas, contra tu meta de ' + m + ' por semana: ' + S.map(s => (s.w ? 'semana del ' + s.f : 'esta semana') + ', ' + (s.pz ? 'en pausa' : s.e ? Math.min(s.e, m) + ' de ' + m : 'sin visitas')).join('; ') + '. Ver el detalle de Tu ritmo.');
+    // T44 (D6 a D8): cada semana, un bloque por visita de su meta (la de las semanas pasadas es la vigente: dato supuesto, para-gestion § 13, 20).
+    // La visita de más se dice en la cifra ("5 de 4"), con la semana llena y un rayo, sin bloque extra. Solo "Esta semana" lleva rótulo.
+    const m = META_SEM, S = tiraSem(), col = eqFlow ? 'var(--txt)' : eqCol;
+    el.innerHTML = '<span class="rtrow rtf" aria-hidden="true">' + S.map(s => '<span' + (s.w ? '' : ' class="hoy"') + '>' + (s.w ? '' : 'Esta semana') + '</span>').join('') + '</span>' +
+      eqMesSvg([true, true, true, true], { est:EQ_EST, col:eqCol, flow:eqFlow, N:4, sub:S.map(s => ({ m:m, e:s.e, liso:s.pz || !s.e })) }) +
+      '<span class="rtrow rtn" aria-hidden="true">' + S.map(s => '<span' + (s.e >= m ? ' style="color:' + col + '"' : '') + '>' + (s.pz ? 'Pausa' : s.e ? s.e + ' de ' + m + (s.e > m ? RAYO_MAS : '') : '') + '</span>').join('') + '</span>';
+    const rr = $('#resRit'), w0 = S[S.length - 1]; if (rr) { rr.hidden = INI_FORMA !== 'resumen'; rr.innerHTML = 'Esta semana: <b>' + (w0.pz ? 'en pausa' : w0.e + ' de ' + m + ' visitas') + '</b>' + (w0.e > m ? RAYO_MAS : ''); }   // T44 · Resumen
+    el.setAttribute('aria-label', 'Tus últimas 4 semanas, contra tu meta de ' + m + ' por semana: ' + S.map(s => (s.w ? 'semana del ' + s.f : 'esta semana') + ', ' + (s.pz ? 'en pausa' : s.e ? s.e + ' de ' + m + (s.e > m ? ', ' + (s.e - m === 1 ? 'una visita' : (s.e - m) + ' visitas') + ' de más' : '') : 'sin visitas')).join('; ') + '. Ver el detalle de Tu ritmo.');
   }
   $('#ritTira').addEventListener('click', () => { renderFormaDet(); go('forma'); });
   // ===== T42 · Cómo entrenaste: la última sesión en tres filas y las marcas de esta semana; el historial, 12 semanas =====
@@ -126,12 +130,35 @@
   function renderComo(){
     const c = $('#comoCard'); if (!c) return;
     const R = comoSes(), s = R[R.length - 1];
-    c.hidden = !INI_DOS || !s; if (c.hidden) return;
+    renderLlegada(R, s); renderResumen(R, s);
+    c.hidden = !INI_DOS || INI_FORMA !== 'dos' || !s; if (c.hidden) return;
     const sem = R.filter(x => x.da <= letLun());
     const M = MUS_SEM && sem.length ? musSemana(sem) : null;   // T43
     c.innerHTML = comoHtml(s, { fecha:true, confirmar:true, corto:MUS_SEM }) +
       '<div class="cmsem">' + (sem.length ? '<span class="cmsl">Esta semana</span><span class="cmmk">' + sem.map(x => mkBtn(x, R)).join('') + '</span>' : '') + '<button class="link lime cmhl" data-hist="-1">Ver historial ›</button>' + (M ? musHtml(M) : '') + '</div>';
     const fz = c.querySelector('.cmrows, .cmcols'); if (fz) fz.dataset.hist = R.indexOf(s);
+  }
+  // ===== T44 · Llegada: la última sesión en una línea (abre el historial con esa sesión) y los músculos de la semana pegados a Tu rutina hoy =====
+  const DIA_L = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+  const diaNom = da => da === 0 ? 'hoy' : da === 1 ? 'ayer' : DIA_L[diaAtras(da).getDay()];
+  function renderLlegada(R, s){
+    const L = INI_FORMA === 'llegada', u = $('#todayUlt'), mu = $('#todayMus'); if (!u || !mu) return;
+    u.hidden = !L || !s;
+    if (!u.hidden) { const comp = sesCompleta(s); u.dataset.hist = R.indexOf(s);
+      u.innerHTML = '<span class="tdumk">' + eqMarca(s.partes, { col:medCol }) + '</span><span class="tdut"><small>Última sesión</small><b>' + ultCuando(s.da) + ' · Día ' + s.dk + '</b>' + (comp ? '<em>Sesión completa ⚡</em>' : '') + '</span><span class="tdgo" aria-hidden="true">›</span>';
+      u.setAttribute('aria-label', 'Última sesión: ' + ultCuando(s.da).toLowerCase() + ', día ' + s.dk + (comp ? ', sesión completa' : '') + '. Ver qué hiciste'); }
+    const sem = R.filter(x => x.da <= letLun()), M = L && MUS_SEM && sem.length ? musSemana(sem) : null;
+    mu.hidden = !M; mu.innerHTML = M ? musHtml(M) : '';
+  }
+  // ===== T44 · Resumen: tarjetas de una medida, con el período en el título =====
+  function renderResumen(R, s){
+    const RS = INI_FORMA === 'resumen', u = $('#resUlt'), w = $('#resSem'); if (!u || !w) return;
+    u.hidden = !RS || !s;
+    if (!u.hidden) { u.innerHTML = '<span class="wktit"><span class="sig"><b>Última sesión</b> <i>· ' + diaNom(s.da) + '</i></span></span><span class="small muted">Día ' + s.dk + ' · ' + s.dn + '</span>' + comoHtml(s, { sinTit:true, confirmar:true, corto:true });
+      const fz = u.querySelector('.cmrows, .cmcols'); if (fz) fz.dataset.hist = R.indexOf(s); }
+    const sem = R.filter(x => x.da <= letLun()), M = RS && MUS_SEM && sem.length ? musSemana(sem) : null;
+    w.hidden = !RS || !sem.length;
+    if (!w.hidden) w.innerHTML = '<span class="wktit"><span class="sig"><b>Esta semana</b> <i>· lun a dom</i></span></span><span class="cmmk">' + sem.map(x => mkBtn(x, R)).join('') + '</span>' + (M ? musHtml(M) : '') + '<button class="link lime cmhl" data-hist="-1">Ver historial ›</button>';
   }
   // T43 · Los músculos de la semana (concepto abrir-tu-ritmo, D16 a D18): de lunes a domingo, solo lo hecho, sin grados.
   // Una zona (las seis de Progreso) se enciende con una serie hecha de un ejercicio donde un músculo de la zona es principal (lib[k].mus); los secundarios no.
@@ -178,6 +205,8 @@
     if (curScr === 'comoHist') { HIST_SEL = HIST_SEL === i ? -1 : i; histRender(); } else histAbrir(i);
   }
   $('#comoCard').addEventListener('click', comoClick);
+  $('#resUlt').addEventListener('click', comoClick); $('#resSem').addEventListener('click', comoClick);   // T44
+  $('#todayUlt').addEventListener('click', e => { e.stopPropagation(); histAbrir(+e.currentTarget.dataset.hist); });   // T44: no lleva a Entrenar
   $('#comoHist').addEventListener('click', comoClick);
   $('#mtPick').addEventListener('click', e => {
     const b = e.target.closest('[data-mt]'); if (!b) return; MUR_TXT = b.dataset.mt;
@@ -386,7 +415,9 @@
   $('#evoPick').addEventListener('click', e => { const b = e.target.closest('[data-evo]'); if (!b) return; EVO_IN = b.dataset.evo === '1'; $$('#evoPick .opt').forEach(x => x.setAttribute('aria-pressed', x === b)); avisosLater(); });
   $('#fokPick').addEventListener('click', e => { const b = e.target.closest('[data-fok]'); if (!b) return; FIT_OK = b.dataset.fok === '1'; fitOkNo = false; $$('#fokPick .opt').forEach(x => x.setAttribute('aria-pressed', x === b)); renderEvo(); avisosLater(); });
   // ===== T41 (fila 3) · La alta, en sus semanas 1 a 4, abre con "qué hago": Tu rutina hoy (con su profe) arriba de Tu ritmo. "Tu ritmo arriba" (v138) queda en el panel.
-  $('#iniNumPick').addEventListener('click', e => { const b = e.target.closest('[data-ininum]'); if (!b) return; const v = b.dataset.ininum; INI_DOS = v === '2'; INI_NUM = v !== '0'; $$('#iniNumPick .opt').forEach(x => x.setAttribute('aria-pressed', x === b)); renderForma(); renderMuralHome(); renderHoy(); });   // T42: tres formas
+  // T44 · Pantalla de inicio: Llegada ✓ · Resumen · Dos cajas (v164). "Como la v155" y "Como la v154" salen del panel (quedan en git; INI_DOS = false sigue andando).
+  function iniForma(f){ INI_FORMA = f; INI_DOS = true; INI_NUM = true; $('#inicio').dataset.ini = f; const k = { llegada:'L', resumen:'R', dos:'2' }[f]; $$('#iniNumPick .opt').forEach(x => x.setAttribute('aria-pressed', x.dataset.ininum === k)); renderForma(); renderMuralHome(); renderToday(); renderHoy(); avisosLater(); }
+  $('#iniNumPick').addEventListener('click', e => { const b = e.target.closest('[data-ininum]'); if (!b) return; iniForma({ L:'llegada', R:'resumen', 2:'dos' }[b.dataset.ininum] || 'llegada'); });
   $('#comoColPick').addEventListener('click', e => { const b = e.target.closest('[data-cmcol]'); if (!b) return; COMO_COL = b.dataset.cmcol === '1'; $$('#comoColPick .opt').forEach(x => x.setAttribute('aria-pressed', x === b)); renderComo(); });
   $('#medColPick').addEventListener('click', e => { const b = e.target.closest('[data-medcol]'); if (!b) return; MED_PAL = b.dataset.medcol; MED_UNO = MED_PAL === 'uno'; $$('.app').forEach(a => MED_PAL === 't42' ? a.setAttribute('data-med', 't42') : a.removeAttribute('data-med')); $$('#medColPick .opt').forEach(x => x.setAttribute('aria-pressed', x === b)); renderComo(); if (curScr === 'comoHist') histRender(); });   // T43: marca · verde y violeta · uno solo
   $('#musSemPick').addEventListener('click', e => { const b = e.target.closest('[data-mussem]'); if (!b) return; MUS_SEM = b.dataset.mussem === '1'; $$('#musSemPick .opt').forEach(x => x.setAttribute('aria-pressed', x === b)); renderComo(); });   // T43: sin músculos = la v161
@@ -428,6 +459,8 @@
       const vis = ok && shown < 2; el.hidden = !vis;
       if (vis) { shown++; if (last.nextElementSibling !== el) last.insertAdjacentElement('afterend', el); last = el; }
     });
+    // T44 · Llegada: Tu ritmo, Tu rutina hoy, Tu evolución, avisos. Resumen: Tu ritmo, Última sesión, Esta semana, Tu evolución, Tu rutina hoy. En el DOM, para que el lector siga el mismo orden.
+    if (INI_FORMA !== 'dos' && !altaQueHago()) { let a = $('#formaCard'); (INI_FORMA === 'llegada' ? ['todayCard', 'fitBox', 'fitOk', 'fitPromo', 'planAviso'] : ['resUlt', 'resSem', 'fitBox', 'fitOk', 'fitPromo', 'todayCard', 'planAviso']).forEach(id => { const el = $('#' + id); if (el) { if (a.nextElementSibling !== el) a.insertAdjacentElement('afterend', el); a = el; } }); }
     // T38: Inicio no muestra el puntaje de la pregunta del día (se filtra 'Preparación')
     const hr = $('#hoyRow'), ic = $('#iniChk'); if (hr && ic) { const sh = !hr.hidden && !!hr.textContent.trim() && !/Preparación/.test(hr.textContent); ic.hidden = !sh; if (sh) { const c = hr.cloneNode(true), x = c.querySelector('#prepRedo'); if (x) x.remove(); ic.innerHTML = c.innerHTML; } } // v57 · Inicio muestra el resultado del día, no la pregunta
   }

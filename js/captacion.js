@@ -262,13 +262,13 @@
   function altaSocio(plan){
     $('#altaPlan').textContent = plan + (plan.includes('3 veces') ? ' · tu sede' : ' · todas las sedes') + (planOffer ? ' · 20% en el primer mes' : '');
     // Forma de alguien que arranca: solo su primera visita (TAU 42 días, meta 4 por semana)
-    const m = Math.max(2, Math.min(5, +val('dias') || 3)), f0 = Math.max(1, Math.round((1 / 42) / (m / 7) * 100)), zs = zonas();
+    const m = Math.max(2, Math.min(7, +val('dias') || 3)), f0 = Math.max(1, Math.round((1 / 42) / (m / 7) * 100)), zs = zonas();
     $('#altaF').textContent = f0;
     $('#altaTxt').textContent = 'Tu meta: ' + m + ' veces por semana' + (plan.includes('3 veces') ? ', la de tu plan' : ' (la cambiás cuando quieras)') + '. Si la cumplís, en ' + semTxt(semHasta(zs[1][0])) + ' pasás a ' + zs[1][1] + ' y en ' + semTxt(semHasta(zs[2][0])) + ', a ' + zs[2][1] + '.';
     go('alta');
   }
   $('#altaGo').addEventListener('click', () => {
-    const n = $('#nName').textContent, dias = Math.max(2, Math.min(5, +val('dias') || 3));
+    const n = $('#nName').textContent, dias = Math.max(2, Math.min(7, +val('dias') || 3));
     const nv = $('#demoSheet [data-nv="0"]'); if (nv) nv.click();   // socio nuevo, recién dado de alta (T11)
     $('#demoSheet').hidden = true;
     if (IA.obj.length) { OBJ = IA.obj.slice(); OB.res.obj = OBJ.slice(); }

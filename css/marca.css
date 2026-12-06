@@ -372,6 +372,7 @@
 .fgrid i.fut{background:none;border:1px dashed var(--line2)}
 .fgrid i.hoy{outline:2px solid var(--txt);outline-offset:2px}
 .fgrid i.cerr{background:none;border:2px solid var(--line2)}
+.opts.g6{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}.opts.g6 .opt{border-radius:12px;padding:0;font-size:18px;min-height:48px}   /* T44: la meta de 2 a 7 */
 .opts.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.opts.g4 .opt{border-radius:12px;padding:0;font-size:18px;min-height:48px}
 .fhit{background:none;border:none;padding:0;text-align:left;color:inherit;width:100%;display:block}
 .flegend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted)}.flegend span{display:inline-flex;align-items:center;gap:6px}.flegend i{width:10px;height:10px;border-radius:3px;display:inline-block}

@@ -472,6 +472,18 @@
     // Realista: una ranura oscura con 4 LEDs; cumplida = encendida a media luz; completa = plena, con halo y rayo
     if (!BAR) g += '<rect class="rl-slot" x="-4" y="-4" width="' + (W + 8) + '" height="' + (H + 8) + '" rx="6"/>';
     const BOLT = 'M6.93 1.64 L13.48 0.00 L9.62 8.71 L12.82 8.18 L2.52 24.00 L6.24 13.20 L3.05 13.83 Z';
+    if (o.sub) {   // T44 (D6 a D8): un bloque por visita de la meta de esa semana; vacíos apenas marcados; sin venir o en pausa, la ranura lisa y apagada
+      o.sub.forEach((q, i) => {
+        const x = i * (sw + GP), m = Math.max(1, q.m), on = Math.min(q.e, m), gb = m > 5 ? 2 : 2.5, bw = (sw - (m - 1) * gb) / m, Lz = eqLuz(1);
+        if (q.liso) { g += '<rect x="' + x.toFixed(1) + '" y="0" width="' + sw.toFixed(1) + '" height="' + H + '" rx="2" fill="' + F + '" fill-opacity=".07"/>'; return; }
+        for (let j = 0; j < m; j++) {
+          const bx = x + j * (bw + gb);
+          g += j < on ? eqCeldaFila(bx, 0, bw, H, true, F, Lz, 'msBl' + p)
+            : '<rect x="' + bx.toFixed(1) + '" y="0" width="' + bw.toFixed(1) + '" height="' + H + '" rx="1.5" fill="' + F + '" fill-opacity=".06" stroke="' + F + '" stroke-opacity=".28" stroke-width=".8"/>';
+        }
+      });
+      return '<svg class="mssvg" viewBox="-6 -6 ' + (W + 12) + ' ' + (H + 12) + '" aria-hidden="true">' + g + '</svg>';
+    }
     for (let i = 0; i < NC; i++) {
       const fr = o.frac ? o.frac[i] : null;   // T42: la tira de Tu ritmo, encendida en proporción a la meta de esa semana
       const st = fr != null ? (fr > 0 ? 'half' : 'off') : i >= n ? 'off' : L[i] ? 'full' : 'half', x = i * (sw + GP), Lz = eqLuz(fr != null ? fr : st === 'full' ? 1 : st === 'half' ? .45 : 0);
@@ -520,6 +532,7 @@
   let eqPend = 0; const eqProg = () => { if (!eqPend) eqPend = requestAnimationFrame(() => { eqPend = 0; eqHidratar(); }); };
   new MutationObserver(eqProg).observe(document.querySelector('.app'), { childList:true, subtree:true, attributes:true, attributeFilter:['style','class'] });
   eqProg();
+  var INI_FORMA = 'llegada';   // T44 · Pantalla de inicio: 'llegada' (por defecto) · 'resumen' · 'dos' (Dos cajas, la v164); el modelo se decide en la presentación
   var INI_DOS = true;    // T42 · Inicio en dos cajas (Tu ritmo con su tira · Cómo entrenaste); false = como la v155 (panel)
   var MED_UNO = false, COMO_COL = false, MED_PAL = 'marca', MUS_SEM = true;   // T43 · panel: colores (marca · t42 · uno) y los músculos de la semana   // T42 · panel: "Cómo entrenaste: Columnas"   // T42 · panel: "Colores de las medidas: Uno solo" (las tres filas en blanco de luz)
   var INI_NUM = true;   // T41 v155 (PM, 4/12 tarde): Inicio con números a la vista; false = como la v154 (panel)
@@ -589,8 +602,8 @@
       rs.hidden = false;
       const met = LAST_WK >= m.vis;
       rs.innerHTML = '<span class="lbl">Tu semana pasada</span><span style="font-size:17px;font-weight:700;line-height:1.35">' +
-        (met ? 'La semana pasada viniste ' + LAST_WK + '. ' + (m.vis < 5 ? '¿Repetimos o subimos a ' + (m.vis + 1) + '?' : '¿Repetimos?') : 'La semana pasada viniste ' + LAST_WK + ' de ' + m.vis + '. ¿Seguimos con ' + m.vis + ' o la ajustamos a ' + LAST_WK + '?') + '</span>' +
-        '<div class="opts g2"><button class="opt" data-lw="keep">' + (met ? 'Repetir' : 'Seguir con ' + m.vis) + '</button>' + (met && m.vis >= 5 ? '' : '<button class="opt" data-lw="' + (met ? 'up' : 'down') + '">' + (met ? 'Subir a ' + (m.vis + 1) : 'Ajustar a ' + LAST_WK) + '</button>') + '</div>';
+        (met ? 'La semana pasada viniste ' + LAST_WK + '. ' + (m.vis < 7 ? '¿Repetimos o subimos a ' + (m.vis + 1) + '?' : '¿Repetimos?') : 'La semana pasada viniste ' + LAST_WK + ' de ' + m.vis + '. ¿Seguimos con ' + m.vis + ' o la ajustamos a ' + LAST_WK + '?') + '</span>' +
+        '<div class="opts g2"><button class="opt" data-lw="keep">' + (met ? 'Repetir' : 'Seguir con ' + m.vis) + '</button>' + (met && m.vis >= 7 ? '' : '<button class="opt" data-lw="' + (met ? 'up' : 'down') + '">' + (met ? 'Subir a ' + (m.vis + 1) : 'Ajustar a ' + LAST_WK) + '</button>') + '</div>';
     } else rs.hidden = true;
   }
   function openSemana(){ renderSemanaDet(); go('semana'); }
@@ -601,7 +614,7 @@
     if (lw) {
       lunesVisto = true; const m = semMetas();
       META_PROX = null;
-      if (lw.dataset.lw === 'up') { META_SEM = Math.min(5, m.vis + 1); toast('Meta: ' + META_SEM + ' por semana. ¡Vamos! ⚡'); }
+      if (lw.dataset.lw === 'up') { META_SEM = Math.min(7, m.vis + 1); toast('Meta: ' + META_SEM + ' por semana. ¡Vamos! ⚡'); }
       else if (lw.dataset.lw === 'down') { META_SEM = Math.max(2, LAST_WK); toast('Meta: ' + META_SEM + ' por semana'); }
       else toast('Seguimos con ' + m.vis + ' por semana ⚡');
       renderForma(); renderSemanaDet();

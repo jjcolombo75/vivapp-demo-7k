@@ -1,6 +1,6 @@
 <!--#h02-->
 <!-- 2. INICIO -->
-<section class="scr" id="inicio" hidden aria-label="Inicio">
+<section class="scr" id="inicio" hidden aria-label="Inicio" data-ini="llegada">
   <div class="body" style="padding-top:28px">
     <div class="between inihead">
       <div class="stack" style="gap:2px">
@@ -13,6 +13,7 @@
 
     <div class="card" id="formaCard" style="gap:14px">
       <div class="between"><span class="stack" style="gap:3px"><span class="mtitle sig" data-mname><b>Tu</b> <i>ritmo VIVA</i></span><span class="small muted" data-msub>Sube cada vez que venís</span></span><button class="link lime" id="formaHow" style="min-height:44px;padding:0;font-size:13px">Ver detalle</button></div>
+      <span class="resrit" id="resRit" hidden></span>   <!-- T44 · Resumen: la cifra de esta semana con su período -->
       <button class="fhit" id="formaHit" aria-label="Ver el detalle de la métrica"><div class="fwrap" id="formaViz"></div></button>
       
       <button class="ritira" id="ritTira" hidden></button>   <!-- T42: las últimas 4 semanas, contra la meta propia -->
@@ -21,7 +22,9 @@
       
       
     </div>
-    <div class="card cmbox" id="comoCard" hidden></div>   <!-- T42: Cómo entrenaste, solo con una sesión registrada -->
+    <div class="card cmbox" id="comoCard" hidden></div>
+    <div class="card cmbox resc" id="resUlt" hidden></div>   <!-- T44 · Resumen: Última sesión · día -->
+    <div class="card cmbox resc" id="resSem" hidden></div>   <!-- T44 · Resumen: Esta semana · lun a dom -->   <!-- T42: Cómo entrenaste, solo con una sesión registrada -->
     <div class="card mescard" id="mesCard">
       <div class="between"><span class="wktit"><span class="sig"><b>Tu</b> <i>mes</i></span><span class="mesnm" id="mesNm">OCTUBRE</span></span></div>
       <div class="mesbar" id="mesBar" role="img" style="cursor:default"></div>
@@ -48,6 +51,8 @@
     <div class="card" id="todayCard" role="button" tabindex="0" style="cursor:pointer">
       <div class="between"><span class="wktit" id="todayLbl"><span class="sig"><b>Tu</b> <i>rutina hoy</i></span></span><button class="link lime" data-go="rutinas" id="todayCambiar" hidden style="min-height:44px;margin:-12px 0;padding:0;font-size:14px">Cambiar</button><span class="small muted" id="todayBy" hidden>Prof. Lucas</span></div>
       <div class="tdline"><span id="todayLine"></span><div class="accbar iniacc" id="iniAcc"><button class="accbtn go" id="iniEmpezar"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg><span>Empezar</span></button></div></div>
+      <div class="tdmus" id="todayMus" hidden></div>   <!-- T44 · Llegada: los músculos de la semana, pegados a la rutina -->
+      <button class="tdult" id="todayUlt" type="button" hidden></button>   <!-- T44 · Llegada: la última sesión en una línea -->
       <div class="inichk" id="iniChk" hidden></div>
       <div class="tdold" hidden>
       <div class="tdrow"><span class="tdday" aria-hidden="true"><small>Día</small><b id="todayLetter">B</b></span>

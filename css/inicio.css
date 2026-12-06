@@ -14,7 +14,7 @@
 #formaCard .fhito{font-size:40px}
 /* T32 · Tu ritmo en letras: la letra apagada queda como vidrio, sin luz */
 @keyframes ltOn{0%{opacity:.15;filter:brightness(.4)}55%{opacity:1;filter:brightness(1.9)}100%{opacity:1;filter:none}}
-.fregla{display:block;margin-top:4px;color:var(--muted)!important;font-weight:500!important}   /* T41 v155: la regla corta junto a la palabra */
+.fregla{display:block;margin-top:6px;color:var(--txt)!important;font-weight:700!important;font-size:14px!important;line-height:1.35}   /* T44 (D5): la regla sube de jerarquía, en blanco */   /* T41 v155: la regla corta junto a la palabra */
 .tdprofe{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:14px;line-height:1.35;color:var(--muted)}.tdprofe b{color:var(--txt)}.tdprofe .cara{flex-shrink:0}   /* T41 (fila 4) */
 .fhito .lt.nueva{animation:ltOn 1.4s ease-out .35s both}   /* T41 (R1): la letra de la visita de ayer, delante del socio */
 .fhito .lt.off{color:#6b7080!important;-webkit-text-fill-color:#6b7080;-webkit-text-stroke-color:#6b7080;text-shadow:none!important}   /* T41 (accesibilidad): apagada pero legible, 3:1 */
@@ -110,6 +110,15 @@
 .rtrow span{text-align:center;white-space:nowrap}
 .rtf span{font-size:12px;color:var(--muted)}.rtf span.hoy{color:var(--txt);font-weight:700}
 .rtn span{font-size:14px;font-weight:700;color:var(--txt);font-variant-numeric:tabular-nums;min-height:18px}
+/* T44 · Llegada y Resumen */
+.tdmus{margin-top:2px}.tdmus .cmmus{margin-top:0}
+.tdult{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;margin-top:4px;padding:10px 0 0;border:none;border-top:1px solid var(--line);background:none;color:inherit;text-align:left;cursor:pointer;font:inherit}
+.tdumk{display:flex;flex-shrink:0}.tdut{display:flex;flex-direction:column;gap:1px;flex:1;min-width:0}.tdut small{font-size:12px;color:var(--muted)}.tdut b{font-size:15px}.tdut em{font-style:normal;font-size:13px;font-weight:700;color:var(--lime)}
+.tdgo{font-size:20px;color:var(--muted)}
+.resrit{font-size:15px;color:var(--muted);margin-top:-6px}.resrit b{color:var(--txt);font-size:17px}
+.rest{font-size:15px!important}.rest b{font-weight:800}
+.resc{gap:10px}
+.rtray{width:9px;height:15px;margin-left:4px;vertical-align:-2px;fill:var(--yel)}   /* T44 (D7): la visita de más */
 .mssvg .rl-slot{fill:rgba(0,0,0,.38);stroke:rgba(255,255,255,.07);stroke-width:1}
 /* Botón Empezar: jerarquía con halo (respira, luz cian que gira o espectro que gira) */
 @property --aa{syntax:'<angle>';inherits:false;initial-value:0deg}

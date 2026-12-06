@@ -89,7 +89,8 @@
   function renderToday(){
     const r = rutinas[actual], mm = typeof MOM === 'undefined' ? 'antes' : MOM, prox = (mm === 'despues' && !sesHecha) || mm === 'descanso';
     const d = r.dias[mm === 'despues' && !sesHecha ? (r.next + 1) % r.dias.length : r.next];
-    $('#todayLbl').innerHTML = '<span class="sig">' + firma(mm === 'sesion' ? 'Tu sesión' : prox || mm === 'despues' ? 'Tu próxima rutina' : 'Tu rutina hoy') + '</span>';
+    const LL = typeof INI_FORMA !== 'undefined' && INI_FORMA === 'llegada', HECHA = LL && mm === 'despues' && sesHecha;   // T44: Llegada, el mismo día después de entrenar
+    $('#todayLbl').innerHTML = '<span class="sig">' + (HECHA ? '<b>Hecha</b> <i>hoy</i>' : firma(mm === 'sesion' ? 'Tu sesión' : prox || mm === 'despues' ? 'Tu próxima rutina' : 'Tu rutina hoy')) + '</span>';
     $('#todayCambiar').hidden = true; // v57 · Cambiar vive en Hoy y Rutinas
     $('#todayBy').textContent = rutPlano(r);
     $('#todayLetter').textContent = d.k; $('#todayName').textContent = d.n;
@@ -116,12 +117,16 @@
         + '<div class="tdsec">Fuerza</div>' + SPd.fue.map(f => fila(f.n, f.sr + (f.sr === 1 ? ' serie' : ' series'))).join('')
         + '<div class="tdsec">Cardio</div>' + fila(SPd.car.maq + (SPd.car.txt ? ' · ' + SPd.car.txt : ''), SPd.car.min + "'");
     } else det = d.ex.map(k => fila(lib[k].n, lib[k].sets.length + ' series')).join('');
-    $('#todayPlan').hidden = sinRut;
-    $('#todayLine').innerHTML = sinRut ? '<b>' + RL.t + '</b><span>' + RL.sub + '</span>' : '<b>Día ' + d.k + ' · ' + d.n.toLowerCase() + '</b><span>' + rutPlano(r) + ' · ' + nL + ' ejercicios · ~' + mL + ' min</span><div class="tdex">' + det + '</div>';
+    $('#todayPlan').hidden = sinRut || HECHA;
+    $('#todayLine').innerHTML = HECHA ? '' : sinRut ? '<b>' + RL.t + '</b><span>' + RL.sub + '</span>' : '<b>Día ' + d.k + ' · ' + d.n.toLowerCase() + '</b><span>' + (LL && RE && RE.e === 'firmada' && !RE.ia ? '' : rutPlano(r) + ' · ') + nL + ' ejercicios · ~' + mL + ' min</span><div class="tdex">' + det + '</div>';
     $('#iniAcc').hidden = true;  // T-R v85 · Empezar vive abajo, a todo el ancho
     // T41 (fila 4): tu profe, con su cara y la firma con fecha, solo si Viva se lo asignó. Sin profe asignado (Juanjo), nada: quién firmó lo dice el estado de la rutina.
     let tp = $('#todayProfe'); if (!tp) { tp = document.createElement('div'); tp.id = 'todayProfe'; tp.className = 'tdprofe'; $('#todayLine').parentElement.insertAdjacentElement('afterend', tp); }
     tp.hidden = !(RE && RE.profe && !RE.ia); if (!tp.hidden) tp.innerHTML = caraHtml(RE.profe) + '<span>Tu profe <b>' + RE.profe + '</b>' + (RE.firmo === RE.profe && RE.cuando ? ' · te armó la rutina el ' + RE.cuando : '') + '</span>';
+    // T44 · Llegada: la cara de quien firmó, aunque no sea el profe asignado (la palanca del Norte, en la primera vista). Sin rutina firmada, nada: el estado lo dice la línea.
+    if (LL && RE && !RE.ia && RE.e === 'firmada' && RE.firmo && RE.firmo !== RE.profe) { tp.hidden = false; tp.innerHTML = caraHtml(RE.firmo) + '<span>Firmada por <b>' + RE.firmo + '</b> el ' + RE.cuando + (RE.vencida ? ' · venció el ' + RE.vence : '') + '</span>'; }
+    if (HECHA) tp.hidden = true;
+    { const tl = $('#todayLine').parentElement; if (LL) { if (tp.nextElementSibling !== tl) tl.insertAdjacentElement('beforebegin', tp); } else if (tl.nextElementSibling !== tp) tl.insertAdjacentElement('afterend', tp); }   // T44: en Llegada, la firma arriba
   }
   // T38 (57): un toque en la tarjeta lleva a Entrenar (o a la sesión, si está abierta)
   $('#todayCard').addEventListener('click', e => { if (!e.target.closest('button, a')) accGo(); });
