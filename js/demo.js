@@ -143,7 +143,7 @@
     $$('#perfPick [data-perf]').forEach(x => x.setAttribute('aria-pressed', x === b));
     const ex = PERFIL_MAPA && PERFILES[PERFIL_MAPA].exp, eb = ex && document.querySelector('#expPick [data-exp="' + ex + '"]');
     if (eb) eb.click(); else renderProg(); });
-  window.demoVer = () => { $('#verCnt').textContent = '"Ver" el cuerpo: Hoy ' + VER_CNT.hoy + ' · ficha ' + VER_CNT.ficha + ' · sesión ' + VER_CNT.sesion + ' (métrica de la Prueba: ≥20 % lo abre más de una vez por semana)'; };
+  window.demoVer = () => { $('#verCnt').textContent = '"Ver" el cuerpo: Hoy ' + VER_CNT.hoy + ' · ficha ' + VER_CNT.ficha + ' · sesión ' + VER_CNT.sesion + ' · semana ' + (VER_CNT.semana || 0) + ' (métrica de la Prueba: ≥20 % lo abre más de una vez por semana)'; };
   window.demoCuerpo = () => { $('#genMs').textContent = 'Cuerpo de Progreso: modelo ' + (MAPA.genero === 'F' ? 'femenino' : 'masculino') + (GENERO === 'F' ? ' (el mismo para todos: el femenino llega con la compra)' : '') + ', cargó en ' + (MAPA.ms / 1000).toFixed(1).replace('.', ',') + ' s. El género sale de EVO y nunca se pregunta.'; };
   $('#expPick').addEventListener('click', e => { const b = e.target.closest('[data-exp]'); if (!b) return; EXP = b.dataset.exp; renderProg(); $$('#expPick [data-exp]').forEach(x => x.setAttribute('aria-pressed', x === b)); SALA && salaRehacer(); entDemo('hoy', { arranco:'Arranco: la carga no sube en las primeras 4 semanas', habitual:'Habitual', avanzado:'Avanzado' }[EXP]); });
   $('#etPick').addEventListener('click', e => {
@@ -253,7 +253,7 @@
     ['Habitual en FIRME: viene 2 por semana desde hace 2 meses', { exp:'habitual', cad:'firme', meta:2 }, 'inicio'],   // T41 (Juanjo, 4/12): arranque de la demo al dueño; 8 semanas de 2 y 1 esta semana (ayer): 17 letras, FIRME, subiendo
     ['Habitual que viene menos: 10 días sin venir', { exp:'habitual', est:2, aus:10 }, 'inicio'],   // T41: con historia (De siempre); con est 1 solo tenía un mes de entradas
     ['Habitual en la sala, noche llena, con auriculares', { exp:'habitual', mom:'sala', sl:1, voz:1, au:1 }, 'hoy'],
-    ['Avanzado, semana completa, VIVA Flow', { ant:'1a', est:3, sem:'completa' }, 'inicio'],
+    ['Avanzado en VIVA Flow, semana cumplida', { ant:'1a', est:3, sem:'completa' }, 'inicio'],
     ['Avanzado edita su rutina', { ant:'1a', dia:1 }, 'hoy'],
     ['Vuelve de una pausa (4 semanas sin venir)', { exp:'habitual', et:'vuelvo', aus:28, sem:'cero' }, 'hoy'],
     ['Menor de 18, rutina del profe', { et:'menor' }, 'hoy'],
@@ -712,6 +712,14 @@
          it('Barra de plan, 60 %', '.bar → eqHidratar → eqFila', '<span class="bar pzbar" style="height:8px"><i style="width:60%"></i></span>') +
          it('Ocupación, 35 %', '.occ → eqHidratar → eqFila', '<span class="occ pzbar"><i style="width:35%"></i></span>') +
          it('Constancia, 8 semanas (meta 4)', 'eqColumnas', '<div class="chart pzchart" aria-hidden="true"><span class="eqcolbox" style="height:120px">' + eqColumnas(4, [2, 4, 5, 1, 3, 4, 0, 2].map((n, i) => ({ on:Math.min(4, n), col:i === 7 ? 'var(--dat-dim)' : n >= 4 ? 'var(--dat)' : '#8f99ab' })), 120) + '</span></div>');
+    const PT = (a, fh, fi, cm, ci, x) => ({ act:{ ind:a !== null, hecha:!!a }, fue:{ ind:fi, hechas:fh, decl:!!(x && x.decl), declTodo:!!(x && x.decl) }, car:{ ind:ci, min:cm, afuera:(x && x.af) || null } });   // T42
+    h += H('La tira de Tu ritmo (T42): las últimas 4 semanas contra la meta propia') + it('Meta 2: 2, 2, 1 y sin venir', 'eqMesSvg · frac', '<span class="mesbar pzmes">' + eqMesSvg([1, 1, 1, 1], { p:P(), est:'real', col:'var(--z3)', frac:[1, 1, .5, 0] }) + '</span>') +
+         it('Meta 3, en amarillo: 3, 2, 1 y esta semana 1', 'eqMesSvg · frac', '<span class="mesbar pzmes">' + eqMesSvg([1, 1, 1, 1], { p:P(), est:'real', col:'var(--z1)', frac:[1, 2 / 3, 1 / 3, 1 / 3] }) + '</span>');
+    h += H('Tu entrenamiento (T42, T43): tres filas y la marca de sesión') + it('Completa', 'comoFilas → eqFila', '<div class="cmbox">' + comoFilas({ partes:PT(1, 15, 15, 12, 12) }) + '</div>') +
+         it('A medias, sin activación', 'comoFilas → eqFila', '<div class="cmbox">' + comoFilas({ partes:PT(0, 12, 15, 8, 12) }) + '</div>') +
+         it('Voy solo y cardio afuera, confirmado', 'eqFila · decl', '<div class="cmbox">' + comoFilas({ partes:PT(1, 0, 15, 0, 12, { decl:true, af:'si' }) }) + '</div>') +
+         it('Cardio afuera, pendiente', 'comoFilas', '<div class="cmbox">' + comoFilas({ partes:PT(1, 15, 15, 0, 12, { af:'pend' }) }) + '</div>') +
+         it('Marcas: completa · a medias · sin activación en la rutina · declarada', 'eqMarca', '<span class="cmmk">' + [PT(1, 15, 15, 12, 12), PT(0, 12, 15, 8, 12), PT(null, 9, 9, 12, 12), PT(1, 0, 12, 0, 12, { decl:true, af:'si' })].map(p => '<span class="cmmkb">' + eqMarca(p) + '</span>').join('') + '</span>');
     h += H('La cara de un profe · una inicial, nunca una foto real en la maqueta (T36)') +
          it('Grande, con el nombre debajo (38 px): "En la sala ahora"', 'caraHtml(nombre)', '<span class="caras">' + ['Lucas', 'Caro', 'Nico'].map(n => '<span class="carai">' + caraHtml(n) + n + '</span>').join('') + '</span>') +
          it('Chica, junto a un nombre (22 px): quién firmó, la nota', "caraHtml(nombre, 'sm')", '<span class="small muted">' + caraHtml('Lucas', 'sm') + 'Firmada por Lucas el 2/11</span>');

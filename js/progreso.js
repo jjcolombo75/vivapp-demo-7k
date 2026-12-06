@@ -557,7 +557,7 @@
     const M_BASE = matPlano(0x2b3139), M_SIL = matPlano(0x2f353e), M_SINSERIES = matPlano(0x4c535e), mats = {}, musMesh = [];
     const adelante = m => { m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -2; return m; }; adelante(M_SINSERIES); // la capa que se mide gana a la profunda (sin manchas)
     // v71: tres estados (Hoy y Músculos, en la hoja "Ver"): hoy/principal magenta · se recupera/secundario ámbar atenuado · resto grafito
-    const M_HOY = adelante(new T.MeshStandardMaterial({ color:lin(hex(0xf400a0)), emissive:lin(hex(0xf400a0)), emissiveIntensity:0.35, roughness:0.9, metalness:0 })), M_REC = adelante(matPlano(0x7a6440)), M_RESTO = adelante(matPlano(0x3a414b));
+    const M_HOY = adelante(new T.MeshStandardMaterial({ color:lin(hex(0xf400a0)), emissive:lin(hex(0xf400a0)), emissiveIntensity:0.35, roughness:0.9, metalness:0 })), M_REC = adelante(matPlano(0x7a6440)), M_DEC = adelante(matPlano(0x7a2a5e)), M_RESTO = adelante(matPlano(0x3a414b));
     MAPA.resize = () => { const h = ren.domElement.parentNode, W2 = h && h.clientWidth, H2 = h && h.clientHeight; if (!W2 || !H2) return; ren.setSize(W2, H2); cam.aspect = W2 / H2; cam.updateProjectionMatrix(); dibujar(); };
     const M_BORDE = new T.LineBasicMaterial({ color:0x07b0f2, transparent:true, opacity:0.3, depthWrite:false });
     const loader = new T.GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
@@ -589,7 +589,7 @@
         const l = new T.LineSegments(new T.EdgesGeometry(g0, 40), M_BORDE); l.raycast = () => {}; o.add(l); };
       raiz.traverse(o => { if (!o.isMesh || !o.visible) return; const k = o.userData.silueta ? null : o.userData.vk || (o.parent && o.parent.userData.vk); o.userData.k = k;
         if (k) { musMesh.push(o); bordes(o); } else o.material = M_BASE; });
-      MAPA.pintar = () => { const E = MAPA.estado; if (E) { musMesh.forEach(o => { const k = o.userData.k; o.material = E.hoy.includes(k) ? M_HOY : E.rec.includes(k) ? M_REC : M_RESTO; }); dibujar(); return; }
+      MAPA.pintar = () => { const E = MAPA.estado; if (E) { musMesh.forEach(o => { const k = o.userData.k; o.material = E.hoy.includes(k) ? M_HOY : E.dec && E.dec.includes(k) ? M_DEC : E.rec.includes(k) ? M_REC : M_RESTO; }); dibujar(); return; }
         musMesh.forEach(o => { const k = o.userData.k, c = colorMus(MAPA.val[k] || 0, bandaDe(zonaDe(k))), id = c[0].join(',');
         o.material = c[1] === 'sin' ? M_SINSERIES : mats[id] || (mats[id] = adelante(new T.MeshStandardMaterial({ color:lin(c[0]), emissive:lin(c[0]), emissiveIntensity:c[1] === 'bajo' ? 0.22 : 0.38, roughness:0.9, metalness:0 }))); }); dibujar(); };
       $('#pr3dWait').hidden = true; if (host.id === 'pr3d') $('#prMapaSvg').style.display = 'none'; host.appendChild(ren.domElement); ren.domElement.className = 'pr3dc'; ren.domElement.setAttribute('role', 'img');
@@ -628,7 +628,7 @@
   // Hoy (magenta, como el 2D) · se recupera (ámbar #b08a3e al 55 % sobre grafito) · resto, grafito mate. Sin espectro: eso es de Progreso.
   var MINI = { cache:{}, cola:[], estado:null, ms:null };
   function cuerpoMiniHoy(c, cb){
-    const clave = c.hoy.slice().sort().join(',') + '|' + c.rec.filter(m => !c.hoy.includes(m)).sort().join(',') + '|' + (GENERO === 'F' && CUERPO_GLB.F ? 'F' : 'M');
+    const clave = c.hoy.slice().sort().join(',') + '|' + c.rec.filter(m => !c.hoy.includes(m)).sort().join(',') + '|' + (c.dec || []).slice().sort().join(',') + '|' + (GENERO === 'F' && CUERPO_GLB.F ? 'F' : 'M');
     if (MINI.cache[clave]) return cb(MINI.cache[clave]);
     MINI.cola.push([c, cb, clave]);
     if (MINI.estado === 'listo') return miniTanda(); if (MINI.estado === 'falla') return miniTanda();
@@ -650,7 +650,7 @@
     const lin = h => new T.Color(h).convertSRGBToLinear ? new T.Color(h).convertSRGBToLinear() : new T.Color(h);
     const mat = (h, e) => new T.MeshStandardMaterial({ color:lin(h), roughness:0.9, metalness:0, emissive:e ? lin(h) : 0x000000, emissiveIntensity:e || 0 });
     const ad = m => { m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -2; return m; };
-    const M = { base:mat(0x2b3139), sil:mat(0x2f353e), resto:ad(mat(0x3a414b)), hoy:ad(mat(0xf400a0, 0.35)), rec:ad(mat(0x7a6440)) }; // rec = #b08a3e al 55 % sobre grafito
+    const M = { base:mat(0x2b3139), sil:mat(0x2f353e), resto:ad(mat(0x3a414b)), hoy:ad(mat(0xf400a0, 0.35)), rec:ad(mat(0x7a6440)), dec:ad(mat(0x7a2a5e)) };   // T43: dec = Voy solo, el magenta apagado del 2D // rec = #b08a3e al 55 % sobre grafito
     const b = atob(data), u8 = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u8[i] = b.charCodeAt(i);
     const loader = new T.GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
     loader.parse(u8.buffer, '', g => {
@@ -662,16 +662,16 @@
       if (cab.length) { const u = cab.reduce((a, o) => a.union(new T.Box3().setFromObject(o)), new T.Box3()), s = u.getSize(new T.Vector3()), e = new T.Mesh(new T.SphereGeometry(1, 32, 22), M.sil);
         cab.forEach(o => o.visible = false); e.position.copy(u.getCenter(new T.Vector3())); e.scale.set(s.x * 0.47, s.y * 0.5, Math.min(s.z, s.x * 1.15) * 0.5); e.position.y += s.y * 0.03; e.position.z -= s.z * 0.1; scene.add(e); }
       const mus = []; raiz.traverse(o => { if (!o.isMesh || !o.visible) return; const k = o.userData.silueta ? null : o.userData.vk || (o.parent && o.parent.userData.vk); if (k) { o.userData.k = k; mus.push(o); } else o.material = M.base; });
-      MINI.foto = (hoy, rec) => { mus.forEach(o => o.material = hoy.includes(o.userData.k) ? M.hoy : rec.includes(o.userData.k) ? M.rec : M.resto);
+      MINI.foto = (hoy, rec, dec) => { mus.forEach(o => o.material = hoy.includes(o.userData.k) ? M.hoy : (dec || []).includes(o.userData.k) ? M.dec : rec.includes(o.userData.k) ? M.rec : M.resto);
         const r = {}; [['frente', 0], ['espalda', Math.PI]].forEach(([n, az]) => { cam.position.set(Math.sin(az) * D, CY, Math.cos(az) * D); cam.lookAt(0, CY, 0); ren.render(scene, cam); r[n] = ren.domElement.toDataURL('image/png'); }); return r; };
       MINI.estado = 'listo'; MINI.ms = Math.round(performance.now() - MINI.t0); window.VIV_MINI_MS = MINI.ms; miniTanda();
     }, () => { MINI.estado = 'falla'; miniTanda(); });
   }
-  function miniTanda(){ const L = MINI.cola.splice(0); L.forEach(([c, cb, clave]) => { if (MINI.estado !== 'listo') return cb(null); const r = MINI.cache[clave] || (MINI.cache[clave] = MINI.foto(c.hoy, c.rec)); cb(r); }); }
+  function miniTanda(){ const L = MINI.cola.splice(0); L.forEach(([c, cb, clave]) => { if (MINI.estado !== 'listo') return cb(null); const r = MINI.cache[clave] || (MINI.cache[clave] = MINI.foto(c.hoy, c.rec, c.dec)); cb(r); }); }
   // ===== T12 v71 · "Ver": un único visor para toda la app. El canvas de Progreso se muda a la hoja y vuelve al cerrar. =====
-  var VER_CNT = { hoy:0, ficha:0, sesion:0 };
-  const VER_T = { hoy:['Tu cuerpo hoy', '<i class="lp"></i>Hoy <i class="lr"></i>Se recupera'], mus:['Músculos', '<i class="lp"></i>Principal <i class="ls"></i>Secundario'] };
-  function cvSel(k){ const E = MAPA.estado; if (!E) return; $('#cvSel').textContent = MUS_N[k] + (E.hoy.includes(k) ? (E.tipo === 'mus' ? ' · principal' : ' · hoy') : E.rec.includes(k) ? (E.tipo === 'mus' ? ' · secundario' : ' · se recupera') : ''); }
+  var VER_CNT = { hoy:0, ficha:0, sesion:0, semana:0 };
+  const VER_T = { hoy:['Tu cuerpo hoy', '<i class="lp"></i>Hoy <i class="lr"></i>Se recupera'], mus:['Músculos', '<i class="lp"></i>Principal <i class="ls"></i>Secundario'], sem:['Esta semana', '<i class="lp"></i>Registrado <i class="ls"></i>Voy solo'] };   // T43
+  function cvSel(k){ const E = MAPA.estado; if (!E) return; $('#cvSel').textContent = MUS_N[k] + (E.tipo === 'sem' ? (E.hoy.includes(k) ? ' · registrado esta semana' : (E.dec || []).includes(k) ? ' · Voy solo' : '') : E.hoy.includes(k) ? (E.tipo === 'mus' ? ' · principal' : ' · hoy') : E.rec.includes(k) ? (E.tipo === 'mus' ? ' · secundario' : ' · se recupera') : ''); }
   function cuerpoVer(E, origen){
     VER_CNT[origen] = (VER_CNT[origen] || 0) + 1; if (window.demoVer) demoVer();
     MAPA.estado = E; $('#cvT').textContent = E.titulo || VER_T[E.tipo][0]; $('#cvLeg').innerHTML = VER_T[E.tipo][1]; $('#cvSel').textContent = 'Deslizá para girarlo; tocá un músculo para ver su nombre.';
@@ -680,8 +680,8 @@
     if (MAPA.pintar) return mudar();
     $('#cvWait').hidden = false; $('#cvWait').innerHTML = '<div class="spin" aria-hidden="true"></div><span class="small muted">Cargando tu cuerpo…</span>';
     if (MAPA.cargando) { MAPA.alListo = mudar; return; }
-    setTimeout(() => { if (MAPA.pintar || $('#cvSheet').hidden || MAPA.estado !== E) return; const w = $('#cvWait'); w.innerHTML = '<svg class="bmap" viewBox="0 0 160 150" role="img" style="width:80%;max-width:320px">' + (E.tipo === 'mus' ? bmapSvg(E.hoy, E.rec, []) : bmapSvg(E.hoy, [], E.rec)) + '</svg>'; }, 3000);
-    MAPA.alListo = mudar; requestAnimationFrame(() => cuerpoCargar(host, () => { const w = $('#cvWait'); if (!w.querySelector('svg')) w.innerHTML = '<svg class="bmap" viewBox="0 0 160 150" role="img" style="width:80%;max-width:320px">' + (E.tipo === 'mus' ? bmapSvg(E.hoy, E.rec, []) : bmapSvg(E.hoy, [], E.rec)) + '</svg>'; }));
+    setTimeout(() => { if (MAPA.pintar || $('#cvSheet').hidden || MAPA.estado !== E) return; const w = $('#cvWait'); w.innerHTML = '<svg class="bmap" viewBox="0 0 160 150" role="img" style="width:80%;max-width:320px">' + (E.tipo === 'mus' ? bmapSvg(E.hoy, E.rec, []) : E.tipo === 'sem' ? bmapSvg(E.hoy, E.dec || [], []) : bmapSvg(E.hoy, [], E.rec)) + '</svg>'; }, 3000);
+    MAPA.alListo = mudar; requestAnimationFrame(() => cuerpoCargar(host, () => { const w = $('#cvWait'); if (!w.querySelector('svg')) w.innerHTML = '<svg class="bmap" viewBox="0 0 160 150" role="img" style="width:80%;max-width:320px">' + (E.tipo === 'mus' ? bmapSvg(E.hoy, E.rec, []) : E.tipo === 'sem' ? bmapSvg(E.hoy, E.dec || [], []) : bmapSvg(E.hoy, [], E.rec)) + '</svg>'; }));
   }
   function cuerpoCerrar(){
     $('#cvSheet').hidden = true; MAPA.estado = null;
@@ -690,13 +690,13 @@
   }
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-vercuerpo]');
-    if (b) { const L = s => (s || '').split(',').filter(Boolean); cuerpoVer({ hoy:L(b.dataset.hoy), rec:L(b.dataset.rec), tipo:b.dataset.tipo || 'hoy', titulo:b.dataset.titulo }, b.dataset.vercuerpo); return; }
+    if (b) { const L = s => (s || '').split(',').filter(Boolean); cuerpoVer({ hoy:L(b.dataset.hoy), rec:L(b.dataset.rec), dec:L(b.dataset.dec), tipo:b.dataset.tipo || 'hoy', titulo:b.dataset.titulo }, b.dataset.vercuerpo); return; }
     if (e.target.id === 'cvSheet' || e.target.closest('#cvX')) cuerpoCerrar();
   });
   // Miniaturas en "Músculos" (sesión y ficha de Hoy): el 2D lleva data-mini y se reemplaza cuando llegan las imágenes (sin bloquear nada)
   function miniCambiar(svg){
     if (svg.dataset.miniPedido) return; svg.dataset.miniPedido = 1;
-    const L = s => (s || '').split(',').filter(Boolean), c = { hoy:L(svg.dataset.hoy), rec:L(svg.dataset.rec) };
+    const L = s => (s || '').split(',').filter(Boolean), c = { hoy:L(svg.dataset.hoy), rec:L(svg.dataset.rec), dec:L(svg.dataset.dec) };
     try { cuerpoMiniHoy(c, r => { if (!r || !svg.isConnected) return; const fig = document.createElement('div'); fig.className = 'hc3d'; fig.setAttribute('role', 'img'); fig.setAttribute('aria-label', svg.getAttribute('aria-label') || '');
       fig.innerHTML = '<span><img src="' + r.frente + '" alt=""><i>Frente</i></span><span><img src="' + r.espalda + '" alt=""><i>Espalda</i></span>'; svg.replaceWith(fig); }); } catch (e) {}
   }

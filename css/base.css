@@ -479,6 +479,12 @@ select.input{appearance:auto;-webkit-appearance:auto}
 .lsede .hdot{width:10px;height:10px;border-radius:5px;flex-shrink:0}
 .toplink{min-height:44px;padding:0 4px;background:none;border:none;color:var(--lime);font-weight:700;font-size:14px}
 /* Métrica principal: escala de zonas sin rojo (sube hacia el lima) */
+/* T43 · los colores de las medidas de "Tu entrenamiento", los de la marca: activación amarillo, fuerza magenta, cardio cian (Juanjo, 6/12).
+   "-t": el tono de la cifra (el magenta chico, 2/12). data-med="t42": verde y violeta de T42. --m-uno: "Uno solo" (panel) */
+.app{--m-act:#ffe94a;--m-fue:#f400a0;--m-fue-t:#ff3cb4;--m-car:#07b0f2;--m-uno:#eef2f8}
+.app[data-mode="light"]{--m-act:#8a6a00;--m-fue:#b0127a;--m-fue-t:#b0127a;--m-car:#00748a;--m-uno:#12161d}
+.app[data-med="t42"]{--m-act:#eef2f8;--m-fue:#a98bff;--m-fue-t:#a98bff;--m-car:#2fe39a}
+.app[data-mode="light"][data-med="t42"]{--m-act:#12161d;--m-fue:#6a4bd6;--m-fue-t:#6a4bd6;--m-car:#0b7a51}
 :root{--z1:#ffe94a;--z2:#07b0f2;--z3:#f400a0;--z4:#f4e8ff;--zflow:linear-gradient(90deg,#ffe94a,#07b0f2 50%,#f400a0)}
 .app[data-mode="light"]{--z1:#8a6a00;--z2:#07b0f2;--z3:#f400a0;--z4:#5b3db0;--zflow:linear-gradient(90deg,#8a6a00,#07b0f2 50%,#f400a0)}
 /* Barra de camino con hitos (variante B) */

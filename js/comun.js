@@ -5,7 +5,7 @@
   const $ = (s, r=document) => r.querySelector(s);
   const $$ = (s, r=document) => Array.from(r.querySelectorAll(s));
   let modo = 'socio';
-  const withNav = ['inicio','hoy','rutinas','progreso','muralScr','beneficios','social','socialB','socialC','socialD','socialE','socialF','socialH','socialI'];
+  const withNav = ['inicio','hoy','rutinas','progreso','muralScr','comoHist','beneficios','social','socialB','socialC','socialD','socialE','socialF','socialH','socialI'];
   let curScr = 'login', prevScr = 'login';
 
 //#bloque 015
@@ -34,7 +34,7 @@
     $('#nav2').hidden = !ppuIds.includes(id);
     if (withNav.includes(id)) modo = 'socio'; if (ppuIds.includes(id)) modo = 'ppu';
     $$('#nav2 button').forEach(b => { if (b.dataset.go === id) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current'); });
-    $$('#nav button').forEach(b => { if (b.dataset.go === (['progreso','clases','rutinas','ia','entrenando'].includes(id) ? 'hoy' : id === 'muralScr' ? 'inicio' : /^social[BCDHI]$/.test(id) ? 'social' : id)) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current'); });
+    $$('#nav button').forEach(b => { if (b.dataset.go === (['progreso','clases','rutinas','ia','entrenando'].includes(id) ? 'hoy' : id === 'muralScr' || id === 'comoHist' ? 'inicio' : /^social[BCDHI]$/.test(id) ? 'social' : id)) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current'); });
     const body = $('#'+id+' .body'); if (body) body.scrollTop = 0;
     if (id === 'entrenando') startClock();
     if (id === 'inicio' && typeof semMarcarVisto === 'function') semMarcarVisto();
@@ -283,6 +283,7 @@
     $('#formaViz').innerHTML = h;
     const rec = recupera(s[s.length - 8].f);
     renderSemana(z[1], top && !!V().flow);
+    renderTira();   // T42
     const wmsg = EQ_ON ? semMsg(dv, rec) : null;
     $('#formaGoal').innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--dat)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg><span>' + (LT && !INI_NUM ? letMsg(LT) : LT && wmsg === null ? letMsg(LT) : nvGoal(dv) !== null ? nvGoal(dv) : wmsg !== null ? wmsg :
       (top && V().flow ? '<strong>¡Estás en VIVA Flow! ⚡</strong> Sostenelo viniendo a tu meta.' : g.sube ? (g.n ? 'Venís <strong>' + vez(g.n) + ' más</strong> esta semana y llegás a <strong>' + g.meta + '</strong> el domingo.' : 'Vas bien: llegás a <strong>' + g.meta + '</strong> el domingo.')
@@ -396,10 +397,16 @@
   }
   var eqUid = 0;
   // Fila suelta: N celdas, las primeras `on` encendidas. col = un color o uno por celda (Equilibrio). Igual en la forma; N lo decide la métrica.
-  function eqFila(N, on, col, H){
+  // T42: decl = lo declarado ("Voy solo", cardio afuera): la fila entera como un tubo de contorno encendido, sin relleno. Ni apagado (relleno al 22 %) ni hecho (lleno).
+  function eqFila(N, on, col, H, decl){
     H = H || 8; const W = 300, GP = N > 16 ? 3 : 5, sw = (W - GP * (N - 1)) / N, id = 'eqx' + (++eqUid), L = eqLuz(1);
     let g = '<defs><filter id="' + id + '" filterUnits="userSpaceOnUse" x="-20" y="-20" width="' + (W + 40) + '" height="' + (H + 40) + '"><feGaussianBlur stdDeviation="2.4"/></filter></defs>';
     g += '<rect class="rl-slot" x="-4" y="-4" width="' + (W + 8) + '" height="' + (H + 8) + '" rx="5"/>';
+    if (decl) {
+      g += '<rect class="rl-gl" x="0" y="0" width="' + W + '" height="' + H + '" rx="' + H / 2 + '" fill="none" stroke="' + col + '" stroke-width="3" opacity=".5" filter="url(#' + id + ')" vector-effect="non-scaling-stroke"/>' +
+           '<rect x=".8" y=".8" width="' + (W - 1.6) + '" height="' + (H - 1.6) + '" rx="' + H / 2 + '" fill="#000" fill-opacity=".35" stroke="' + col + '" stroke-width="1.6" vector-effect="non-scaling-stroke"/>';
+      return '<svg class="eqx eqdecl" viewBox="-6 -6 ' + (W + 12) + ' ' + (H + 12) + '" preserveAspectRatio="none" aria-hidden="true">' + g + '</svg>';
+    }
     for (let i = 0; i < N; i++) { const c = Array.isArray(col) ? col[i] : col; g += eqCeldaFila(i * (sw + GP), 0, sw, H, Array.isArray(col) || i < on, c, L, id); }
     return '<svg class="eqx" viewBox="-6 -6 ' + (W + 12) + ' ' + (H + 12) + '" preserveAspectRatio="none" aria-hidden="true">' + g + '</svg>';
   }
@@ -449,7 +456,7 @@
       }
       segs += g + '</g>';
       labs += '<text class="el' + (full ? ' full' : '') + '" x="' + cxc(i) + '" y="' + (H0 + HB + 17) + '" text-anchor="middle">' + b.n + '</text>';
-      if (NUM) labs += '<text class="eln' + (full ? ' full' : '') + '" x="' + cxc(i) + '" y="' + (H0 + HB + 32) + '" text-anchor="middle">' + Math.min(b.val, b.meta) + ' de ' + b.meta + (b.min ? ' min' : '') + '</text>';   // T41 v155: la cifra a la vista
+      if (NUM) labs += '<text class="eln' + (full ? ' full' : '') + '" x="' + cxc(i) + '" y="' + (H0 + HB + 32) + '" text-anchor="middle">' + (b.txt != null ? b.txt : Math.min(b.val, b.meta) + ' de ' + b.meta + (b.min ? ' min' : '')) + '</text>';   // T41 v155: la cifra a la vista
     });
     const bolt = o.reg && !o.sinRayo ? '<g class="eqbolt' + (o.comp ? ' on' : '') + '" transform="translate(' + (xs[3] + PX + 6) + ' ' + (H0 + HB / 2 - 12) + ') scale(1)"><path d="M6.93 1.64 L13.48 0.00 L9.62 8.71 L12.82 8.18 L2.52 24.00 L6.24 13.20 L3.05 13.83 Z"/></g>' : '';
     const fl = showBars.map((b, i) => '<filter id="eqBl' + p + i + '" filterUnits="userSpaceOnUse" x="-30" y="-30" width="' + (W + 60) + '" height="' + (H0 + HB + HX + 60) + '"><feGaussianBlur stdDeviation="' + (eqLuz(b.on / b.N).hb * (BAR ? .7 : .45)).toFixed(1) + '"/></filter>').join('');
@@ -466,7 +473,8 @@
     if (!BAR) g += '<rect class="rl-slot" x="-4" y="-4" width="' + (W + 8) + '" height="' + (H + 8) + '" rx="6"/>';
     const BOLT = 'M6.93 1.64 L13.48 0.00 L9.62 8.71 L12.82 8.18 L2.52 24.00 L6.24 13.20 L3.05 13.83 Z';
     for (let i = 0; i < NC; i++) {
-      const st = i >= n ? 'off' : L[i] ? 'full' : 'half', x = i * (sw + GP), Lz = eqLuz(st === 'full' ? 1 : st === 'half' ? .45 : 0);
+      const fr = o.frac ? o.frac[i] : null;   // T42: la tira de Tu ritmo, encendida en proporción a la meta de esa semana
+      const st = fr != null ? (fr > 0 ? 'half' : 'off') : i >= n ? 'off' : L[i] ? 'full' : 'half', x = i * (sw + GP), Lz = eqLuz(fr != null ? fr : st === 'full' ? 1 : st === 'half' ? .45 : 0);
       if (!BAR) {
         g += eqCeldaFila(x, 0, sw, H, st !== 'off', F, Lz, 'msBl' + p);   // T16: la misma celda que usan los demás medidores
       } else {
@@ -478,6 +486,21 @@
       if (st === 'full') g += '<path d="' + BOLT + '" transform="translate(' + (x + sw / 2 - 5.2).toFixed(1) + ' ' + (H / 2 - 7.8).toFixed(1) + ') scale(.65)" fill="#06080c"' + (BAR ? ' stroke="#fff" stroke-width="1.4" paint-order="stroke"' : '') + '/>';
     }
     return '<svg class="mssvg" viewBox="-6 -6 ' + (W + 12) + ' ' + (H + 12) + '" aria-hidden="true">' + g + '</svg>';
+  }
+  // T42 · Marca de sesión (historial de Cómo entrenaste): tres rayitas, activación, fuerza y cardio, cada una encendida en proporción y en su color.
+  // Lo declarado, en contorno; lo que el profe no puso ese día, sin rayita. Sin símbolo para la completa: se ve llena. p = s.partes; o.col(k) da el color.
+  function eqMarca(p, o){
+    o = o || {}; const W = 26, H = 5, G = 3.5, col = o.col || (k => 'var(--m-' + k + ')');
+    const fue = p.fue.decl ? 1 : p.fue.ind ? Math.min(1, p.fue.hechas / p.fue.ind) : null, car = p.car.ind ? (p.car.afuera === 'si' ? 1 : p.car.afuera === 'pend' ? 0 : Math.min(1, p.car.min / p.car.ind)) : null;
+    let g = '';
+    [['act', p.act.ind ? (p.act.hecha ? 1 : 0) : null, false], ['fue', fue, p.fue.decl], ['car', car, p.car.afuera === 'si']].forEach(([k, f, d], i) => {
+      if (f == null) return; const y = i * (H + G), c = col(k);
+      g += '<rect x="0" y="' + y + '" width="' + W + '" height="' + H + '" rx="1.5" fill="' + c + '" fill-opacity=".18"/>';
+      if (d) g += '<rect x=".6" y="' + (y + .6) + '" width="' + (W - 1.2) + '" height="' + (H - 1.2) + '" rx="1.5" fill="none" stroke="' + c + '" stroke-width="1.2"/>';
+      else if (f > 0) g += '<rect x="0" y="' + y + '" width="' + (W * Math.max(f, .12)).toFixed(1) + '" height="' + H + '" rx="1.5" fill="' + c + '"/>';
+    });
+    const HH = 3 * H + 2 * G;
+    return '<svg class="eqmarca" viewBox="-1 -1 ' + (W + 2) + ' ' + (HH + 2) + '" width="' + (W + 2) + '" height="' + (HH + 2) + '" aria-hidden="true">' + g + '</svg>';
   }
   // [/kit:eq]
   // Barras sueltas (.k-barra, .k-barra-dato): en Ecualizador se dibujan con eqFila sobre el mismo elemento; la barra lisa queda debajo (Lisas).
@@ -497,12 +520,14 @@
   let eqPend = 0; const eqProg = () => { if (!eqPend) eqPend = requestAnimationFrame(() => { eqPend = 0; eqHidratar(); }); };
   new MutationObserver(eqProg).observe(document.querySelector('.app'), { childList:true, subtree:true, attributes:true, attributeFilter:['style','class'] });
   eqProg();
+  var INI_DOS = true;    // T42 · Inicio en dos cajas (Tu ritmo con su tira · Cómo entrenaste); false = como la v155 (panel)
+  var MED_UNO = false, COMO_COL = false, MED_PAL = 'marca', MUS_SEM = true;   // T43 · panel: colores (marca · t42 · uno) y los músculos de la semana   // T42 · panel: "Cómo entrenaste: Columnas"   // T42 · panel: "Colores de las medidas: Uno solo" (las tres filas en blanco de luz)
   var INI_NUM = true;   // T41 v155 (PM, 4/12 tarde): Inicio con números a la vista; false = como la v154 (panel)
   var MH_POS = 'tumes'; let EQ_HALO = false, EQ_EST = 'real', eqCol = 'var(--z3)', eqFlow = false;
   function renderSemana(col, flow){
     if (col) { eqCol = col; eqFlow = !!flow; }
     const box = $('#wkBox'); if (!box) return;
-    box.hidden = !EQ_ON;
+    box.hidden = !EQ_ON || INI_DOS;   // T42: Tu semana sale de Inicio
     if (!EQ_ON) return;
     if (pausa) { box.innerHTML = '<div class="wkqh"><span class="wktit"><span class="sig"><b>Tu</b> <i>semana</i></span></span>' + (MH_POS === 'no' ? mesHtml() : '') + '</div><span class="wkpausa">Semana en pausa: no perdés ninguna semana ni ficha</span>'; return; }
     const B = semSegs(), comp = semCompleta(), cump = semCumplida();
