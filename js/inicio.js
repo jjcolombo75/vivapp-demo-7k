@@ -864,3 +864,85 @@
     const b = e.target.closest('#inicio [data-vd]'); if (!b) return;
     if (b.dataset.vd === 'mes') irMural(); else if (b.dataset.vd === 'sem') openSemana();   // el detalle nuevo de TU SEMANA y de TU MES es de la tanda 2 y 3; mientras, los de la v169
   });
+
+//#bloque 327
+  // ===== T46 · tanda 2 · el detalle de TU SEMANA ("Ver detalle ›"): selector · Día por día · los cuadros · Músculos entrenados · Tus sesiones =====
+  // Todo sale del registro (comoSes) y de las entradas (nvTiene); las series por zona, de Progreso (seriesZona: 1 el principal, ½ el secundario). Solo function acá (ver bloque 325).
+  function sdW(){ const e = $('#semana'); return e ? (+e.dataset.w || 0) : 0; }
+  function sdKg(n){ return Math.round(n).toLocaleString('es-AR'); }
+  function sdS(n){ return (Math.round(n * 2) / 2).toString().replace('.', ','); }
+  function sdHace(da){ return da === 0 ? 'hoy' : da === 1 ? 'ayer' : 'hace ' + da + ' días'; }
+  function sdRango(monDa){ const a = diaAtras(monDa), b = diaAtras(monDa - 6); return a.getMonth() === b.getMonth() ? a.getDate() + ' al ' + fmtDM(b) : fmtDM(a) + ' al ' + fmtDM(b); }
+  function sdMin(s){ if (s.modo === 'solo' || !s.partes) return 0; const n = s.ej.reduce((a, e) => a + e.series.length, 0); return (s.partes.act.hecha ? 8 : 0) + Math.round(n * 2.7) + (s.partes.car.min || 0); }
+  function sdIr(id){ go('progreso'); setTimeout(() => { const c = $(id); if (c) c.scrollIntoView({ block:'start' }); }, 80); }
+  function sdRender(){
+    const host = $('#sdNew'), sc = $('#semana'); if (!host || !sc) return;
+    const L = letLun(), nv = NUEVO != null, wMax = nv ? Math.max(0, NUEVO - 1) : 7, w = Math.max(0, Math.min(sdW(), wMax)), monDa = L + 7 * w, m = META_SEM;
+    sc.dataset.w = w; sc.classList.add('sdt'); host.hidden = false;
+    const all = comoSes(), a = Math.max(0, monDa - 6), S = all.filter(x => x.da >= a && x.da <= monDa).sort((p, q) => q.da - p.da);
+    const reg = S.filter(x => x.modo !== 'solo'), solo = S.filter(x => x.modo === 'solo'), col = eqFlow ? 'var(--txt)' : eqCol;
+    let R = null; try { R = rutEstado(); } catch (_) {}
+    const base = !!(R && R.e === 'base'), sinFza = nv && NUEVO < 5;
+    // selector
+    let h = '<div class="sdsel">' + (w < wMax ? '<button class="sdb" data-sdw="' + (w + 1) + '" aria-label="Ver la semana del ' + sdRango(monDa + 7) + '">‹ ' + sdRango(monDa + 7) + '</button>' : '<span class="sdb off" aria-hidden="true"></span>') +
+      '<b class="sdcur">' + sdRango(monDa) + '</b>' + (w > 0 ? '<button class="sdb r" data-sdw="' + (w - 1) + '" aria-label="Ver la semana del ' + sdRango(monDa - 7) + '">' + (w === 1 ? 'Esta semana' : sdRango(monDa - 7)) + ' ›</button>' : '<span class="sdb r off" aria-hidden="true">La que viene</span>') + '</div>';
+    // 1 · Día por día
+    let v = 0; const LT = 'LMMJVSD';
+    const cel = Array.from({ length:7 }, (_, i) => { const da = monDa - i, fut = da < 0, ses = S.find(x => x.da === da), vis = !fut && (nvTiene(da) || !!ses); if (vis) v++;
+      return '<span class="sdd' + (da === 0 ? ' hoy' : '') + (fut ? ' fut' : '') + '"><span class="sdl">' + LT[i] + '</span><span class="sdn">' + diaAtras(da).getDate() + '</span><span class="sdk" style="color:' + col + '">' + (vis ? '✓' : '') + '</span><span class="sdx">' + (ses && ses.modo !== 'solo' ? 'Día ' + ses.dk : '') + '</span></span>'; });
+    const lu = diaAtras(monDa), dm = diaAtras(monDa - 6), DN = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+    h += '<div class="card sdcard"><div class="between"><span class="lbl">Día por día</span><b class="sdv">' + v + ' de ' + m + (m === 1 ? ' visita' : ' visitas') + (v >= m ? ' ✓' : '') + '</b></div>' +
+      '<span class="small muted">' + Cap(DN[lu.getDay()]) + ' ' + lu.getDate() + ' al ' + DN[dm.getDay()] + ' ' + fmtDM(dm) + '</span>' +
+      '<div class="sddays" role="img" aria-label="' + v + ' de ' + m + ' visitas en la semana del ' + sdRango(monDa) + '">' + cel.join('') + '</div><span class="small muted">Meta: ' + m + (m === 1 ? ' visita' : ' visitas') + ' por semana.</span></div>';
+    if (!S.length) {
+      h += '<div class="card sdcard"><span class="small muted" style="line-height:1.45">' + (v ? 'Esa semana viniste pero no registraste sesiones. Fuerza, cardio y tiempo salen de lo que registrás en la sesión guiada.' : 'Sin sesiones registradas en esta semana.') + '</span></div>';
+      host.innerHTML = h; return;
+    }
+    // 2 · Los cuadros
+    const nS = reg.reduce((t, s) => t + s.ej.reduce((u, e) => u + e.series.length, 0), 0);
+    const cu = (tit, cifra, sub, graf, href, lab) => { const t = href ? 'button' : 'div'; return '<' + t + ' class="sdc' + (href ? ' sdlink' : '') + '"' + (href ? ' data-sdir="' + href + '" aria-label="' + lab + '"' : '') + '><span class="sdct">' + tit + (href ? '<i aria-hidden="true">›</i>' : '') + '</span><span class="sdcn">' + cifra + '</span><span class="sdcs">' + sub + '</span>' + (graf || '') + '</' + t + '>'; };
+    const cs = [], Z = seriesZona(a, monDa + 1), zs = ZONAS_PR.map(z => [z[0], z[1], Z[z[0]] || 0]).filter(z => z[2] > 0).sort((p, q) => q[2] - p[2]), zt = zs.reduce((t, z) => t + z[2], 0);
+    if (!sinFza) {
+      if (reg.length) cs.push(cu('Fuerza', nS + (nS === 1 ? ' serie' : ' series'), 'Series hechas en la semana', '<span class="sdz" aria-hidden="true">' + zs.map((z, i) => '<i style="flex:' + z[2] + ';opacity:' + Math.max(.35, 1 - i * .16).toFixed(2) + '"></i>').join('') + '</span>', '#prVol', 'Fuerza: ' + nS + ' series. Ver el volumen por zona en Progreso'));
+      else cs.push(cu('Fuerza', solo.length + (solo.length === 1 ? ' sesión' : ' sesiones'), 'Contaste que entrenaste; sin series', '<span class="sdbar">' + eqFila(1, 0, 'var(--m-fue)', 8, true) + '</span>'));
+      const prev = {}; all.filter(x => x.da > monDa && x.modo !== 'solo').forEach(s => s.ej.forEach(e => { const kg = Math.max.apply(null, e.series.map(x => x.kg || 0)); if (kg) prev[e.k] = Math.max(prev[e.k] || 0, kg); }));
+      const sube = []; reg.slice().reverse().forEach(s => s.ej.forEach(e => { const kg = Math.max.apply(null, e.series.map(x => x.kg || 0)); if (kg && prev[e.k] && kg > prev[e.k] && !sube.some(q => q.k === e.k)) sube.push({ k:e.k, n:e.n, de:prev[e.k], a:kg }); }));
+      if (!base && sube.length) cs.push(cu('Subiste carga', sube.length + (sube.length === 1 ? ' ejercicio' : ' ejercicios'), sube[0].n + ' ' + String(sube[0].de).replace('.', ',') + ' → ' + String(sube[0].a).replace('.', ',') + ' kg' + (sube.length > 1 ? ' y ' + (sube.length - 1) + ' más' : ''), '', '#palCard', 'Subiste carga en ' + sube.length + ' ejercicios. Ver tu fuerza en Progreso'));
+      let kg = 0; reg.forEach(s => s.ej.forEach(e => e.series.forEach(x => { if (x.kg && !x.seg) kg += x.kg * (x.reps || 0); })));
+      if (!base && kg) cs.push(cu('Kilos movidos', sdKg(kg) + ' kg', 'Peso × repeticiones de lo que confirmaste.', '', '#palCard', 'Kilos movidos: ' + sdKg(kg) + ' kg. Ver tu fuerza en Progreso'));
+    }
+    const car = reg.reduce((t, s) => t + (s.partes.car.min || 0), 0), afu = reg.filter(s => s.partes.car.afuera === 'si').length;
+    if (reg.some(s => s.partes.car.ind || s.partes.car.min)) cs.push(cu('Cardio', car + ' min', afu ? 'En la sala · más ' + afu + (afu === 1 ? ' sesión afuera' : ' sesiones afuera') : 'En la sala', '<span class="sdbar">' + eqFila(Math.max(1, reg.reduce((t, s) => t + (s.partes.car.ind || 0), 0)), car, 'var(--m-car)', 8) + '</span>'));
+    const ai = reg.filter(s => s.partes.act.ind), ah = ai.filter(s => s.partes.act.hecha).length;
+    if (ai.length) cs.push(cu('Activación', ah + ' de ' + ai.length + (ai.length === 1 ? ' sesión' : ' sesiones'), 'Sesiones con la activación hecha', '<span class="sdbar">' + eqFila(ai.length, ah, 'var(--m-act)', 8) + '</span>'));
+    const tAct = reg.reduce((t, s) => t + (s.partes.act.hecha ? 8 : 0), 0), tCar = car, tMin = reg.reduce((t, s) => t + sdMin(s), 0), tFue = Math.max(0, tMin - tAct - tCar);
+    if (tMin) cs.push(cu('Tiempo', tMin + ' min', 'Con la app abierta de principio a fin.', '<span class="sdz sdt3" aria-hidden="true"><i style="flex:' + tAct + ';background:var(--m-act)"></i><i style="flex:' + tFue + ';background:var(--m-fue)"></i><i style="flex:' + tCar + ';background:var(--m-car)"></i></span><span class="sdl3" aria-hidden="true"><b style="color:var(--m-act)">■</b> Activación <b style="color:var(--m-fue)">■</b> Fuerza <b style="color:var(--m-car)">■</b> Cardio</span>'));
+    h += '<div class="sdgrid">' + cs.join('') + '</div>';
+    // 3 · Músculos entrenados
+    let M = null; try { M = musSemana(S); } catch (_) {}
+    if (M) {
+      const sel = host.dataset.z || '', zl = M.on.concat(M.de), ult = z => { let d = null; reg.forEach(s => s.ej.forEach(e => { if (e.series.length && (e.mus || []).some(q => z[2].includes(q)) && (d == null || s.da < d)) d = s.da; })); return d; };
+      h += '<div class="card sdcard"><div class="between"><span class="lbl">Músculos entrenados</span><span class="small muted">' + zl.length + (zl.length === 1 ? ' zona' : ' zonas') + '</span></div><span class="small muted">' + sdRango(monDa) + ' · lo que registraste</span>' +
+        '<div class="sdmus"><div class="sdmq" id="sdMq" role="img" aria-label="Los músculos de la semana, de frente y de espalda"><svg class="bmap" viewBox="0 0 160 150" aria-hidden="true" data-mini="1" data-hoy="' + M.hoy.join(',') + '" data-dec="' + M.dec.join(',') + '">' + bmapSvg(M.hoy, M.dec, []) + '</svg></div>' +
+        '<div class="sdlz">' + zl.map(z => { const on = M.on.includes(z), n = Z[z[0]] || 0, u = ult(z); return '<button class="sdzr' + (sel === z[0] ? ' sel' : '') + '" data-sdz="' + z[0] + '" aria-pressed="' + (sel === z[0]) + '"><b>' + z[1] + '</b><span class="small muted">' + (on ? sdS(n) + (n === 1 ? ' serie' : ' series') + (u != null ? ' · ' + sdHace(u) : '') : 'Voy solo') + '</span></button>'; }).join('') +
+        '<span class="small muted sdnota">Cada serie suma 1 al músculo principal y ½ a los secundarios. Tocá una zona para verla.</span></div></div>' +
+        (sinFza ? '' : '<button class="link lime" data-sdir="#prEq" style="align-self:flex-start;padding:0">Ver tu equilibrio · últimas 4 semanas ›</button>') + '</div>';
+    }
+    // 4 · Tus sesiones
+    const DS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'], op = host.dataset.s || '';
+    h += '<div class="card sdcard"><div class="between"><span class="lbl">Tus sesiones</span><span class="small muted">' + S.length + (S.length === 1 ? ' sesión' : ' sesiones') + '</span></div>' + S.map((s, i) => {
+      const d = diaAtras(s.da), abre = op === String(s.da), min = sdMin(s), p = s.partes;
+      const det = s.modo === 'solo' ? '<p class="ultn">Fuiste por tu cuenta, sin anotar los ejercicios.</p>' : '<ul class="ultl">' + (p.act.ind ? '<li>Activación · ' + (p.act.hecha ? 'hecha' : 'sin hacer') + '</li>' : '') + s.ej.filter(e => e.series.length).map(e => { const x = e.series[0], kg = Math.max.apply(null, e.series.map(y => y.kg || 0)); return '<li>' + e.n + ' · ' + e.series.length + ' × ' + (x.seg ? x.reps + ' s' : x.reps) + (kg && !x.seg ? ' · ' + String(kg).replace('.', ',') + ' kg' : '') + '</li>'; }).join('') + (p.car.afuera === 'si' ? '<li>Cardio · lo hiciste afuera</li>' : p.car.min ? '<li>Cardio · ' + p.car.min + ' min</li>' : '') + '</ul>';
+      return '<div class="sdses"><button class="sdsh" data-sdse="' + s.da + '" aria-expanded="' + abre + '"><span class="sdmk">' + eqMarca(p) + '</span><span class="stack" style="gap:2px;min-width:0;text-align:left"><b>' + DS[d.getDay()] + ' ' + d.getDate() + ' · ' + (s.modo === 'solo' ? 'Voy solo' : 'Día ' + s.dk) + '</b><span class="small muted">' + (s.modo === 'solo' ? 'Sin ejercicios anotados' : s.dn + (min ? ' · ' + min + ' min' : '')) + '</span></span><i aria-hidden="true" class="sdch">' + (abre ? '⌃' : '⌄') + '</i></button>' + (abre ? '<div class="sdsd">' + det + '</div>' : '') + '</div>'; }).join('') + '</div>';
+    host.innerHTML = h;
+    if (M) { const fig = $('#sdMq'), svg = fig && fig.querySelector('svg.bmap'), z = ZONAS_PR.find(q => q[0] === host.dataset.z);
+      const c = z ? { hoy:z[2].slice(), rec:M.hoy.filter(k => !z[2].includes(k)), dec:[] } : { hoy:M.hoy.slice(), rec:[], dec:M.dec.slice() };
+      try { cuerpoMiniHoy(c, r => { if (!r || !fig || !fig.isConnected) return; const g = document.createElement('div'); g.className = 'sd3d'; g.innerHTML = '<img alt="" width="130" height="256" src="' + r.frente + '"><img alt="" width="130" height="256" src="' + r.espalda + '">'; if (svg) svg.replaceWith(g); }); } catch (_) {} }
+  }
+  document.addEventListener('click', e => {
+    const host = $('#sdNew'); if (!host || !host.contains(e.target)) return;
+    let b = e.target.closest('[data-sdw]'); if (b) { $('#semana').dataset.w = b.dataset.sdw; host.dataset.s = ''; host.dataset.z = ''; sdRender(); return; }
+    b = e.target.closest('[data-sdir]'); if (b) { sdIr(b.dataset.sdir); return; }
+    b = e.target.closest('[data-sdz]'); if (b) { host.dataset.z = host.dataset.z === b.dataset.sdz ? '' : b.dataset.sdz; sdRender(); return; }
+    b = e.target.closest('[data-sdse]'); if (b) { host.dataset.s = host.dataset.s === b.dataset.sdse ? '' : b.dataset.sdse; sdRender(); }
+  });

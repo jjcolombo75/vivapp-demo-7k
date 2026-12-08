@@ -587,6 +587,7 @@
     return out;
   }
   function renderSemanaDet(){
+    if (typeof TODOS === 'function' && TODOS()) { sdRender(); return; } { const sc = $('#semana'); if (sc) sc.classList.remove('sdt'); const n = $('#sdNew'); if (n) n.hidden = true; }
     const B = semSegs(), m = semMetas(), o = objP();
     $('#swBars').innerHTML = B.map((b, i) => {
       const v = Math.min(b.val, b.meta), sinReg = !WK.reg && i > 0;
@@ -609,7 +610,7 @@
         '<div class="opts g2"><button class="opt" data-lw="keep">' + (met ? 'Repetir' : 'Seguir con ' + m.vis) + '</button>' + (met && m.vis >= 7 ? '' : '<button class="opt" data-lw="' + (met ? 'up' : 'down') + '">' + (met ? 'Subir a ' + (m.vis + 1) : 'Ajustar a ' + LAST_WK) + '</button>') + '</div>';
     } else rs.hidden = true;
   }
-  function openSemana(){ renderSemanaDet(); go('semana'); }
+  function openSemana(){ { const sc = $('#semana'); if (sc) sc.dataset.w = 0; const n = $('#sdNew'); if (n) { n.dataset.s = ''; n.dataset.z = ''; } } renderSemanaDet(); go('semana'); }
   document.addEventListener('click', e => {
     if (e.target.closest('#eqHit') || e.target.closest('#wkVer')) { openSemana(); return; }   // T41 v155: "Ver semana ›" dice que la caja abre
     if (e.target.closest('#wkInv')) { go('rutinas'); return; }

@@ -643,7 +643,7 @@
   }
   function miniArmar(data){
     if (!data) throw new Error('sin modelo');
-    const T = THREE, W = 60, H = 118, ren = new T.WebGLRenderer({ antialias:true, alpha:true, preserveDrawingBuffer:true });
+    const T = THREE, W = 130, H = 256, ren = new T.WebGLRenderer({ antialias:true, alpha:true, preserveDrawingBuffer:true });
     ren.setPixelRatio(2); ren.setSize(W, H); if (ren.outputEncoding !== undefined) ren.outputEncoding = T.sRGBEncoding;
     const scene = new T.Scene(), cam = new T.PerspectiveCamera(22, W / H, 0.05, 30);
     scene.add(new T.AmbientLight(0xffffff, 0.72)); const key = new T.DirectionalLight(0xffffff, 0.5); cam.add(key); key.position.set(0.4, 2.2, 0.6); scene.add(cam);
