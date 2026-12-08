@@ -641,7 +641,7 @@
     if (MOM !== 'sala' && MOM !== 'sesion' && !NOENT) setMom('sala', true);
     SALA = salaNew(); SALA.chk = false; // v57 · la pregunta del día vive solo en Hoy (§ 11.7)
     MOM = 'sesion'; syncMomPick();
-    try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(l => { if (SALA) SALA.lock = l; }).catch(() => {}); } catch (_) {}
+    audUnlock(); wlPedir();   // T-R v174: el sonido y la pantalla encendida se habilitan con el toque de Comenzar; la pantalla se vuelve a pedir en visibilitychange
     renderForma(); renderHoy(); renderToday(); renderAcc(); renderEntHoy();
     renderSala(); cajaAbrir();
     hablar(mtSaludo(), 'inicio');
@@ -716,6 +716,10 @@
   }
   function salaListo(todo){
     if (enPrep(steps()[SALA.step])) return prepEmpezar();
+    audUnlock();
+    { const S0 = SALA, st0 = steps()[S0.step], i0 = st0[0] === 'f' ? +st0.slice(1) : -1;   // T-R v174: serie por tiempo; Empezar la arranca, Listo la corta y anota lo que hizo
+      if (i0 >= 0 && todo !== true && S0.rest <= 0 && fx(i0).seg) { const j0 = S0.F[i0].sets.indexOf(false);
+        if (j0 >= 0) { if (!sGoEs(i0, j0)) return sEmpezar(); S0.sReal = S0.sAuto ? null : Math.max(1, S0.sGo.dur - sFalta()); S0.sAuto = false; } } }
     const S = SALA, st = steps()[S.step]; S.saludo = false; S.chk = false;
     // T15 v74 · Listo es por serie: marca la siguiente y arranca el descanso del profe. Durante el descanso, Listo lo saltea. "Listo todo" registra el ejercicio entero.
     if (st[0] === 'f' && todo !== true) {
@@ -1270,7 +1274,7 @@
   function mtTic(){
     const S = SALA; if (!S || S.pausa || MANUAL) { if (BLOQ && S) lockRen(); return; }
     const st = steps()[S.step]; if (S.mtStep !== S.step) return;
-    if (enPrep(st)) { if (BLOQ) lockRen(); return; }  // v54: el motor no corre mientras se prepara
+    if (enPrep(st) || st[0] === 'f') { if (BLOQ) lockRen(); return; }  // v54: no corre mientras se prepara; T-R v174: tampoco en fuerza (la serie no tiene reloj)
     S.el += mtVel(); const d = mtDur(st);
     if (!S.vence && S.el >= d) { S.vence = true; if (salaVis()) renderSala(); } // la propuesta va en pantalla y en la pantalla bloqueada, en silencio
     else if (S.vence && !S.repreg && S.el >= d + MT_REPREG) { S.repreg = true; if (salaVis()) renderSala(); }
@@ -1424,7 +1428,7 @@
   // Cada ejercicio de fuerza y el cardio arrancan en "Preparando": máquina, dónde está y tres acciones.
   // La transición se cronometra sumando, sin alarma; a los TRANS_MAX s la app ofrece otra máquina o hacerlo después, sin culpa.
   var TRANS_MAX = 180;
-  function enPrep(st){ const S = SALA; if (!S || !st) return false; if (st === 'car') return !S.carGo; if (st[0] !== 'f') return false; const F = S.F[+st.slice(1)]; return !!F && !F.go && !F.done; }
+  function enPrep(st){ const S = SALA; if (!S || !st) return false; return st === 'car' && !S.carGo; }   // T-R v174 (8/12): la fuerza no tiene Preparando; el primer paso es la serie 1
   const trMmss = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
   function transTxt(){ return 'Entre ejercicios: ' + trMmss(SALA.trans || 0); }
   function prepHtml(st){
@@ -1533,8 +1537,60 @@
     return '';
   }
   // ---- series con grupos: superserie y circuito alternan sin descanso; descanso del grupo al terminar el último ----
-  function descansar(seg){ const S = SALA; clearInterval(restT); if (!seg) { volverAlGrupo(); return; } S.rest = seg;
-    restT = setInterval(() => { if (!SALA || SALA.rest <= 0) { clearInterval(restT); return; } if (SALA.pausa) return; SALA.rest = Math.max(0, SALA.rest - mtVel()); if (SALA.rest <= 0) { vozFinDescanso(); try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (_) {} volverAlGrupo(); } if (salaVis()) renderSala(); if (BLOQ) lockRen(); }, 1000); }
+  function descansar(seg){ const S = SALA; clearInterval(restT); if (!seg) { volverAlGrupo(); return; } restNuevo(seg); restT = setInterval(restTick, 500); }
+  // ===== T-R v174 · El ciclo de registro (8/12; docs/conceptos/entrenar-registrar.md, "Lo mínimo del registro") =====
+  // El descanso y la serie por tiempo se cuentan por hora de fin, no restando segundos: si la pantalla se apaga o se cambia de app, al volver muestra lo que falta de verdad.
+  // La pausa de la sesión corre el fin lo que dure. El reloj de la demo (×10) escala los segundos que faltan, no la hora.
+  var RST_LOCK = 0, AUD = null;
+  function relojPausa(){ const S = SALA; if (!S) return; const n = Date.now();
+    if (S.pausa) { if (!S.pz) S.pz = S.pausaT0 || n; }
+    else if (S.pz) { const d = n - S.pz; S.pz = null; if (S.rFin) S.rFin += d; if (S.sGo) S.sGo.fin += d; } }
+  const tAhora = () => { const S = SALA; return S && S.pausa && S.pz ? S.pz : Date.now(); };
+  const faltaDe = fin => Math.max(0, Math.ceil((fin - tAhora()) / 1000 * mtVel()));
+  function restNuevo(seg){ const S = SALA; S.rest = seg; S.rPausa = false; S.rFin = Date.now() + seg * 1000 / mtVel(); RST_LOCK = Date.now() + 900; }
+  function restFalta(){ const S = SALA; if (!S || S.rest <= 0 || S.rPausa) return; S.rest = faltaDe(S.rFin); }
+  function restAjuste(d){ const S = SALA; if (!S || S.rest <= 0) return; restFalta(); S.rest = Math.max(1, S.rest + d); if (!S.rPausa) S.rFin = tAhora() + S.rest * 1000 / mtVel(); }
+  function restPausar(){ const S = SALA; if (!S || S.rest <= 0 || Date.now() < RST_LOCK) return; restFalta(); S.rPausa = !S.rPausa; if (!S.rPausa) S.rFin = tAhora() + S.rest * 1000 / mtVel(); renderSala(); }
+  function restTick(){
+    const S = SALA; if (!S || S.rest <= 0) { clearInterval(restT); return; }
+    relojPausa(); if (S.pausa || S.rPausa) return;
+    const antes = S.rest; restFalta();
+    if (S.rest <= 0) {
+      const aTiempo = Date.now() - S.rFin < 2000;   // si la app estaba dormida, no avisa tarde: muestra la serie que sigue
+      clearInterval(restT); S.rPausa = false;
+      if (aTiempo) { bip(); vozFinDescanso(); try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (_) {} }
+      volverAlGrupo();
+    } else if (S.rest === antes) return;
+    if (salaVis()) renderSala(); if (BLOQ) lockRen();
+  }
+  // La serie por tiempo: cuenta hacia atrás desde Empezar; en cero se anota sola.
+  const sGoEs = (i, j) => { const g = SALA && SALA.sGo; return !!g && g.i === i && g.j === j; };
+  const sFalta = () => SALA && SALA.sGo ? faltaDe(SALA.sGo.fin) : 0;
+  function sEmpezar(){ const S = SALA, i = curF(), F = S.F[i], j = F.sets.indexOf(false), dur = F.reps[j]; audUnlock(); S.saludo = false; WK.reg = true; S.sGo = { i:i, j:j, dur:dur, fin:Date.now() + dur * 1000 / mtVel() }; renderSala(); }
+  function sTick(){
+    const S = SALA; if (!S || !S.sGo || S.cerrada) return; relojPausa();
+    const i = curF(); if (i < 0 || !sGoEs(i, S.F[i].sets.indexOf(false))) { S.sGo = null; return; }   // se cambió de ejercicio o de serie
+    if (S.pausa) return;
+    if (sFalta() > 0) return;
+    const aTiempo = Date.now() - S.sGo.fin < 2000; S.sAuto = true; if (aTiempo) { bip(); try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (_) {} }
+    salaListo();
+  }
+  setInterval(sTick, 500);
+  // El aviso: sonido corto (la web del iPhone no vibra). El iPhone no deja sonar sin un toque previo: se habilita en Comenzar y en cada toque de la caja.
+  function audUnlock(){ try { const C = window.AudioContext || window.webkitAudioContext; if (!C) return; if (!AUD) AUD = new C(); if (AUD.state !== 'running') AUD.resume(); } catch (_) {} }
+  function bip(){
+    try { audUnlock(); if (!AUD) return; const t = AUD.currentTime;
+      [[0, 880], [.2, 1320]].forEach(x => { const o = AUD.createOscillator(), g = AUD.createGain(); o.type = 'sine'; o.frequency.value = x[1];
+        g.gain.setValueAtTime(.0001, t + x[0]); g.gain.exponentialRampToValueAtTime(.6, t + x[0] + .02); g.gain.exponentialRampToValueAtTime(.0001, t + x[0] + .28);
+        o.connect(g); g.connect(AUD.destination); o.start(t + x[0]); o.stop(t + x[0] + .3); }); } catch (_) {}
+  }
+  // La pantalla no se apaga durante la sesión: el teléfono suelta el seguro al cambiar de app o apagar la pantalla; se vuelve a pedir al volver.
+  function wlPedir(){ const S = SALA; if (!S || S.cerrada) return;
+    try { if (navigator.wakeLock && (!S.lock || S.lock.released)) navigator.wakeLock.request('screen').then(l => { if (SALA === S && !S.cerrada) S.lock = l; else { try { l.release(); } catch (_) {} } }).catch(() => {}); } catch (_) {} }
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return;
+    if (SALA && !SALA.cerrada && MOM === 'sesion') { wlPedir(); audUnlock(); restTick(); sTick(); if (SALA && !SALA.cerrada) renderSala(); }
+  });
   function volverAlGrupo(){ const S = SALA; if (S && S.volver != null) { S.step = S.volver; S.volver = null; S.pan = null; } }
   function marcarSerie(j){
     const S = SALA, i = curF(), F = S.F[i], f = fx(i);
@@ -1663,7 +1719,7 @@
     if (S.rest > 0) return 'Saltar descanso'; if (jx < 0) return 'Listo'; return 'Listo · ' + (f.gt === 'circuito' ? 'vuelta ' : 'serie ') + (jx + 1) + ' de ' + F.sets.length; }
   $('#salaBody').addEventListener('click', e => {
     if (!SALA) return;
-    const r = e.target.closest('[data-rst]'); if (r) { SALA.rest = Math.max(1, SALA.rest + +r.dataset.rst); renderSala(); return; }
+    const r = e.target.closest('[data-rst]'); if (r) { restAjuste(+r.dataset.rst); renderSala(); return; }
     if (e.target.closest('#sListoTodo')) { salaListo(true); toast('Anotado como estaba indicado'); return; }
     if (e.target.closest('#sDescGo')) { descansar(descDe(fx(curF()))); renderSala(); }
   });
@@ -1734,6 +1790,8 @@
     const S = SALA, F = S.F[i], f = fx(i); if (!F.hecho) F.hecho = Array(F.sets.length).fill(null);
     const reps = repsInd(f, F, j), kg = kgInd(F, j) || (F.pideKg ? kgVengo(F) : null);   // sin kilos del profe: sigue con los que ya anotó hoy
     F.hecho[j] = { kg:kg, reps:reps, seg:!!f.seg, ind:{ kg:kgInd(F, j), reps:reps } };
+    if (f.seg && S.sReal != null) F.hecho[j].reps = S.sReal;   // T-R v174: si cortó antes, lo que hizo
+    S.sReal = null; S.sGo = null;
     S.ult = { F:F, f:f, j:j };
   }
   // La vez pasada: lo último que hizo en ese ejercicio y esa serie. Sin registro, no hay línea.
@@ -1791,14 +1849,17 @@
         else sig = j >= 0 ? serieAhora(f, F, j).toLowerCase() : (i + 1 < S.F.length ? fx(i + 1).n : 'el cardio');
         b = '<p class="cjej">Descanso · ' + f.n + '</p>' + anotLinea(true) + '<p class="cjl">Sigue: ' + sig + '</p>' +
           '<div class="cjrst"><button class="opt" data-rst="-15" aria-label="15 segundos menos">−15 s</button><button class="opt" data-rst="15" aria-label="15 segundos más">+15 s</button><button class="opt" data-cj="saltar" aria-label="Saltear el descanso">Saltear</button></div>';
-        slot = '<span class="cjslot" role="timer" aria-label="Descanso">' + trMmss(S.rest) + '</span>';
+        slot = '<button class="cjslot cjrp" data-cj="rpausa" aria-label="' + (S.rPausa ? 'Seguir el descanso' : 'Pausar el descanso') + '">' + (S.rPausa ? ICO_SEG : ICO_PAU).replace('width="20" height="20"', 'width="30" height="30"') + '<span class="cjrpc"><span class="cjrpt">' + trMmss(S.rest) + '</span>' + (S.rPausa ? '<small>En pausa</small>' : '') + '</span></button>';
       } else {
-        b = '<p class="cjej">' + f.n + (j >= 0 ? ' · ' + un + ' ' + (j + 1) + ' de ' + n : '') + '</p><p class="cjbig cjnum">' + (j >= 0 ? numAhora(f, F, j) : 'Listo') + '</p>' +
+        const tiempo = !!f.seg && j >= 0, tgo = tiempo && sGoEs(i, j);   // T-R v174: la serie por tiempo se empieza y cuenta hacia atrás; la de repeticiones, un toque (Listo)
+        b = (j === 0 ? anotLinea() : '') + '<p class="cjej">' + f.n + (j >= 0 ? ' · ' + un + ' ' + (j + 1) + ' de ' + n : '') + '</p><p class="cjbig cjnum">' + (tgo ? trMmss(sFalta()) + ' <small>de ' + SALA.sGo.dur + ' s</small>' : j >= 0 ? numAhora(f, F, j) : 'Listo') + '</p>' +
           (f.esq === 'drop' && j === n - 1 ? '<p class="cjl">Después, sin descanso: ' + f.drop.map(fmtKg).join(' y ') + ' kg</p>' : '') + vezHtml(f, F, j) +
-          (F.pideKg && !kgInd(F, j) && kgVengo(F) ? '<p class="cjl cjvez">Venís con ' + fmtKg(kgVengo(F)) + ' kg</p>' : '') + (arranca() && j >= 0 ? demoHtml(f, false) : '') +
+          (F.pideKg && !kgInd(F, j) && kgVengo(F) ? '<p class="cjl cjvez">Venís con ' + fmtKg(kgVengo(F)) + ' kg</p>' : '') +
+          (j === 0 && F.pideKg && !kgInd(F, 0) ? '<p class="cjl cjvez">Probá la carga en la sala. La anotás después de la serie.</p>' : '') +
+          (j === 0 && f.acc && !F.swap ? '<p class="cjl">Necesitás ' + f.acc.n.toLowerCase() + '. Si no está, usá ' + f.acc.altArt + '.</p>' : '') + (arranca() && j >= 0 ? demoHtml(f, false) : '') +
           (f.grp ? varHtml(f, i).replace('class="shint"', 'class="cjl"') : '') +
           (!MANUAL && S.vence ? '<p class="cjl cjinfo">' + (S.repreg ? mtRepTxt(st) : mtPropTxt(st)) + '</p>' : S.hito ? '<p class="cjl cjinfo">' + S.hito + '</p>' : '');
-        main = 'Listo';
+        main = tiempo && !tgo ? 'Empezar' : 'Listo';
       }
     }
     if (main !== CJ_MAIN) { CJ_MAIN = main; if (main) CJ_LOCK = Date.now() + 900; }   // el botón cambió de sentido: 0,9 s sin responder (doble toque)
@@ -1896,6 +1957,7 @@
   function cajaMain(){
     const S = SALA; if (!S) return; const st = steps()[S.step];
     if (Date.now() < CJ_LOCK) return;   // T36: recién cambió de sentido
+    audUnlock();
     if (S.retomar) { S.retomar = 0; return renderSala(); }
     if (S.pausa) { S.pausa = false; const m = Math.round((Date.now() - (S.pausaT0 || Date.now())) / 1000 * mtVel() / 60); if (m >= 5) S.retomar = m; return renderSala(); }
     if (SEG === 'solo') return soloTermine(st);
@@ -1927,10 +1989,11 @@
     const S = SALA; if (!S) return;
     const sg = e.target.closest('[data-seg]'); if (sg) { SEG = sg.dataset.seg; sgSync(); return renderSala(); }
     const mv = e.target.closest('[data-mov]'); if (mv) { S.movAb = S.movAb === +mv.dataset.mov ? null : +mv.dataset.mov; return cajaRender(); }
-    const r = e.target.closest('[data-rst]'); if (r) { S.rest = Math.max(1, S.rest + +r.dataset.rst); return renderSala(); }
+    const r = e.target.closest('[data-rst]'); if (r) { restAjuste(+r.dataset.rst); return renderSala(); }
     const b = e.target.closest('[data-cj]'); if (!b) return; const v = b.dataset.cj;
     if (v === 'main') return cajaMain();
     if (v === 'saltar') { S.rest = 0; clearInterval(restT); volverAlGrupo(); return renderSala(); }
+    if (v === 'rpausa') return restPausar();   // T-R v174: la cuenta del descanso es el botón de pausa y play
     if (v === 'corr') { const U = S.ult; if (U) cajaCorr(U.F, U.f, U.j, S.rest > 0); return; }
     if (v === 'chica') { CAJA.chica = true; return cajaRender(); }
     if (v === 'menu') return cajaMenu();

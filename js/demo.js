@@ -219,7 +219,7 @@
     const b = e.target.closest('[data-lk]'); if (!b) return; const v = b.dataset.lk;
     if (v === 'abrir') return lockCerrar();
     if (Date.now() < LK_LOCK) return;   // T36: doble toque
-    if ((v === 'menos' || v === 'mas') && SALA) SALA.rest = Math.max(1, SALA.rest + (v === 'mas' ? 15 : -15));
+    if ((v === 'menos' || v === 'mas') && SALA) restAjuste(v === 'mas' ? 15 : -15);
     if (v === 'listo' && SALA) { LK_LOCK = Date.now() + 900; const st = steps()[SALA.step]; salaListo(); if (st === 'car') LK_FIN = true; }
     if (v === 'saltear' && SALA) { SALA.rest = 0; renderSala(); }
     if (v === 'cambiar' && SALA) { lockCerrar(); salaCambiar(); return; } // puede tocar salud: pide desbloquear

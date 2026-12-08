@@ -21,6 +21,7 @@
   }
   if (USO.on) ahora = function(){ return new Date(); };
 //#bloque 996
+  if (USO.on) { RAPIDO = false; try { acSync(); } catch (_) {} }   // T-R v174: en el gimnasio el reloj es el real (el ×10 es de la demo)
   // ---- T40 · Uso real: fechas ----
   const usoYmd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   const usoHoy = () => usoYmd(ahora());

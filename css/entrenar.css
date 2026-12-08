@@ -469,3 +469,10 @@ small.vpal{display:block;margin-top:2px}
 #progreso .prvistas button{min-width:44px}
 #avCard.vacio{display:none}
 .prescTx{width:100%;box-sizing:border-box;background:var(--card2, rgba(255,255,255,.06));color:inherit;border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:10px;font:inherit;resize:vertical}
+
+/* T-R v174 · la cuenta del descanso es el botón de pausa y play */
+button.cjrp{gap:12px;border:none;background:none;color:var(--txt);font:inherit;font-size:56px;font-weight:800;text-align:left;padding:0;min-height:64px;cursor:pointer}
+.cjrp svg{flex-shrink:0}
+.cjrpc{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+.cjrpt{font-size:56px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.cjrpc small{font-size:14px;font-weight:600;line-height:1;color:var(--muted)}
