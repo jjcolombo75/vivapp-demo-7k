@@ -313,6 +313,7 @@
   function aplicar(c){
     c = Object.assign({}, BASE, c);
     if (NUEVO != null) nvAplicar(null);
+    META_PROX = null; META_SEM = c.meta || 2;   // T46 (buzón, T-R v169): cada escenario restaura su meta (la del arranque, 2, si no trae otra)
     if (NOENT) $('#noEnt').click();
     for (const k in LIM) delete LIM[k];
     setAnt(c.ant); dmTap('[data-exp="' + (c.exp || ANT_EXP[c.ant]) + '"]');
@@ -662,8 +663,8 @@
   // ===== T41 · Simulador · 12 semanas (Juanjo, 4/12): la versión corta del simulador del 30/11, con la regla de la app (letrasRegla) y las mismas entradas =====
   var S12_ICO = '<svg viewBox="0 0 14 14" aria-hidden="true"><rect x="2" y="1" width="3.6" height="12" rx="1"/><rect x="8.4" y="1" width="3.6" height="12" rx="1"/></svg>';
   function s12Datos(){
-    const sem = letSemanas().filter(w => w.w > 0), ser = letrasRegla(sem, NUEVO != null, NUEVO != null ? 0 : 26, false, LET.rap), n = Math.min(12, sem.length), k0 = sem.length - n;
-    const ini = k0 ? ser[k0 - 1] : (NUEVO != null ? 0 : 26), act0 = sem.slice(0, k0).filter(w => w.d >= 4).length;
+    const sem = letSemanas().filter(w => w.w > 0), ser = letrasRegla(sem, NUEVO != null, NUEVO != null ? 1 : 26, false, LET.rap), n = Math.min(12, sem.length), k0 = sem.length - n;
+    const ini = k0 ? ser[k0 - 1] : (NUEVO != null ? 1 : 26), act0 = sem.slice(0, k0).filter(w => w.d >= 4).length;
     let act = act0, prev = ini;
     return { ini:ini, R:sem.slice(k0).map((w, i) => { const L = ser[k0 + i], d = L - prev, p = w.d < 4, prot = NUEVO != null && act < 13 && !p, top = letTope(); let por;
       if (p) por = w.e ? 'Pausa o sede cerrada la mayor parte, pero vino ' + vez(w.e) + ': suma igual.' : 'Pausa o sede cerrada: la semana no apaga.';

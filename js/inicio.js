@@ -88,6 +88,7 @@
   }
   function renderMuralHome(){
     const c = $('#mesCard'); if (!c) return;
+    todosOrden();   // T46
     c.hidden = !MUR || !nvVer('mes') || INI_DOS; if (c.hidden) return;   // T42: la cuenta hacia el Mes cumplido sale de Inicio (D2)   // T11 · Mes cumplido aparece en la semana 4
     const L = mesSemanas(), n = L.length, mes = meses[HOY_D.getMonth()];
     const col = eqFlow ? 'var(--z2)' : eqCol;
@@ -277,7 +278,7 @@
     $('#fdZonas').innerHTML = zs.map((q, i) => { const cur = LT.n > 0 && LT.ci === i, sem = Math.ceil(LET_A[i + 1] / Math.min(2, letTope()));
       return '<div class="zrow' + (cur ? ' cur' : '') + '"><i' + (i === last ? ' class="flow"' : '') + ' style="background:' + q[2] + '"></i><span><b>' + q[1] + (cur ? ' · estás acá' : '') + '</b><small>Viniendo dos veces por semana desde cero, se completa en la semana ' + sem + '</small></span><span class="small muted">' + LET_T[i] + ' letras</span></div>'; }).join('');
     const row = (sym, col, t, d) => '<div class="howrow"><span style="color:' + col + ';font-weight:700;width:30px;flex-shrink:0;text-align:center">' + sym + '</span><span><b>' + t + '</b>' + d + '</span></div>';
-    $('#fdHow').innerHTML = row('+', 'var(--dat)', 'Cada entrada prende una letra', 'Entrás por el molinete, en cualquier sede.' + (LET.tope ? ' ' + Cap(letTopeTxt()) + '; las demás cuentan en Tu semana.' : '') + ' La letra se prende cuando llega tu entrada, a la mañana siguiente.') +
+    $('#fdHow').innerHTML = row('+', 'var(--dat)', 'Cada entrada prende una letra', 'Entrás por el molinete, en cualquier sede.' + (LET.tope ? ' ' + Cap(letTopeTxt()) + '; las demás cuentan en Tu semana.' : '') + ' La letra se prende cuando llega tu entrada.') +
       row('−', 'var(--orange)', 'Una semana sin venir apaga tres', 'Nunca se apaga una letra en una semana en que viniste.') +
       row('=', 'var(--blue)', 'No cuenta cuando no depende de vos', 'Si tu sede cerró o pausaste tu plan la mayor parte de la semana, esa semana no apaga nada. Un feriado suelto no alcanza: quedan seis días para venir.') +
       row('13', 'var(--txt)', 'Tus primeros tres meses', 'Si recién te asociaste, en tus primeras 13 semanas no se apaga ninguna. Las semanas en pausa no las consumen.') +
@@ -432,8 +433,8 @@
   $('#fokPick').addEventListener('click', e => { const b = e.target.closest('[data-fok]'); if (!b) return; FIT_OK = b.dataset.fok === '1'; fitOkNo = false; $$('#fokPick .opt').forEach(x => x.setAttribute('aria-pressed', x === b)); renderEvo(); avisosLater(); });
   // ===== T41 (fila 3) · La alta, en sus semanas 1 a 4, abre con "qué hago": Tu rutina hoy (con su profe) arriba de Tu ritmo. "Tu ritmo arriba" (v138) queda en el panel.
   // T44 · Pantalla de inicio: Llegada ✓ · Resumen · Dos cajas (v164). "Como la v155" y "Como la v154" salen del panel (quedan en git; INI_DOS = false sigue andando).
-  function iniForma(f){ INI_FORMA = f; INI_DOS = true; INI_NUM = true; $('#inicio').dataset.ini = f; const k = { llegada:'L', resumen:'R', dos:'2' }[f]; $$('#iniNumPick .opt').forEach(x => x.setAttribute('aria-pressed', x.dataset.ininum === k)); renderForma(); renderMuralHome(); renderToday(); renderHoy(); avisosLater(); }
-  $('#iniNumPick').addEventListener('click', e => { const b = e.target.closest('[data-ininum]'); if (!b) return; iniForma({ L:'llegada', R:'resumen', 2:'dos' }[b.dataset.ininum] || 'llegada'); });
+  function iniForma(f){ INI_FORMA = f; INI_DOS = true; INI_NUM = true; $('#inicio').dataset.ini = f; const k = { todos:'T', llegada:'L', resumen:'R', dos:'2' }[f]; $$('#iniNumPick .opt').forEach(x => x.setAttribute('aria-pressed', x.dataset.ininum === k)); renderForma(); renderMuralHome(); renderToday(); renderHoy(); avisosLater(); todosOrden(); }
+  $('#iniNumPick').addEventListener('click', e => { const b = e.target.closest('[data-ininum]'); if (!b) return; iniForma({ T:'todos', L:'llegada', R:'resumen', 2:'dos' }[b.dataset.ininum] || 'todos'); });
   $('#comoColPick').addEventListener('click', e => { const b = e.target.closest('[data-cmcol]'); if (!b) return; COMO_COL = b.dataset.cmcol === '1'; $$('#comoColPick .opt').forEach(x => x.setAttribute('aria-pressed', x === b)); renderComo(); });
   $('#medColPick').addEventListener('click', e => { const b = e.target.closest('[data-medcol]'); if (!b) return; MED_PAL = b.dataset.medcol; MED_UNO = MED_PAL === 'uno'; $$('.app').forEach(a => MED_PAL === 't42' ? a.setAttribute('data-med', 't42') : a.removeAttribute('data-med')); $$('#medColPick .opt').forEach(x => x.setAttribute('aria-pressed', x === b)); renderComo(); if (curScr === 'comoHist') histRender(); });   // T43: marca · verde y violeta · uno solo
   $('#iniTresPick').addEventListener('click', e => { const b = e.target.closest('[data-initres]'); if (!b) return; INI_TRES = b.dataset.initres === '1'; $$('#iniTresPick .opt').forEach(x => x.setAttribute('aria-pressed', x === b)); renderToday(); renderComo(); });   // T-R v166: la lista de la v165, para comparar
@@ -452,7 +453,7 @@
   }
 
   var INI_ALTA = 'quehago';
-  const altaQueHago = () => INI_ALTA === 'quehago' && INI_FORMA !== 'resumen' && NUEVO != null && NUEVO >= 1 && NUEVO <= 4;   // T-R v169: en Resumen la alta abre con Tu ritmo
+  const altaQueHago = () => INI_ALTA === 'quehago' && INI_FORMA !== 'resumen' && INI_FORMA !== 'todos' && NUEVO != null && NUEVO >= 1 && NUEVO <= 4;   // T-R v169: en Resumen la alta abre con Tu ritmo
   $('#ialtaPick').addEventListener('click', e => { const b = e.target.closest('[data-ialta]'); if (!b) return; INI_ALTA = b.dataset.ialta; $$('#ialtaPick .opt').forEach(x => x.setAttribute('aria-pressed', x === b)); avisosLater(); });
   // Avisos de contexto: como mucho 2 y solo cuando corresponden, en este orden
   function avisosLater(){ clearTimeout(avT); avT = setTimeout(renderAvisos, 0); }
@@ -478,8 +479,9 @@
       if (vis) { shown++; if (last.nextElementSibling !== el) last.insertAdjacentElement('afterend', el); last = el; }
     });
     // T44 · Llegada: Tu ritmo, Tu rutina hoy, Tu evolución, avisos. Resumen: Tu ritmo, Última sesión, Esta semana, Tu evolución, Tu rutina hoy. En el DOM, para que el lector siga el mismo orden.
-    if (INI_FORMA !== 'dos' && !altaQueHago()) { let a = $('#formaCard'); (INI_FORMA === 'llegada' ? ['todayCard'].concat(nvAlto() ? ['nvCard'] : [], ['fitBox', 'fitOk', 'fitPromo', 'planAviso']) : (nvAlto() ? ['nvCard'] : []).concat(['resUlt', 'resSem', 'fitBox', 'fitOk', 'fitPromo', 'todayCard', 'planAviso'])).forEach(id => { const el = $('#' + id); if (el) { if (a.nextElementSibling !== el) a.insertAdjacentElement('afterend', el); a = el; } }); }
+    if (INI_FORMA !== 'dos' && INI_FORMA !== 'todos' && !altaQueHago()) { let a = $('#formaCard'); (INI_FORMA === 'llegada' ? ['todayCard'].concat(nvAlto() ? ['nvCard'] : [], ['fitBox', 'fitOk', 'fitPromo', 'planAviso']) : (nvAlto() ? ['nvCard'] : []).concat(['resUlt', 'resSem', 'fitBox', 'fitOk', 'fitPromo', 'todayCard', 'planAviso'])).forEach(id => { const el = $('#' + id); if (el) { if (a.nextElementSibling !== el) a.insertAdjacentElement('afterend', el); a = el; } }); }
     nvUbicar();   // T-R v169: Tus primeras 8 semanas, a la primera vista hasta la revisión de la semana 4
+    todosOrden();   // T46
     // T38: Inicio no muestra el puntaje de la pregunta del día (se filtra 'Preparación')
     const hr = $('#hoyRow'), ic = $('#iniChk'); if (hr && ic) { const sh = !hr.hidden && !!hr.textContent.trim() && !/Preparación/.test(hr.textContent); ic.hidden = !sh; if (sh) { const c = hr.cloneNode(true), x = c.querySelector('#prepRedo'); if (x) x.remove(); ic.innerHTML = c.innerHTML; } } // v57 · Inicio muestra el resultado del día, no la pregunta
   }
@@ -494,8 +496,8 @@
   var NUEVO = null, NV_VOLVIO = false, NV_PREV = null, PR_MAS = false, VMN = { toca:0 }, NV_ARR = false;
   // T-R v169 (7/12): hasta la revisión de la semana 4 la caja "Tus primeras 8 semanas" va a la primera vista: en Llegada, debajo de Tu rutina hoy; en Resumen, debajo de Tu ritmo.
   // Desde la revisión (y en Dos cajas) vuelve a su lugar: arriba de Tu ritmo si hay algo que hacer o leer, y si no, arriba de Tu mes.
-  function nvAlto(){ return NUEVO != null && NUEVO < 4 && INI_FORMA !== 'dos'; }
-  function nvUbicar(){ const c = $('#nvCard'); if (!c) return;
+  function nvAlto(){ return NUEVO != null && NUEVO < 4 && INI_FORMA !== 'dos' && INI_FORMA !== 'todos'; }
+  function nvUbicar(){ const c = $('#nvCard'); if (!c || INI_FORMA === 'todos') return;
     if (nvAlto()) { const a = INI_FORMA === 'resumen' ? $('#formaCard') : $('#todayCard'); if (a && a.nextElementSibling !== c) a.insertAdjacentElement('afterend', c); return; }
     const ref = NV_ARR ? $('#formaCard') : $('#mesCard'); if (ref && c.nextElementSibling !== ref) ref.insertAdjacentElement('beforebegin', c); }
   var NV_PROFE = 'Lucas', NV_COM = 'Vas muy bien con la sentadilla: bajás derecha y sin apuro. El jueves sumamos el remo.';
@@ -523,7 +525,7 @@
     else {
       if (NUEVO == null) NV_PREV = { dias:[...entrenoDia], meta:META_SEM, firma:PROFE.firmaDa };   // T-R v169: la firma del profe, dos días después del alta (a lo sumo la de siempre)
       NUEVO = s; NV_VOLVIO = false; META_SEM = 2; META_PROX = null; PROFE.firmaDa = Math.min(NV_PREV.firma, Math.max(1, s * 7 - 2)); sacados.length = 0; ausente = false; AUS_N = 0;
-      entrenoDia.clear(); for (let d = 1; d < s * 7; d++) { const wd = ((todayWd - d) % 7 + 7) % 7; if ([1, 3, 5].includes(wd) && !cerrado.has(d)) entrenoDia.add(d); }
+      entrenoDia.clear(); for (let d = 1; d < s * 7; d++) { const wd = ((todayWd - d) % 7 + 7) % 7; if ([1, 4].includes(wd) && !cerrado.has(d)) entrenoDia.add(d); }
     }
     nvRefresh();
   }
@@ -540,6 +542,7 @@
   function nvRender(){
     let c = $('#nvCard'); if (!c) { c = document.createElement('div'); c.className = 'card'; c.id = 'nvCard'; c.style.gap = '10px'; $('#mesCard').insertAdjacentElement('beforebegin', c); }
     const dp = nvDisp(); c.hidden = NUEVO == null || dp === 'silencio'; if (c.hidden) return;
+    if (INI_FORMA === 'todos') { llRender(c, dp); return; }   // T46: la caja de llegada de Inicio para todos
     const PA = (() => { try { return rutEstado().profe != null; } catch (_) { return true; } })();   // T38 (59): se nombra al profe solo si Viva lo asignó
     const s = NUEVO, P = 'tu profe <b>' + NV_PROFE + '</b>', rev = (s === 4 || s === 8) && PA;
     NV_ARR = !!dp || rev; nvUbicar();   // con algo que hacer o leer hoy, arriba de Tu ritmo (desde la revisión; antes, ver nvAlto)
@@ -572,7 +575,7 @@
       (k === 8 ? blk('Tu mes 1 y tu mes 2', '<span>Semanas 1 a 4: <b>' + W.slice(0, 4).reduce((a, b) => a + b, 0) + '</b> visitas · semanas 5 a 8: <b>' + W.slice(4).reduce((a, b) => a + b, 0) + '</b></span>') : '') +
       blk('Lo que hiciste', '<span style="line-height:1.5">' + tot + ' entrenamientos registrados · ' + pv + (pv === 1 ? ' primera vez' : ' primeras veces') + '.' + (CI_ESF ? ' Cómo te sentiste: casi siempre <b>Justa</b>; una vez <b>Al límite</b>.' : '') + '</span><span class="src">Ejemplo</span>') +
       blk('Qué miran juntos', '<span style="line-height:1.5">' + NV_MIRA[OBJ[0] || 'forma'] + (k === 4 ? ' Y tu profe te explica tu informe de Progreso: desde la revisión lo ves completo.' : '') + '</span>') +
-      blk('Después, elegís tu meta', '<div class="opts" id="nvRevMeta" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px">' + [2, 3, 4, 5].map(m => '<button class="opt" data-nvm="' + m + '" aria-pressed="' + (m === (META_PROX || META_SEM)) + '">' + m + '</button>').join('') + '</div><span class="small muted">Por semana. Rige desde el lunes ' + lunesProx() + '; bajarla también está bien.</span>') +
+      blk('Después, elegís tu meta', '<div class="opts" id="nvRevMeta" style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px">' + [2, 3, 4, 5, 6, 7].map(m => '<button class="opt" data-nvm="' + m + '" aria-pressed="' + (m === (META_PROX || META_SEM)) + '">' + m + '</button>').join('') + '</div><span class="small muted">Por semana. Rige desde el lunes ' + lunesProx() + '; bajarla también está bien.</span>') +
       (k === 8 ? '<span class="small" style="line-height:1.45">Tu próxima revisión, la de la semana 12, ya quedó agendada: ' + nvFecha(29) + ', 18 h.</span>' : '');
     nvSh.hidden = false;
   }
@@ -765,3 +768,99 @@
     if (typeof chkClick === 'function' && chkClick(e)) arrRefresh();
   });
   $('.app').dataset.est = EST; T31_OK = true; renderAcc();
+
+//#bloque 325
+  // ===== T46 · tanda 1 · Inicio para todos (conceptos/inicio-para-todos.md, cerrado el 8/12; decisiones.md del 7 y 8/12) =====
+  // Tu ritmo arriba, igual para todos · en la alta, la caja de llegada · TU MES · TU SEMANA. Regla transversal: nada tácito (producto § 1).
+  // El Inicio anterior (v169) queda en el panel ('llegada'); Resumen y Dos cajas salieron del panel (su código sigue). Solo function y var acá: los llaman bloques anteriores.
+  function TODOS(){ return INI_FORMA === 'todos'; }
+  function fmtDM(d){ return d.getDate() + '/' + (d.getMonth() + 1); }
+  // Qué día toca y de qué trata: la misma cuenta que Tu rutina hoy (datos.js, renderToday), para que ningún lugar diga otra cosa
+  function diaTxt(d, hoy){
+    const nEx = d.ex.length; let n = nEx, min = 8 + nEx * 8 + 12, z = [];
+    try { if (hoy && typeof salaPlan === 'function') { const SP = salaPlan(); n = SP.fue.length; min = planMin(SP); } } catch (_) {}
+    try { z = zonasDia(d); } catch (_) {}
+    return { n:n, min:min, z:z };
+  }
+  function tsDias(){   // la rutina vigente: qué día toca, cuál hizo hoy y cuáles hizo esta semana
+    const r = rutinas[actual], len = r.dias.length, des = MOM === 'despues', toca = des && !sesHecha ? (r.next + 1) % len : r.next;
+    const hoyI = des ? (sesHecha ? (toca - 1 + len) % len : r.next) : -1, k = WK && WK.reg ? Math.min(WK.vis, len) : 0, hechos = new Set();
+    for (let i = 0; i < k; i++) hechos.add(((toca - i - 1) % len + len) % len);
+    return { r:r, len:len, toca:toca, hoyI:hoyI, hechos:hechos };
+  }
+  // ---- TU MES: el mes calendario, el mismo del Mes cumplido (la semana es del mes en que cae su jueves) ----
+  function tmSemanas(){
+    const L = letLun(), th = w => diaAtras(L + 7 * w - 3), M = th(0).getMonth(), nv = NUEVO != null, S = letSemanas(), out = [];
+    for (let w = 5; w >= -2; w--) {
+      if ((nv && w > NUEVO) || th(w).getMonth() !== M) continue;
+      const s = S.find(x => x.w === w);
+      out.push({ w:w, mon:diaAtras(L + 7 * w), dom:diaAtras(L + 7 * w - 6), e:s ? s.e : 0, pz:!!s && w > 0 && s.d < 4, fut:w < 0, hoy:w === 0 });
+    }
+    return { S:out.slice(0, 5), M:M };
+  }
+  function tmPer(s, M){ const a = s.mon, b = s.dom; if (a.getMonth() === b.getMonth()) return a.getDate() + '–' + b.getDate(); return a.getMonth() !== M ? fmtDM(a) + '–' + b.getDate() : a.getDate() + '–' + fmtDM(b); }
+  function tmRender(){
+    let c = $('#tmCard'); if (!c) { c = document.createElement('div'); c.className = 'card tmcard'; c.id = 'tmCard'; c.hidden = true; $('#mesCard').insertAdjacentElement('afterend', c); }
+    c.hidden = !TODOS(); if (c.hidden) return;
+    const T = tmSemanas(), S = T.S, nS = S.length, nv = NUEVO != null, m = META_SEM, mes = meses[T.M], ci = letEstado().ci;
+    const col = eqFlow ? 'var(--txt)' : eqCol, gc = ' style="grid-template-columns:repeat(' + nS + ',minmax(0,1fr))"';
+    const cumpl = !!MUR && nvVer('mes') && mesSemanas().length >= 3;   // "Mes cumplido ✓" solo al cumplirse (nunca un "1 de 3" a fin de mes, 13/11)
+    const cif = s => s.pz ? 'Pausa' : s.fut ? '' : nv && s.w === NUEVO && s.e < m ? (s.e ? s.e + (s.e === 1 ? ' visita' : ' visitas') : '')
+      : s.hoy && !s.e ? (letLun() === 0 ? 'arranca hoy' : '') : !s.e ? '' : nv && s.w === NUEVO ? s.e + ' visitas ✓' : s.e + ' de ' + m + (s.e > m ? RAYO_MAS : s.e === m ? ' ✓' : '');
+    const sub = nv ? Cap(mes) + ', desde tu alta · meta: ' + m + ' por semana' : 'Visitas de ' + mes + ' · meta: ' + m + ' por semana';
+    const svg = eqMesSvg(S.map(() => true), { est:EQ_EST, col:eqCol, flow:eqFlow, N:nS, bd:[.37, .55, .77, .8][ci], fl:.14, sub:S.map(s => ({ m:m, e:s.e, liso:s.pz || (!s.fut && !s.hoy && !s.e) })) });
+    c.innerHTML = '<div class="tmh"><span class="wktit"><span class="sig"><b>Tu</b> <i>mes</i></span>' + (cumpl ? '<span class="tmok">Mes cumplido ✓</span>' : '') + '</span><button class="link lime vdet" data-vd="mes" aria-label="Ver el detalle de Tu mes">Ver detalle ›</button></div>' +
+      '<span class="tmsub">' + sub + '</span>' +
+      '<button class="tmhit" data-vd="mes" aria-label="' + Cap(mes) + ', meta de ' + m + ' visitas por semana: ' + S.map(s => 'semana del ' + tmPer(s, T.M) + ', ' + (s.pz ? 'en pausa' : s.fut ? 'todavía no llegó' : s.e ? s.e + ' de ' + m : 'sin visitas')).join('; ') + '. Ver el detalle.">' +
+      '<span class="rtrow rtf"' + gc + ' aria-hidden="true">' + S.map(s => '<span class="' + (s.hoy ? 'hoy' : s.fut ? 'fut' : '') + '">' + tmPer(s, T.M) + '</span>').join('') + '</span>' + svg +
+      '<span class="rtrow rtn"' + gc + ' aria-hidden="true">' + S.map(s => '<span' + (s.e >= m && !s.pz ? ' style="color:' + col + '"' : '') + '>' + cif(s) + '</span>').join('') + '</span></button>';
+  }
+  // ---- TU SEMANA: contra la rutina firmada, sin contador ----
+  function tsRender(){
+    let c = $('#tsCard'); if (!c) { c = document.createElement('div'); c.className = 'card tscard'; c.id = 'tsCard'; c.hidden = true; $('#tmCard').insertAdjacentElement('afterend', c); }
+    c.hidden = !TODOS() || (NUEVO != null && NUEVO < 5); if (c.hidden) return;   // en la alta, desde la revisión de la semana 4 (8/12)
+    let R = null; try { R = rutEstado(); } catch (_) {}
+    const L = letLun(), lun = diaAtras(L), dom = diaAtras(L - 6), rango = lun.getMonth() === dom.getMonth() ? lun.getDate() + ' al ' + fmtDM(dom) : fmtDM(lun) + ' al ' + fmtDM(dom);
+    const prof = R && R.profe, nada = !R || (R.e === 'nada' && !R.ia);
+    const head = sub => '<div class="tsh"><span class="stack" style="gap:3px;min-width:0"><span class="wktit"><span class="sig"><b>Tu</b> <i>semana</i></span></span><span class="tssub">' + sub + '</span></span><button class="link lime vdet" data-vd="sem" aria-label="Ver el detalle de Tu semana">Ver detalle ›</button></div>';
+    if (nada) { c.innerHTML = head(prof ? 'Tu profe: ' + prof : 'Sin rutina todavía') + '<span class="small muted" style="line-height:1.4">' + (prof ? 'Cuando ' + prof + ' te firme la rutina, acá vas a ver qué días hiciste y cuál te toca.' : 'Hoy podés pedirle a un profe en la sala que te muestre por dónde empezar.') + '</span>'; return; }
+    const D = tsDias(), toca = D.r.dias[D.toca], tt = diaTxt(toca, D.toca === D.r.next && MOM !== 'despues'), hecho = D.hoyI >= 0 ? D.r.dias[D.hoyI] : null;
+    const sub = (R.ia ? 'Rutina generada con IA' : R.e === 'base' ? 'Rutina de arranque de Viva' : prof && R.firmo === prof ? 'Tu rutina con ' + prof : 'Firmada por ' + R.firmo) + ' · ' + rango;
+    const ch = D.r.dias.map((d, i) => { const z = (() => { try { return zonasDia(d)[0] || ''; } catch (_) { return ''; } })(), st = D.hechos.has(i) ? 'hecho' : i === D.toca ? 'toca' : '';
+      return '<span class="tsch ' + st + '">' + (st === 'hecho' ? '<i aria-hidden="true">✓</i>' : '') + d.k + (z ? (D.len > 3 ? ' ' : ' · ') + z : '') + '</span>'; }).join('');
+    c.innerHTML = head(sub) + '<span class="tstoca">' + (hecho ? 'Hoy hiciste Día ' + hecho.k + ' ✓ · te toca Día ' + toca.k : 'Te toca: Día ' + toca.k + ' · ' + toca.n) + '</span>' +
+      '<span class="tsmeta">' + tt.n + (tt.n === 1 ? ' ejercicio' : ' ejercicios') + ' · ~' + tt.min + ' min</span><div class="tschips" role="img" aria-label="Los días de tu rutina: ' + D.r.dias.map((d, i) => 'Día ' + d.k + (D.hechos.has(i) ? ', hecho' : i === D.toca ? ', el que toca' : '')).join('; ') + '.">' + ch + '</div>';
+  }
+  // ---- La caja de llegada, en la alta (semanas 1 a 8) ----
+  function llRender(c, dp){
+    const s = NUEVO; let R = null; try { R = rutEstado(); } catch (_) {}
+    const PA = !!(R && R.profe != null), prof = PA ? NV_PROFE : null, k = s <= 4 ? 4 : 8, rev = s === 4 || s === 8;
+    const row = (lbl, cara, txt, apilada) => '<div class="llrow' + (apilada ? ' llap' : '') + '"><span class="lbl">' + lbl + '</span>' + (cara ? '<span class="llpf">' + caraHtml(cara) + '<span>' + txt + '</span></span>' : '<span class="llpf"><span>' + txt + '</span></span>') + '</div>';   // apilada: el rótulo arriba y la cara con el texto abajo (en Archivo no entran en un renglón)
+    let h = '<div class="llhead"><span class="wktit"><span class="sig"><b>Tus</b> <i>primeras 8 semanas</i></span></span><span class="small muted">' + (s ? 'Semana ' + s + ' de 8' : 'Hoy arrancás') + '</span></div>';
+    if (s <= 4) {
+      const sinRut = !R || (R.e === 'nada' && !R.ia);
+      if (sinRut) h += row('HOY', null, nvRut() || 'Hoy podés pedirle a un profe en la sala que te muestre por dónde empezar.');
+      else { const D = tsDias(), d = D.r.dias[D.toca], tt = diaTxt(d, D.toca === D.r.next && MOM !== 'despues');
+        h += row('HOY · DÍA ' + d.k, R.e === 'firmada' && !R.ia ? R.firmo : null, R.e === 'firmada' && !R.ia ? 'Te la armó <b>' + R.firmo + '</b>' : 'Rutina de arranque de Viva') +
+          '<span class="llz"><b>' + (tt.z.length ? tt.z.join(' · ') : d.n) + '</b> · ~' + tt.min + ' min</span>'; }
+    } else {
+      const S = letSemanas().filter(x => x.w > 0 && x.w <= s), cum = S.filter(x => x.e >= META_SEM).length, v = nvSemCount(0, s * 7);
+      h += row('DESDE TU ALTA · ' + fmtDM(diaAtras(s * 7)), null, '<b>' + v + (v === 1 ? ' visita' : ' visitas') + '</b> · ' + cum + (cum === 1 ? ' semana cumplida' : ' semanas cumplidas'));
+    }
+    const aviso = dp === 'volvio' ? 'Volviste ⚡' : s === 1 && nvVino() ? 'Welcome to the club ⚡ Tu primera visita ya prendió la T.' : '';
+    h += '<hr class="llsep">' + (aviso ? '<div class="llav">' + aviso + '</div>' : row('TU REVISIÓN · SEMANA ' + k, prof, 'Con <b>' + (prof || 'un profe de Viva') + '</b> · ' + nvRev(k), true) +
+      '<span class="llz">' + (k === 4 ? 'Miran juntos tus primeras 4 semanas y elegís tu meta.' : 'Miran juntos tus 8 semanas y la rutina que sigue.') + '</span>' + (rev && PA ? '<button class="link lime llgo" id="nvRevGo">Ver tu resumen ›</button>' : ''));
+    c.innerHTML = h; todosOrden();
+  }
+  // ---- El orden, en el DOM y en pantalla: Tu ritmo · llegada (alta) · TU MES · TU SEMANA · avisos ----
+  function todosOrden(){
+    if (!TODOS()) { ['tmCard', 'tsCard'].forEach(id => { const e = $('#' + id); if (e) e.hidden = true; }); return; }
+    tmRender(); tsRender();
+    const seq = ['formaCard', NUEVO != null ? 'nvCard' : null, 'tmCard', 'tsCard', 'fitBox', 'fitOk', 'fitPromo', 'planAviso', 'nextCls'].filter(Boolean);
+    let a = $('#formaCard'); if (!a) return;
+    seq.slice(1).forEach(id => { const el = $('#' + id); if (el) { if (a.nextElementSibling !== el) a.insertAdjacentElement('afterend', el); a = el; } });
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest('#inicio [data-vd]'); if (!b) return;
+    if (b.dataset.vd === 'mes') irMural(); else if (b.dataset.vd === 'sem') openSemana();   // el detalle nuevo de TU SEMANA y de TU MES es de la tanda 2 y 3; mientras, los de la v169
+  });

@@ -302,3 +302,38 @@
 /* T38 (59): sin ritmo, la aguja queda apagada: ningún tramo y sin brillo */
 .gauge.sr .boltglow{opacity:.35;filter:none}
 .gauge.sr .boltglow path{filter:none}
+
+/* ===== T46 · tanda 1 · Inicio para todos (decisiones del 7 y 8/12) ===== */
+#inicio[data-ini="todos"] :is(#todayCard,#comoCard,#resUlt,#resSem,#mesCard,#ritTira,#formaGoal,#resRit){display:none!important}
+#inicio[data-ini="todos"] #formaCard [data-msub]{display:block!important;color:var(--txt);font-size:15px;font-weight:400;line-height:1.3}
+#inicio[data-ini="todos"] #formaCard .gauge .zl{font-size:11.6px}   /* 12 px en pantalla (hoy se ven a 9,8) */
+#inicio[data-ini="todos"] .fhito .lt.off{color:transparent!important;-webkit-text-fill-color:transparent;-webkit-text-stroke:1.2px var(--lo,#6b7080);text-shadow:none!important}   /* solo contorno, en el color de su palabra, a 3:1 */
+#inicio[data-ini="todos"] .fdelta.fneu{color:var(--txt);font-weight:400;font-size:14px;line-height:1.35}
+.vdet{min-height:44px;margin:-12px 0;padding:0 0 0 8px;font-size:13px;font-weight:700;white-space:nowrap;flex-shrink:0}
+.tmcard,.tscard{gap:8px!important}
+.tmh,.tsh{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.tmok{margin-left:10px;font-size:13px;font-weight:700;color:var(--txt);white-space:nowrap}
+.tmsub,.tssub{font-size:15px;line-height:1.3;color:var(--txt)}
+.tmhit{display:flex;flex-direction:column;gap:6px;width:100%;padding:0;background:none;border:0;text-align:inherit;color:inherit;cursor:pointer}
+.tmhit .rtrow span.hoy{background:var(--txt);color:#06080c;border-radius:10px;font-weight:700}
+.tmhit .rtrow span.fut{opacity:.55}
+.tmhit .rtn span{min-height:18px;display:flex;justify-content:center;align-items:center;gap:3px}
+.tstoca{font-size:15px;font-weight:700;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.tsmeta{font-size:13px;color:var(--muted);margin-top:-4px}
+.tschips{display:flex;gap:6px;flex-wrap:nowrap}
+.tsch{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:3px;min-height:30px;padding:0 4px;border-radius:15px;border:1px solid rgba(255,255,255,.28);font-size:12px;font-weight:700;color:var(--muted);white-space:nowrap;overflow:hidden}
+.tsch.hecho{background:rgba(244,0,160,.18);border-color:rgba(244,0,160,.5);color:var(--txt)}
+.tsch.hecho i{font-style:normal;color:var(--z3)}
+.tsch.toca{background:var(--txt);border-color:var(--txt);color:#06080c}
+#nvCard .llrow{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:30px}
+#nvCard .llrow .lbl{font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--muted);white-space:nowrap}
+#nvCard .llpf{display:flex;align-items:center;gap:8px;font-size:14px;min-width:0;text-align:right}
+#nvCard .llz{font-size:14px;line-height:1.35;color:var(--txt)}
+#nvCard .llsep{border:0;border-top:1px solid rgba(255,255,255,.12);margin:2px 0}
+#nvCard .llav{font-size:14px;font-weight:700;line-height:1.35;color:var(--z1);min-height:30px;display:flex;align-items:center}
+#nvCard .llgo{min-height:44px;margin:-10px 0 -10px;padding:0;font-size:13px;font-weight:700;justify-self:start}
+#nvCard .llhead{display:flex;flex-direction:column;gap:2px}   /* el título mide 322 px a 19 px en Archivo: "Semana N de 8" no entra a su derecha */
+#nvCard .llhead .wktit .sig{font-size:17px}
+#nvCard .llap{flex-direction:column;align-items:flex-start;gap:2px}
+#nvCard .llap .llpf{text-align:left}
+#nvCard .llgo{align-self:flex-start}

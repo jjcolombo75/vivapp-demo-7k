@@ -182,6 +182,7 @@
     if (LT) { v = vt = LT.v; z = [zs[LT.ci][1], zs[LT.ci][2]]; dv = 0; }
     const W0 = SR ? '' : LT ? letWord(LT) : z[0];
     $$('[data-mname]').forEach(e => e.innerHTML = firma(nom)); $$('#estPick [data-est]').forEach((b, i) => b.textContent = zonas()[i][1]); $$('[data-mtu]').forEach(e => e.textContent = V().tu); $$('[data-msub]').forEach(e => e.textContent = V().sub); $$('[data-msubaja]').forEach(e => e.textContent = Cap(V().tu.replace('tu', 'su')) + ' ' + V().baja); $('#altaLbl').textContent = nom + vb(' arranca hoy', ' arrancan hoy'); $('#altaZ').textContent = zonas()[0][1]; $('#onbPaso2').textContent = V().paso2;
+    { const TD = INI_FORMA === 'todos'; if (TD) $$('#formaCard [data-msub]').forEach(e => e.textContent = 'Cada visita prende una letra.'); const fh = $('#formaHow'); if (fh) fh.textContent = TD ? 'Ver detalle ›' : 'Ver detalle'; }   // T46
     const delta = deltaTxt(dv);
     const delL = LT ? letLinea(LT) : null;   // T41 (R1): solo la letra nueva y de qué visita salió
     const aria = SR ? nom + ': todavía sin ritmo. Arranca con tu primera visita.' : LT ? nom + ': ' + (LT.n ? z[0] + ', ' + LT.lit + ' de ' + LET_T[LT.ci] + ' letras prendidas.' + (LT.nueva ? ' ' + letNueva(LT) + ' se prendió con tu visita de ayer.' : '') + (INI_NUM ? ' ' + letRegla(LT) : '') : 'todas las letras apagadas. Cada visita prende una.') : nom + ': ' + z[0] + ', ' + v + ' de 100. ' + (semPrevHubo() && dv > 0 ? 'Subió ' + dv + ' contra la semana pasada. ' : '') + V().sub + '.';
@@ -221,7 +222,7 @@
       h = '<svg class="gauge ' + tr + (SR ? ' sr' : '') + '" viewBox="0 -10 240 142" role="img" aria-label="' + aria + '">' + defs + arcs + labs +
         (LT ? '' : '<line x1="' + gi[0].toFixed(1) + '" y1="' + gi[1].toFixed(1) + '" x2="' + gt[0].toFixed(1) + '" y2="' + gt[1].toFixed(1) + '" stroke="var(--muted)" stroke-width="2.5" stroke-linecap="round"/>') +
         '<g class="boltn" transform="translate(120 122) rotate(' + (posV(vt) * 1.8 - 90).toFixed(1) + ')"><g class="boltglow ' + tr + '" style="color:' + (ci === last ? 'var(--z3)' : z[1]) + '"><path d="M12.3 -14.5 L-12.3 1.1 L-8.3 -39.8 L-20.7 -33.3 L0.0 -112.0 L-0.6 -62.8 L11.6 -69.7 Z" fill="currentColor" filter="url(#nfBG3)"/><path d="M12.3 -14.5 L-12.3 1.1 L-8.3 -39.8 L-20.7 -33.3 L0.0 -112.0 L-0.6 -62.8 L11.6 -69.7 Z" fill="currentColor" filter="url(#nfBG)"/><path d="M12.3 -14.5 L-12.3 1.1 L-8.3 -39.8 L-20.7 -33.3 L0.0 -112.0 L-0.6 -62.8 L11.6 -69.7 Z" fill="currentColor" filter="url(#nfBG)"/><path d="M12.3 -14.5 L-12.3 1.1 L-8.3 -39.8 L-20.7 -33.3 L0.0 -112.0 L-0.6 -62.8 L11.6 -69.7 Z" fill="currentColor" filter="url(#nfBG2)" opacity=".8"/></g><path filter="url(#nfBolt)" d="M12.3 -14.5 L-12.3 1.1 L-8.3 -39.8 L-20.7 -33.3 L0.0 -112.0 L-0.6 -62.8 L11.6 -69.7 Z" fill="var(--txt)" stroke="var(--panel)" stroke-width="3" stroke-linejoin="round" paint-order="stroke"/></g></svg>' +
-        '<div class="stack" style="align-items:center;gap:6px;margin-top:-2px;text-align:center"><span class="' + hc + '" style="color:' + z[1] + '">' + W0 + '</span><span class="small muted">' + sub + '</span></div>';
+        '<div class="stack" style="align-items:center;gap:6px;margin-top:' + (INI_FORMA === 'todos' && vt < 40 ? 6 : -2) + 'px;text-align:center"><span class="' + hc + '" style="color:' + z[1] + '">' + W0 + '</span><span class="small muted">' + sub + '</span></div>';
     } else if (fFmt === 'vumetro') {
       // Vúmetro: 20 segmentos de 5 puntos, agrupados por tramo; el rayo al final es la meta
       const N = 20, SW = 8.6, GP = 4.4, GG = 7, BX = 26, H0 = 14, HS = 40, last = zs.length - 1;
@@ -479,7 +480,7 @@
         for (let j = 0; j < m; j++) {
           const bx = x + j * (bw + gb);
           g += j < on ? eqCeldaFila(bx, 0, bw, H, true, F, Lz, 'msBl' + p)
-            : '<rect x="' + bx.toFixed(1) + '" y="0" width="' + bw.toFixed(1) + '" height="' + H + '" rx="1.5" fill="' + F + '" fill-opacity=".06" stroke="' + F + '" stroke-opacity=".28" stroke-width=".8"/>';
+            : '<rect x="' + bx.toFixed(1) + '" y="0" width="' + bw.toFixed(1) + '" height="' + H + '" rx="1.5" fill="' + F + '" fill-opacity="' + (o.fl || .06) + '" stroke="' + F + '" stroke-opacity="' + (o.bd || .28) + '" stroke-width="' + (o.bd ? 1.1 : .8) + '"/>';
         }
       });
       return '<svg class="mssvg" viewBox="-6 -6 ' + (W + 12) + ' ' + (H + 12) + '" aria-hidden="true">' + g + '</svg>';
@@ -534,7 +535,7 @@
   eqProg();
   var INI_TRES = true;   // T-R v166 · Llegada: Tu rutina hoy en tres líneas (Hoy · La última vez · Esta semana); false = la lista de ejercicios de la v165 (panel)
   var CI_ESF = false;    // T-R v166 · el cierre de la sesión sin "¿Cómo estuvo?" (D15, 6/12); true = con la pregunta, como la v165 (panel)
-  var INI_FORMA = 'llegada';   // T44 · Pantalla de inicio: 'llegada' (por defecto) · 'resumen' · 'dos' (Dos cajas, la v164); el modelo se decide en la presentación
+  var INI_FORMA = 'todos';   // T44 · Pantalla de inicio: 'llegada' (por defecto) · 'resumen' · 'dos' (Dos cajas, la v164); el modelo se decide en la presentación
   var INI_DOS = true;    // T42 · Inicio en dos cajas (Tu ritmo con su tira · Cómo entrenaste); false = como la v155 (panel)
   var MED_UNO = false, COMO_COL = false, MED_PAL = 'marca', MUS_SEM = true;   // T43 · panel: colores (marca · t42 · uno) y los músculos de la semana   // T42 · panel: "Cómo entrenaste: Columnas"   // T42 · panel: "Colores de las medidas: Uno solo" (las tres filas en blanco de luz)
   var INI_NUM = true;   // T41 v155 (PM, 4/12 tarde): Inicio con números a la vista; false = como la v154 (panel)
@@ -670,7 +671,7 @@
   // Detrás del panel de demo ("Tu ritmo: Como hoy ✓ · En letras"). Con "Como hoy" nada de esto se usa.
   // La palabra del estado se prende letra por letra: Tranqui 7 · Parejo 6 · Firme 5 · VIVA Flow 8 = 26.
   var LET_ON = true;   // T41: Tu ritmo en letras por defecto (24/11); el arco de 0 a 100 queda en el panel
-  var LET = { modo:'datos', n:16, rap:false, acu:false, visto:'', tope:2 };   // tope: entradas por semana que prenden letra (2, decidido el 24/11; 3, 4 y 0 = sin tope, alternativas del panel)
+  var LET = { modo:'datos', n:16, rap:false, acu:false, visto:'', tope:0 };   // tope: entradas por semana que prenden letra. T46 (7/12): sin tope, una entrada, una letra; 2 (el del 24/11), 3 y 4, alternativas del panel
   const letTope = () => LET.tope || 7;   // sin tope: todas las entradas de la semana (una por día)
   const NUM = ['ninguna', 'una', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete'];
   const letTopeTxt = (f) => LET.tope ? (f ? 'hasta <strong>' + NUM[LET.tope] + ' letras</strong>' : 'hasta ' + NUM[LET.tope] + ' por semana') : (f ? 'una letra <strong>por cada entrada</strong>' : 'todas las de la semana');
@@ -702,9 +703,9 @@
     sem.push({ e:WK ? Math.max(0, WK.vis) : 0, d:pz ? 0 : 7, w:0 });
     return sem;
   }
-  const letCuenta = sem => { const nv = NUEVO != null, r = letrasRegla(sem, nv, nv ? 0 : 26, true, LET.rap); return r.length ? r[r.length - 1] : 0; };
+  const letCuenta = sem => { const nv = NUEVO != null, r = letrasRegla(sem, nv, nv ? 1 : 26, true, LET.rap); return r.length ? r[r.length - 1] : 0; };
   const letTramo = n => n <= 7 ? 0 : n <= 13 ? 1 : n <= 18 ? 2 : 3;
-  const letSerie = () => { const nv = NUEVO != null; return letrasRegla(letSemanas(), nv, nv ? 0 : 26, true, LET.rap); };
+  const letSerie = () => { const nv = NUEVO != null; return letrasRegla(letSemanas(), nv, nv ? 1 : 26, true, LET.rap); };
   // R1: la letra de la visita de ayer (llegó con la entrada de anoche). Solo si de verdad prendió una: se cuenta sin esa entrada y se compara.
   function letAyer(){
     if (!entrenoDia.has(1)) return false;
@@ -723,13 +724,30 @@
   function letWord(LT){
     const w = zonas()[LT.ci][1].toUpperCase(), nL = w.replace(/ /g, '').length, on = Math.round(LT.lit * nL / LET_T[LT.ci]); let k = 0;
     const key = LT.n + '|' + HOY_D.toDateString(), anim = LT.nueva && LET.visto !== key; if (anim) setTimeout(() => { LET.visto = key; }, 0);
-    return '<span class="ltw" aria-hidden="true">' + w.split('').map(ch => ch === ' ' ? ' ' : (k++, '<span class="lt' + (k <= on ? (anim && k === on ? ' nueva' : '') : ' off') + '">' + ch + '</span>')).join('') + '</span>';
+    return '<span class="ltw" aria-hidden="true">' + w.split('').map(ch => ch === ' ' ? ' ' : (k++, '<span class="lt' + (k <= on ? (anim && k === on ? ' nueva' : '') : ' off') + '"' + (k > on && INI_FORMA === 'todos' ? ' style="--lo:' + letOff(LT.ci, k, nL) + '"' : '') + '>' + ch + '</span>')).join('') + '</span>';
+  }
+  // T46 (8/12): la letra apagada, solo contorno de 1,2 px en el color de su palabra mezclado con el fondo de la caja hasta 3:1 (TRANQUI 38 %, PAREJO 57 %, FIRME 80 %; VIVA FLOW, letra por letra del degradé, del 60 al 96 %)
+  function letOff(ci, k, nL){
+    const BG = 'rgb(32,30,41)', mix = (c, p) => 'color-mix(in srgb,' + c + ' ' + p + '%,' + BG + ')';
+    if (ci === 0) return mix('var(--z1)', 38); if (ci === 1) return mix('var(--z2)', 57); if (ci === 2) return mix('var(--z3)', 80);
+    const p = (k - .5) / nL, c = p < .5 ? 'color-mix(in srgb,var(--z1) ' + Math.round((1 - 2 * p) * 100) + '%,var(--z2))' : 'color-mix(in srgb,var(--z2) ' + Math.round((2 - 2 * p) * 100) + '%,var(--z3))';
+    return mix(c, Math.round(60 + 36 * (k - 1) / Math.max(1, nL - 1)));
+  }
+  // T46: una semana entera sin visitas, liquidada este lunes, apagó 3
+  function letApago(){ if (letLun() !== 0) return false; const r = letSerie(); return r.length >= 3 && r[r.length - 2] < r[r.length - 3]; }
+  // T46 · Tu ritmo en Inicio para todos: lo que sube, lo que falta y, el lunes que se apagan 3, la regla (nada tácito)
+  function letLineaTodos(LT){
+    const zs = zonas(), nm = zs[LT.ci][1].toUpperCase(), w = nm.replace(/ /g, ''), on = Math.round(LT.lit * w.length / LET_T[LT.ci]), falta = LET_T[LT.ci] - LT.lit; let h = '';
+    if (LT.nueva && on) h += '<span class="fdelta" style="color:var(--dat)">Tu visita de ayer prendió la ' + w[on - 1] + ' ⚡</span>';
+    if (letApago()) h += '<span class="fdelta fneu">Una semana sin visitas apaga 3 letras.</span>';
+    return h + '<span class="fdelta fregla">' + (LT.n === 26 ? 'Una visita por semana la mantiene prendida.' : falta > 0 ? falta + (falta === 1 ? ' visita más' : ' visitas más') + ' y completás ' + nm : '1 visita más y pasás a ' + zs[LT.ci + 1][1].toUpperCase()) + '</span>';
   }
   // La letra nueva, por su nombre: "La E de FIRME"
   function letNueva(LT){ const w = zonas()[LT.ci][1].toUpperCase().replace(/ /g, ''), on = Math.round(LT.lit * w.length / LET_T[LT.ci]); return on ? 'La ' + w[on - 1] + ' de ' + zonas()[LT.ci][1].toUpperCase() : ''; }
   // Debajo de la palabra: solo lo que subió y de qué visita salió (R1). Sin flecha, sin comparación, sin comentario al bajar (refinamiento del 30/11).
   function letLinea(LT){
     const acu = LET.acu ? letAcu() : null;
+    if (INI_NUM && INI_FORMA === 'todos') return letLineaTodos(LT);
     if (INI_NUM) return (LT.nueva ? '<span class="fdelta" style="color:var(--dat)">Tu visita de ayer prendió una letra ⚡</span>' : '') +
       '<span class="fdelta fregla">' + letRegla(LT) + '</span>' + (acu != null ? '<span class="fdelta" style="color:var(--muted)">' + acu + (acu === 1 ? ' semana' : ' semanas') + ' con tus ' + (LET.tope ? NUM[LET.tope] + ' letras' : 'letras') + '</span>' : '');   // T41 v155
     return (LT.nueva ? '<span class="fdelta" style="color:var(--dat)">' + letNueva(LT) + ': tu visita de ayer</span>' : '') +
