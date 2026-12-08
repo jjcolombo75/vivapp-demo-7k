@@ -826,7 +826,7 @@
       (rec ? '<div class="card cilog"><span style="font-weight:700">Récord en ' + rec.n.toLowerCase() + ': ' + fmtN(rec.v) + ' ' + rec.u + ' ⚡</span><button class="flowshare" id="ciShare"><svg class="bolt-ico" viewBox="0 0 16 24" aria-hidden="true"><path d="M6.93 1.64 L13.48 0.00 L9.62 8.71 L12.82 8.18 L2.52 24.00 L6.24 13.20 L3.05 13.83 Z" fill="currentColor"/></svg> Contalo en tus historias</button></div>' : '') +
       '<span class="small muted cinoent">Tu sesión quedó registrada. Tu visita se suma cuando llegue tu entrada.</span>' +
       (CHK === 'cuidar' && CUIDA && !MOLESTIA && !esMenor() ? '<div class="card ciq"><span style="font-weight:700">¿Querés que tengamos en cuenta tu ' + CUIDA.toLowerCase() + ' las próximas veces?</span><div class="grid2" style="gap:8px"><button class="btn sm" data-cq="si">Sí, tenelo en cuenta</button><button class="btn ghost sm" data-cq="no">No, era por hoy</button></div></div>'
-        : '<div class="card ciq"><span style="font-weight:700">¿Cómo estuvo?</span><span class="small muted">' + (rutEstado().profe ? 'Le llega a ' + pN() + ' con tu sesión.' : 'Queda en tu registro.') + '</span><div class="opts g3" id="ciFeel"><button class="opt" data-fl="liviana">Liviana</button><button class="opt" data-fl="justa">Justa</button><button class="opt" data-fl="limite">Al límite</button></div></div>') +
+        : (CI_ESF ? '<div class="card ciq"><span style="font-weight:700">¿Cómo estuvo?</span><span class="small muted">' + (rutEstado().profe ? 'Le llega a ' + pN() + ' con tu sesión.' : 'Queda en tu registro.') + '</span><div class="opts g3" id="ciFeel"><button class="opt" data-fl="liviana">Liviana</button><button class="opt" data-fl="justa">Justa</button><button class="opt" data-fl="limite">Al límite</button></div></div>' : '')) +   // T-R v166: sin la pregunta de esfuerzo (D15, 6/12); en el panel, con ella
       '<div class="cinext"><span class="small muted">Tu próxima</span><span style="font-weight:700;font-size:17px">Día ' + nx.k + ' · ' + nx.n.toLowerCase() + '</span></div>' +
       '<button class="btn" data-go="inicio">Volver a tu inicio</button>';
     hablar(vozResumen(S, rec), 'cierre');
@@ -900,6 +900,18 @@
       out.push({ da:da, dk:d.k, dn:d.n, modo:'guiada', ej:ej, partes:{ act:{ ind:d.k !== 'C', hecha:true }, fue:{ ind:nS, hechas:nS, decl:false }, car:{ ind:12, min:d.k === 'A' && i % 2 === 1 ? 8 : 12, afuera:null } } });
     }); });
     return out.sort((a, b) => b.da - a.da);
+  }
+  // T-R v169 (7/12): la alta que ya vino trae una sesión por cada visita (días atrás, como las entradas). La más nueva es el día A, así Hoy toca el B.
+  // Las series, las de las primeras sesiones del historial de ejemplo; partes completas (lo indicado por el profe, hecho).
+  function regDeEntradas(das){
+    const D = rutinas.profe.dias, ord = das.slice().sort((a, b) => b - a), n = ord.length;
+    return ord.map((da, i) => { const d = D[(((i - (n - 1)) % D.length) + D.length) % D.length];
+      const ej = d.ex.map(k => {
+        const b = d.k === 'B' ? SALA_B.fue.find(f => f.k === k) : null, L = lib[k], H = hist[k] || [], seg = esTiempo(k), nn = b ? b.sr : L.sets.length, val = H.length ? H[Math.min(H.length - 1, i)][1] : null;
+        const series = Array.from({ length:nn }, (_, j) => ({ kg:seg || !val ? null : val, reps:seg ? val : b ? b.rep : parseInt(String(L.sets[Math.min(j, L.sets.length - 1)][2]), 10) || 12, seg:seg }));
+        return { k:k, n:b ? b.n : L.n, mus:L.mus.slice(), series:series }; });
+      const nS = ej.reduce((a, e) => a + e.series.length, 0);
+      return { da:da, dk:d.k, dn:d.n, modo:'guiada', ej:ej, partes:{ act:{ ind:d.k !== 'C', hecha:true }, fue:{ ind:nS, hechas:nS, decl:false }, car:{ ind:12, min:12, afuera:null } } }; });
   }
   function regTodas(){
     let nueva = false; try { nueva = antAct() === 'nueva'; } catch (_) {}   // antAct es del panel (bloque 310): antes de que corra, no hay alta

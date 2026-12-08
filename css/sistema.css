@@ -162,6 +162,7 @@
 .app :is(.pill,.badge.pts,.lockb.ok){ background:var(--info-bg); color:var(--lime); box-shadow:inset 0 0 0 1px rgba(7,176,242,.35) }
 .app .pill.ok{ background:var(--logro-bg); color:var(--txt); box-shadow:inset 0 0 0 1.5px var(--logro) }
 .app :is(.pill.gris,.tag,.mtag,.src,.src.real,.badge.deb,.badge.ant){ background:var(--panel2); color:var(--muted); box-shadow:none }
+.app .pill.bad,.app .pill.warn{ background:var(--adv-bg); color:var(--adv); box-shadow:inset 0 0 0 1px rgba(255,233,74,.4) }   /* T-R v169: advertencia, después de la regla general (mismo peso) */
 .app .lockb:not(.ok){ background:var(--adv-bg); color:var(--adv); box-shadow:inset 0 0 0 1px rgba(255,233,74,.4) }
 .app .pill.ia{ box-shadow:none }
 .app[data-mode="light"] :is(.pill.bad,.pill.warn,.lockb:not(.ok)){ color:#6b5a00 }

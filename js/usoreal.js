@@ -223,7 +223,7 @@
     }
     $('#usoBox').innerHTML = o;
   }
-  (() => { const box = document.createElement('div'); box.className = 'dmsec'; box.id = 'usoBox'; const esc = $('#escPick').closest('.dmsec'); esc.parentNode.insertBefore(box, esc); })();
+  (() => { const box = document.createElement('div'); box.className = 'dmsec'; box.id = 'usoBox'; const h = $('#dmHerr'); h.insertBefore(box, h.firstChild); })();   // T45: Uso real es andamio: va en Herramientas, no arriba
   function usoCopiar(t, b, ok){ try { navigator.clipboard.writeText(t).then(() => { b.textContent = ok; }, () => { b.textContent = 'No se pudo copiar'; }); } catch (e) { b.textContent = 'No se pudo copiar'; } }
   $('#usoBox').addEventListener('click', e => {
     const b = e.target.closest('[data-uso]'); if (!b || b.disabled) return; const v = b.dataset.uso;

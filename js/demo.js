@@ -243,33 +243,43 @@
   $('#dsPick').addEventListener('click', e => { const b = e.target.closest('[data-ds]'); if (!b) return; DSEG = +b.dataset.ds; acSync(); entDemo('hoy', DSEG >= 5 ? (semCumplida() ? '5 días seguidos y la semana cumplida: Hoy propone descanso' : '5 días seguidos sin la semana cumplida: nunca "no vengas", solo qué entrenar') : '2 días seguidos'); });
 //#bloque 340
   // ===== T13 · Panel de demo en tres niveles: escenarios de un toque · la socia y el momento · por sección =====
-  // Agregar un escenario = una línea en ESCENARIOS (nombre, lo que fija, a dónde lleva). Lo que no fija queda como en BASE.
+  // Agregar un escenario = una línea en ESCENARIOS: [nombre, lo que fija, a dónde lleva, recorrido (Nuevo · Habitual · Avanzado · Vuelve · Casos), orden en el recorrido, momento, qué muestra]. Lo que no fija queda como en BASE.
   // Agregar un control = una fila en html/demo.html, en su sección; si es transversal, también su clave en BASE y en aplicar().
   const ESCENARIOS = [
-    ['Alta nueva, día del alta', { ant:'nueva', nv:0, fit:0, rut:'base', dia1:true }, 'inicio'],   // T36: abre el primer día (R8)
-    ['Alta nueva, semana 1', { ant:'nueva', nv:1, fit:0 }, 'inicio'],
-    ['Alta nueva, día 14 sin primera visita', { ant:'nueva', nv:2, aus:14, fit:0 }, 'inicio'],
-    ['Alta nueva, revisión de la semana 4', { ant:'nueva', nv:4, fit:0 }, 'inicio'],
-    ['Habitual en FIRME: viene 2 por semana desde hace 2 meses', { exp:'habitual', cad:'firme', meta:2 }, 'inicio'],   // T41 (Juanjo, 4/12): arranque de la demo al dueño; 8 semanas de 2 y 1 esta semana (ayer): 17 letras, FIRME, subiendo
-    ['Habitual que viene menos: 10 días sin venir', { exp:'habitual', est:2, aus:10 }, 'inicio'],   // T41: con historia (De siempre); con est 1 solo tenía un mes de entradas
-    ['Habitual en la sala, noche llena, con auriculares', { exp:'habitual', mom:'sala', sl:1, voz:1, au:1 }, 'hoy'],
-    ['Avanzado en VIVA Flow, semana cumplida', { ant:'1a', est:3, sem:'completa' }, 'inicio'],
-    ['Avanzado edita su rutina', { ant:'1a', dia:1 }, 'hoy'],
-    ['Vuelve de una pausa (4 semanas sin venir)', { exp:'habitual', et:'vuelvo', aus:28, sem:'cero' }, 'hoy'],
-    ['Menor de 18, rutina del profe', { et:'menor' }, 'hoy'],
-    ['Con molestia en el hombro', { exp:'habitual', et:'molestia' }, 'inicio'],
-    ['60 o más', { et:'60' }, 'hoy'],
-    ['Sin registros en Entrenar', { exp:'habitual', sem:'sinreg' }, 'inicio'],
-    ['6 meses: Progreso con historia e Índice FIT', { ant:'6m', fit:3 }, 'progreso'],
-    ['Plan que vence y saldo pendiente', { plan:true, saldo:true }, 'inicio'],
-    ['Socio de prueba: vuelve después de 3 meses', { ant:'1a', exp:'habitual', et:'vuelvo', aus:90, sem:'cero', rut:'nada', sinprofe:true }, 'inicio']   // T38 (3/12): el caso de Juanjo; arranca la demo y es el de "Reiniciar". Va al final para no correr los índices de las sondas
+    ['Alta nueva, día del alta', { ant:'nueva', nv:0, fit:0, rut:'base', dia1:true }, 'inicio', 'Nuevo', 1, 'Día del alta', 'Primer día: ingreso, consentimiento y onboarding.'],   // T36: abre el primer día (R8)
+    ['Alta nueva, semana 1', { ant:'nueva', nv:1, fit:0 }, 'inicio', 'Nuevo', 2, 'Semana 1', 'Semana 1 de 8: lo acompaña su profe; Tu ritmo en Tranqui.'],
+    ['Alta nueva, día 14 sin primera visita', { ant:'nueva', nv:2, aus:14, fit:0 }, 'inicio', 'Nuevo', 4, 'Día 14 sin primera visita', 'Sin ninguna visita en 14 días: la app lo invita, sin culpa.'],
+    ['Alta nueva, revisión de la semana 4', { ant:'nueva', nv:4, fit:0 }, 'inicio', 'Nuevo', 5, 'Revisión de la semana 4', 'Semana 4: la revisión con su profe, mañana a las 18 h.'],
+    ['Habitual en FIRME: viene 2 por semana desde hace 2 meses', { exp:'habitual', cad:'firme', meta:2 }, 'inicio', 'Habitual', 1, 'En Firme (arranque de la demo)', 'Viene 2 por semana hace 2 meses: Firme, con la letra de ayer.'],   // T41 (Juanjo, 4/12): arranque de la demo al dueño; 8 semanas de 2 y 1 esta semana (ayer): 17 letras, FIRME, subiendo
+    ['Habitual que viene menos: 10 días sin venir', { exp:'habitual', est:2, aus:10 }, 'inicio', 'Habitual', 2, 'Viene menos', '10 días sin venir: se ve la semana apagada en Tu ritmo.'],   // T41: con historia (De siempre); con est 1 solo tenía un mes de entradas
+    ['Habitual en la sala, noche llena, con auriculares', { exp:'habitual', mom:'sala', sl:1, voz:1, au:1 }, 'hoy', 'Habitual', 3, 'En la sala, noche llena, con auriculares', 'Sala llena, voz y auriculares; abre en Entrenar.'],
+    ['Avanzado en VIVA Flow, semana cumplida', { ant:'1a', est:3, sem:'completa' }, 'inicio', 'Avanzado', 1, 'VIVA Flow, semana cumplida', 'Tu ritmo en VIVA Flow, con la palabra completa.'],
+    ['Avanzado edita su rutina', { ant:'1a', dia:1 }, 'hoy', 'Avanzado', 2, 'Edita su rutina', 'Abre en Entrenar · Hoy, día B; desde ahí va a Rutinas.'],
+    ['Vuelve de una pausa (4 semanas sin venir)', { exp:'habitual', et:'vuelvo', aus:28, sem:'cero' }, 'hoy', 'Vuelve', 1, 'Después de una pausa (4 semanas)', 'Tras 4 semanas sin venir: arranca al 80 % de la última vez.'],
+    ['Menor de 18, rutina del profe', { et:'menor' }, 'hoy', 'Casos', 1, 'Menor de 18', 'Abre en Entrenar · Hoy, con la activación en 5 minutos.'],
+    ['Con molestia en el hombro', { exp:'habitual', et:'molestia' }, 'inicio', 'Casos', 3, 'Molestia en el hombro', 'Molestia guardada en el hombro: en Inicio no se nota.'],
+    ['60 o más', { et:'60' }, 'hoy', 'Casos', 2, '60 o más', 'Abre en Entrenar · Hoy: 49 minutos, con activación de 5.'],
+    ['Sin registros en Entrenar', { exp:'habitual', sem:'sinreg' }, 'inicio', 'Casos', 5, 'Sin registros en Entrenar', 'Sin registros: Inicio no muestra la última vez ni las sesiones.'],
+    ['6 meses: Progreso con historia e Índice FIT', { ant:'6m', fit:3 }, 'progreso', 'Casos', 6, '6 meses con Progreso e Índice FIT', 'Abre en Progreso, con su informe de 4 semanas de registros.'],
+    ['Plan que vence y saldo pendiente', { plan:true, saldo:true }, 'inicio', 'Casos', 4, 'Plan que vence y saldo pendiente', 'Inicio con "Tenés un saldo pendiente" en Tu plan.'],
+    ['Socio de prueba: vuelve después de 3 meses', { ant:'1a', exp:'habitual', et:'vuelvo', aus:90, sem:'cero', rut:'nada', sinprofe:true }, 'inicio', 'Vuelve', 2, 'Después de 3 meses (Juanjo, el socio de prueba)', 'Sin rutina ni profe; Tu ritmo en Tranqui. Arranque del modo Uso real.']   // T38 (3/12): el caso de Juanjo; arranca la demo y es el de "Reiniciar". Va al final para no correr los índices de las sondas
+    ,['Alta nueva, semana 3: vino 4 veces', { ant:'nueva', nv:3, fit:0, ent:[1, 5, 9, 16], reg:1 }, 'inicio', 'Nuevo', 3, 'Semana 3, vino 4 veces', 'La primera vista del socio que el Norte pone primero.']   // T45: ayer, el viernes, el lunes de la semana anterior y la primera, hace 16 días (1 · 2 · 1 contra una meta de 3). Al final para no correr los índices de las sondas
   ];
-  const ESC_J = ESCENARIOS.length - 1;
+  const ESC_J = ESCENARIOS.findIndex(e => e[0].startsWith('Socio de prueba'));   // T45: el escenario 17 va al final (no mueve los índices de las sondas); Juanjo ya no es el último
   // Juanjo, 4/12: para la demo al dueño, la maqueta arranca en "Habitual en FIRME" (antes del mismo día, "Habitual que viene menos"); el modo Uso real (T40) sigue arrancando con Juanjo
   const ESC_INI = ESCENARIOS.findIndex(e => e[0].startsWith('Habitual en FIRME'));   // Juanjo, 4/12 (tarde): arranca en FIRME
   const escArranque = () => (typeof USO !== 'undefined' && USO.on) ? ESC_J : ESC_INI;
   const BASE = { ant:'3m', et:'normal', est:2, aus:0, sem:'mitad', mom:'antes', sl:0, sg:0, voz:0, au:1, rap:1, ds:2, fit:3, obj:null, dia:1, plan:false, saldo:false };
   var AUS_N = 0, DM_ESC = -1;
+  const REC = ['Nuevo', 'Habitual', 'Avanzado', 'Vuelve', 'Casos'];   // T45: nivel 1 del panel
+  var REC_K = 1;   // abre en Habitual (el arranque de la demo)
+  const recDe = i => REC.indexOf(ESCENARIOS[i][3]);
+  function recPintar(){
+    $('#recPick').innerHTML = REC.map((r, k) => '<button type="button" data-rec="' + k + '" aria-pressed="' + (k === REC_K) + '">' + r + '</button>').join('');
+    // los 18 botones quedan siempre en el DOM (las sondas viejas los tocan por índice); se ven solo los del recorrido abierto
+    $('#escPick').innerHTML = ESCENARIOS.map((_, i) => i).sort((a, b) => recDe(a) - recDe(b) || ESCENARIOS[a][4] - ESCENARIOS[b][4])
+      .map(i => '<button data-esc="' + i + '" aria-pressed="' + (i === DM_ESC) + '"' + (ESCENARIOS[i][3] === REC[REC_K] ? '' : ' hidden') + '><b>' + ESCENARIOS[i][5] + '</b><span>' + ESCENARIOS[i][6] + '</span></button>').join('');
+  }
   const DM_LS = 'vivapp.demo.panel';
   const dmMem = (() => { try { return JSON.parse(localStorage.getItem(DM_LS)) || {}; } catch (e) { return {}; } })();
   const dmSave = () => { try { localStorage.setItem(DM_LS, JSON.stringify(dmMem)); } catch (e) {} };
@@ -316,10 +326,11 @@
     dmTap('[data-ds="' + c.ds + '"]'); dmTap('[data-fit="' + c.fit + '"]');
     setObj(c.obj); setDia(c.dia); setPlan(c.plan); setSaldo(c.saldo);
     if (c.nv != null) { dmTap('[data-exp="arranco"]'); nvAplicar(c.nv); setAus(c.aus); }
+    if (c.ent) { entrenoDia.clear(); c.ent.forEach(d => entrenoDia.add(d)); nvRefresh(); renderHoy(); }   // T45: un escenario puede traer sus entradas (días hacia atrás): la semana 3 con cuatro visitas
     if (c.cad) { letCad(c.cad); if (c.meta) META_SEM = c.meta; renderForma(); renderHoy(); }   // T41 (4/12): un escenario puede traer su cadencia de entradas (la de la tira del panel) y su meta
-    RUT_E = c.rut || 'firmada'; SIN_RUT = false; PROFE_ASIG = !c.sinprofe; REG_ON = null; REG_SEM = null; EN_SALA = 3; NOTA_ON = true; t36Sync(); rutPintar(); renderMuralHome(); renderAvisos();   // T36: cada escenario, con su rutina (T38: y Tu mes y los avisos al día)
+    RUT_E = c.rut || 'firmada'; SIN_RUT = false; PROFE_ASIG = !c.sinprofe; REG_ON = null; REG_SEM = null; if (c.reg && c.ent) { REG_ON = true; REG_SEM = regDeEntradas(c.ent); } EN_SALA = 3; NOTA_ON = true; t36Sync(); rutPintar(); renderMuralHome(); renderAvisos();   // T36: cada escenario, con su rutina (T38: y Tu mes y los avisos al día)
   }
-  $('#escPick').innerHTML = [ESC_J].concat(ESCENARIOS.map((_, i) => i).filter(i => i !== ESC_J)).map(i => '<button data-esc="' + i + '" aria-pressed="false">' + ESCENARIOS[i][0] + '</button>').join('');   // el de Juanjo, primero
+  recPintar();
   $('#escPick').addEventListener('click', e => { const b = e.target.closest('[data-esc]'); if (!b) return; const s = ESCENARIOS[+b.dataset.esc];
     DM_ESC = +b.dataset.esc; aplicar(s[1]);
     if (s[1].dia1) { dmFin(null, null); primerDia(); return; }
@@ -327,6 +338,7 @@
   $('#dmReset').addEventListener('click', () => { dmTap('[data-gen=""]'); const k = escArranque(); DM_ESC = k; aplicar(ESCENARIOS[k][1]); if (typeof socArranque === 'function') socArranque(); dmFin('inicio', 'Demo reiniciada: ' + ESCENARIOS[k][0]); });   // Juanjo, 4/12: vuelve al arranque (escenario y Social en H)
   // Controles nuevos del nivel 2
   $('#demoSheet').addEventListener('click', e => { const t = e.target; let b;
+    if ((b = t.closest('[data-rec]'))) { REC_K = +b.dataset.rec; recPintar(); return; }   // T45: otra pestaña del nivel 1 (no cierra el panel)
     if ((b = t.closest('[data-ant]'))) { setAnt(b.dataset.ant); return dmFin('progreso', 'Antigüedad: ' + b.textContent + '. Progreso y Tu mural con esa historia'); }
     if ((b = t.closest('[data-aus]'))) { setAus(+b.dataset.aus); return dmFin('inicio', AUS_N ? 'No viene hace ' + AUS_N + ' días' : 'Viene seguido'); }
     if ((b = t.closest('[data-objd]'))) { setObj(b.dataset.objd); return dmFin('inicio', 'Objetivo: ' + b.textContent); }
@@ -340,8 +352,9 @@
       nvVolvio(); return dmFin('inicio', 'Volvió hoy después de 14 días'); }
     if ((b = t.closest('[data-dia]'))) { setDia(+b.dataset.dia); return dmFin('hoy', 'Hoy: Día ' + b.textContent); }
     setTimeout(dmSync, 0); });
-  $('#demoFab').addEventListener('click', dmSync);
-  // Plegado recordado entre visitas (nivel 1 y 2 abiertos, nivel 3 cerrado la primera vez)
+  $('#demoFab').addEventListener('click', () => { if (DM_ESC >= 0 && recDe(DM_ESC) >= 0 && recDe(DM_ESC) !== REC_K) { REC_K = recDe(DM_ESC); recPintar(); } dmSync(); });   // T45: al abrir, el recorrido del escenario actual
+  // Plegado recordado entre visitas. T45: todo nace cerrado; una sola vez se olvida lo guardado por la v167 (nacían abiertos y quedaban guardados así)
+  if (!dmMem.v45) { dmMem.pleg = {}; dmMem.v45 = 1; dmSave(); }
   $$('#demoSheet details.dmdet').forEach(d => { if (dmMem.pleg && d.dataset.k in dmMem.pleg) d.open = dmMem.pleg[d.dataset.k];
     d.addEventListener('toggle', () => { (dmMem.pleg = dmMem.pleg || {})[d.dataset.k] = d.open; dmSave(); }); });
   window.demoEstado = () => ({ exp:EXP, etapa:ETAPA, mom:MOM, aus:AUS_N, ant:antAct(), mural:MURK, dia:rutinas.profe.next, vence:venceCorto(), deuda:deuda, obj:OBJ[0] || 'forma', sala:SALA_LLENA, voz:VOZ, esc:DM_ESC, social:SOC_V, socialB:SOC_B, socialC:SC.e, socialD:{ e:SD.e, dia:SD.dia, ig:SD.ig, tab:SD.tab }, socialE:{ soc:SE.soc, mom:SE.mom, tam:SE.tam, neu:SE.neu, ig:SE.ig, vid:SE.vid, vivo:SE.vivo }, socialF:{ puerta:SF.puerta, tipo:SF.tipo, est:SF.est, mom:SF.mom, ult:SF.ult, tab:SF.tab }, socialG:{ voc:SG.voc, vis:SG.vis, nombre:SG.nombre, sem:SG.semK, nov:SG.nov, riv:SG.rivSede, esp:SG.esp } }); // para pruebas y T6
@@ -633,7 +646,7 @@
   }
   function letSet(on){
     LET_ON = on; $$('#letPick [data-let]').forEach(x => x.setAttribute('aria-pressed', (x.dataset.let === '1') === on));
-    $('#letBox').hidden = !on;
+    $('#letBox').hidden = !on; { const r = $('#letTopeRow'); if (r) r.hidden = !on; }
     $('#estAyu').textContent = 'Cambia sus entradas de los últimos 120 días (simuladas)' + (on ? ': las letras las siguen.' : '.');
     renderForma(); renderHoy(); renderMuralHome(); if (curScr === 'forma') renderFormaDet();
   }
@@ -849,7 +862,7 @@
     if (T35.vid === '0') delete d.vidrio; else d.vidrio = '1';
     const DPAL = { dockp:'a', dockc:'c', dockm:'m', dockg:'g', dockd:'d' };   // T-R v163: dockd, como Desafíos (el defecto)   // dockg: solo el ícono, grande (el defecto)   // dockp: la palabra debajo · dockc: la palabra adentro · dockm: medio afuera
     if (T35.barra === 'hoy') { delete d.barra; delete d.dpal; } else { d.barra = 'dock'; if (DPAL[T35.barra]) d.dpal = DPAL[T35.barra]; else delete d.dpal; }
-    ['barra', 'enc', 'msj', 'vid', 'tab', 'cta'].forEach(k => $$('#t35Rows [data-t35="' + k + '"] [data-v]').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === T35[k])));
+    ['barra', 'enc', 'msj', 'vid', 'tab', 'cta'].forEach(k => $$('#demoSheet [data-t35="' + k + '"] [data-v]').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === T35[k])));
     if (T35.vid !== '0') t35Vars();
     $('#t35Sl').hidden = T35.vid === '0';
     $('#t35Prop').setAttribute('aria-pressed', T35.barra === 'dock' && T35.enc === 'iconos' && T35.vid === '1');
@@ -869,7 +882,7 @@
   }
   const T35_SEC = ['inicio', 'hoy', 'rutinas', 'beneficios', 'social', 'socialI'];
   const t35Dest = () => T35_SEC.includes(curScr) ? null : 'inicio';
-  $('#t35Rows').addEventListener('click', e => {
+  $('#demoSheet').addEventListener('click', e => {
     if (e.target.closest('#t35Prop')) { T35.barra = 'dock'; T35.enc = 'iconos'; T35.vid = '1'; t35Valores(); const u = t35Uni(); t35Aplicar(); dmFin('inicio', 'La propuesta del 27/11: dock, íconos y vidrio' + u); return; }
     const b = e.target.closest('[data-v]'), g = b && b.closest('[data-t35]'); if (!g) return;
     const k = g.dataset.t35; T35[k] = b.dataset.v; let u = '';

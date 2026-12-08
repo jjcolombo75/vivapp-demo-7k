@@ -56,20 +56,31 @@
 .lettira button.fut{opacity:.38}
 .lettira button.cur{border-color:var(--lime);box-shadow:inset 0 0 0 1px var(--lime)}
 .lettira button i{display:block;width:70%;height:3px;border-radius:2px}
+.dmrec{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.dmrec button{min-height:44px;border-radius:12px;border:1px solid var(--line2);background:var(--panel);color:var(--txt);font-size:13px;font-weight:700;padding:0 2px}
+.dmrec button[aria-pressed="true"]{border-color:var(--lime);box-shadow:inset 0 0 0 1px var(--lime)}
+.dmmom{display:flex;flex-direction:column;gap:8px}
+.dmmom button{min-height:56px;border-radius:12px;border:1px solid var(--line2);background:var(--panel);color:var(--txt);padding:8px 12px;text-align:left;display:flex;flex-direction:column;gap:2px}
+.dmmom button[hidden]{display:none}
+.dmmom button b{font-size:14px;line-height:1.25}
+.dmmom button span{font-size:12px;line-height:1.3;color:var(--muted)}
+.dmmom button[aria-pressed="true"]{border-color:var(--lime);box-shadow:inset 0 0 0 1px var(--lime)}
+.dmsub{font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--muted);text-transform:uppercase;margin-top:16px}
+.dmdet>.dmsub:first-of-type{margin-top:0}
 </style>
 <div class="sheet" id="demoSheet" hidden role="dialog" style="z-index:29" aria-labelledby="dmTitle">
   <div class="sheetin demopanel">
     <div class="between"><span class="h2" style="font-size:26px" id="dmTitle">Panel de demo</span><button class="link lime" id="demoClose" style="min-height:44px">Listo</button></div>
     <span class="small muted" style="margin-top:-8px">Solo para la demo: el socio no ve nada de esto. <b id="dmVer"></b></span>
 
-    <!-- Nivel 1 · Escenarios: la lista vive en js/demo.js (bloque 340, ESCENARIOS); agregar uno = una línea -->
-    <div class="dmsec"><span class="dmh">Escenarios</span>
-      <span class="dmayu">Un toque arma esa situación y fija todo lo de abajo; después se ajusta.</span>
-      <div class="dmesc" id="escPick"></div></div>
-
-    <!-- Nivel 2 · La socia y el momento: cambia toda la app -->
-    <span class="dmh">Quién es y cuándo</span>
-    <details class="dmdet" data-k="quien" open><summary>Quién es</summary>
+    <!-- Nivel 1 · El socio: cinco recorridos y sus momentos. La lista vive en js/demo.js (bloque 340, ESCENARIOS: nombre, lo que fija, a dónde lleva, recorrido, orden, momento, línea); agregar uno = una línea -->
+    <div class="dmsec" id="dmN1"><span class="dmh">1 · El socio</span>
+      <span class="dmayu">Elegí el recorrido y el momento: un toque arma esa situación y fija todo lo de abajo; después se ajusta.</span>
+      <div class="dmrec" id="recPick" role="group" aria-label="Recorrido del socio"></div>
+      <div class="dmmom" id="escPick"></div>
+      <button class="btn ghost sm" id="dmReset">Reiniciar la demo</button></div>
+    <span class="dmh">Ajuste fino</span>
+    <details class="dmdet" data-k="quien"><summary>Quién es</summary>
       <div class="dmrow"><span class="dmk">Género</span>
         <div class="opts g3" id="genPick"><button class="opt" data-gen="" aria-pressed="true">Sin dato</button><button class="opt" data-gen="F" aria-pressed="false">Femenino</button><button class="opt" data-gen="M" aria-pressed="false">Masculino</button></div>
         <span class="dmayu">Sale de EVO y nunca se pregunta.</span></div>
@@ -90,8 +101,6 @@
           <button class="opt" id="nvVolvio" style="margin-top:8px;width:100%">Volvió hoy, después de 14 días sin venir</button>
           <span class="dmayu">Semana del programa desde el alta (meta 3; viene lunes, miércoles y viernes). Con "Días sin venir": 7 sin primera visita → un mensaje · 14 → bandera al profe · 7 ya viniendo → nada · 10 a 14 → un mensaje sin culpa y bandera · 28 → silencio.</span>
           <div class="dmayu" id="nvProfe" style="border-left:3px solid var(--dat);padding:6px 0 6px 10px;line-height:1.45"></div></div>
-        <div class="dmrow" style="margin-top:12px"><span class="dmk">Prueba "Ver más números"</span>
-          <span class="dmayu" id="vmnCnt">Progreso de Arranco, desde la semana 4: 0 toques.</span></div>
         <div class="dmrow" style="margin-top:12px"><span class="dmk">Molestia declarada</span>
           <div class="opts g2" data-etg="molestia"><button class="opt" data-et="normal" aria-pressed="true">Ninguna</button><button class="opt" data-et="molestia" aria-pressed="false">En el hombro</button></div>
           <span class="dmayu">Hoy la app maneja una sola situación a la vez: menor, 60 o más, pausa o molestia. Elegir una vuelve las otras a lo normal.</span></div></div>
@@ -110,7 +119,7 @@
       <div class="dmrow"><span class="dmk">Señal</span>
         <div class="opts g2"><button class="opt" data-sg="0" aria-pressed="true">Con señal</button><button class="opt" data-sg="1" aria-pressed="false">Sin señal</button></div></div>
     </details>
-    <details class="dmdet" data-k="cuando" open><summary>Cuándo</summary>
+    <details class="dmdet" data-k="cuando"><summary>Cuándo</summary>
       <div class="dmrow"><span class="dmk">Fecha de la demo</span><span class="dmayu">Miércoles 18/11/2026, fija para toda la app; la hora es la del teléfono.</span></div>
       <div class="dmrow"><span class="dmk">Momento</span>
         <div class="opts g3" id="momPick"><button class="opt" data-mom="antes" aria-pressed="true">Antes de ir</button><button class="opt" data-mom="sala" aria-pressed="false">En la sala</button><button class="opt" data-mom="sesion" aria-pressed="false">Sesión abierta</button><button class="opt" data-mom="despues" aria-pressed="false">Después</button><button class="opt" data-mom="descanso" aria-pressed="false" style="grid-column:span 2">Día sin entrenar</button></div>
@@ -120,22 +129,140 @@
       <div class="dmrow"><span class="dmk">Reloj de la sesión</span>
         <div class="opts g2"><button class="opt" data-ac="rap1" aria-pressed="true">Rápido ×10</button><button class="opt" data-ac="rap0" aria-pressed="false">Real</button></div></div>
     </details>
-    <details class="dmdet" data-k="ritmo" open><summary>Tu ritmo y Tu semana</summary>
-      <div class="dmrow"><span class="dmk">Tu ritmo</span>
-        <div class="opts g2" id="letPick"><button class="opt" data-let="1" aria-pressed="true">En letras ✓</button><button class="opt" data-let="0" aria-pressed="false">Arco de 0 a 100</button></div>
-        <span class="dmayu">En letras (24/11, por defecto desde T41): cada entrada prende una letra de la palabra, hasta dos por semana; una semana sin venir apaga tres si tuvo 4 días o más para venir; en las 13 primeras semanas del nuevo (sin contar pausas) no se apaga ninguna. Arco de 0 a 100: la lógica del 13/11.</span></div>
+
+    <!-- Nivel 2 · Lo que se decide en la presentación (el dueño y marketing). Lo elegido, primero y con ✓ -->
+    <span class="dmh">2 · Lo que se decide</span>
+    <details class="dmdet" data-k="dec-inicio"><summary>Inicio</summary>
       <div class="dmrow"><span class="dmk">Pantalla de inicio</span>
         <div class="opts g3" id="iniNumPick"><button class="opt" data-ininum="L" aria-pressed="true">Llegada ✓ (6/12)</button><button class="opt" data-ininum="R" aria-pressed="false">Resumen</button><button class="opt" data-ininum="2" aria-pressed="false">Dos cajas (v164)</button></div>
         <span class="dmayu">Se decide en la presentación (T44). Llegada se lee antes de entrenar: Tu ritmo, Tu rutina hoy con quien la firmó y los músculos de la semana, la última sesión en una línea. Resumen mira lo hecho: tarjetas con su período (Tu ritmo esta semana, la última sesión, esta semana de lunes a domingo) y la rutina al final. Dos cajas: como la v164, Tu ritmo y Tu entrenamiento.</span></div>
+      <div class="dmrow"><span class="dmk">Inicio de la alta (semanas 1 a 4)</span>
+        <div class="opts g2" id="ialtaPick"><button class="opt" data-ialta="quehago" aria-pressed="true">Qué hago arriba ✓</button><button class="opt" data-ialta="ritmo" aria-pressed="false">Tu ritmo arriba (v138)</button></div>
+        <span class="dmayu">30/11 (D2): la alta abre con su rutina y su profe; Tu ritmo, debajo.</span></div>
+        <div class="dmrow" id="letTopeRow"><span class="dmk">Tope semanal</span>
+          <div class="opts g4" id="letTope"><button class="opt" data-tope="2" aria-pressed="true">Hasta 2 ✓</button><button class="opt" data-tope="3" aria-pressed="false">Hasta 3</button><button class="opt" data-tope="4" aria-pressed="false">Hasta 4</button><button class="opt" data-tope="0" aria-pressed="false">Sin tope</button></div>
+          <span class="dmayu">Cuántas entradas de la semana prenden letra. Hasta 2 es lo decidido (24/11): VIVA Flow en la semana 10 para todos. Viniendo 4 por semana desde cero, VIVA Flow llega en la semana 10 con hasta 2, en la 7 con hasta 3, en la 5 con hasta 4 o sin tope.</span></div>
       <div class="dmrow"><span class="dmk">Tu entrenamiento</span>
         <div class="opts g2" id="comoColPick"><button class="opt" data-cmcol="0" aria-pressed="true">Filas ✓</button><button class="opt" data-cmcol="1" aria-pressed="false">Columnas</button></div>
         <div class="opts g3" id="medColPick"><button class="opt" data-medcol="marca" aria-pressed="true">Marca ✓</button><button class="opt" data-medcol="t42" aria-pressed="false">Verde y violeta</button><button class="opt" data-medcol="uno" aria-pressed="false">Uno solo</button></div>
         <div class="opts g2" id="musSemPick"><button class="opt" data-mussem="1" aria-pressed="true">Con músculos ✓</button><button class="opt" data-mussem="0" aria-pressed="false">Sin músculos (v161)</button></div>
+        <span class="dmayu">Filas (6/12, D14): nombre, barra y valor; las columnas son la forma de Tu semana sin Visitas. Colores (T43, Juanjo 6/12): los de la marca, activación amarillo, fuerza magenta, cardio cian; "Verde y violeta", los de T42; "Uno solo", las tres en blanco. Con músculos (T43, D16 a D18): debajo de las marcas, las zonas que registraste esta semana (lunes a domingo), con el maniquí y "Ver"; "Voy solo", aparte. Sin músculos: como la v161, con las zonas del día en el encabezado.</span>
+      </div>
+    </details>
+    <details class="dmdet" data-k="dec-entrenar"><summary>Entrenar</summary>
+      <div class="dmrow"><span class="dmk">Pregunta de esfuerzo al cierre</span>
+        <div class="opts g2" id="ciEsfPick"><button class="opt" data-ciesf="0" aria-pressed="true">Sin pregunta ✓ (6/12)</button><button class="opt" data-ciesf="1" aria-pressed="false">"¿Cómo estuvo?" (v165)</button></div>
+        <span class="dmayu">El concepto "Abrir Tu ritmo" la dejó afuera por ahora (D15, 6/12). Con la pregunta: Liviana · Justa · Al límite al cerrar la sesión; no mueve la carga. Se ve en la próxima sesión que cierres.</span></div>
+      <div class="dmrow"><span class="dmk">Videos de los profes</span>
+        <div class="opts g2" id="vidPick"><button class="opt" data-vid="1" aria-pressed="true">Sí (marco de demo)</button><button class="opt" data-vid="0" aria-pressed="false">No: solo el texto</button></div>
+        <span class="dmayu">Hoy no existen (los decide el dueño). Quien arranca ve la demostración en la caja; el resto, en Más.</span></div>
+      <div class="dmrow"><span class="dmk">Barra del espectro del cuerpo (Progreso)</span>
+        <div class="opts g2" id="mapaLayPick"><button class="opt" data-lay="abajo" aria-pressed="true">Abajo</button><button class="opt" data-lay="lat" aria-pressed="false">Al costado</button></div>
+      </div>
+    </details>
+    <details class="dmdet" data-k="dec-app"><summary>Toda la app</summary>
+      <div class="dmrow"><span class="dmk">Estética</span>
+        <div class="opts g3" data-t35="vid"><button class="opt" data-v="c" aria-pressed="true">Vidrio calmo ✓</button><button class="opt" data-v="1" aria-pressed="false">Vidrio 27/11</button><button class="opt" data-v="0" aria-pressed="false">Tubos</button></div>
+        <span class="dmayu">Vidrio calmo (Juanjo, 3/12; el defecto, a prueba en su iPhone): cajas casi opacas (transparencia 5, reflejos 50, sin desenfoque), para que la trama no se lea detrás del texto; el borde, la luz y el dock siguen siendo de vidrio. Vidrio 27/11: los valores de Juanjo (52, 100, 1 px). Tubos: el aspecto que eligió el dueño el 26/10.</span>
+      </div>
+      <div class="dmrow"><span class="dmk">Pestañas</span>
+        <div class="opts g2" data-t35="tab"><button class="opt" data-v="dock" aria-pressed="true">Como el dock ✓</button><button class="opt" data-v="simple" aria-pressed="false">Simples</button></div>
+        <span class="dmayu">Hoy · Rutinas · Progreso de Entrenar con la receta del dock de vidrio (Juanjo, 3/12; el defecto con Vidrio): borde en degradé, franja de luz y la pestaña activa vidriada en cian. Con Tubos no cambian; elegirla prende el vidrio.</span></div>
+      <div class="dmrow"><span class="dmk">Tu cuenta: qué muestra</span>
+        <div class="opts g2" data-t35="cta"><button class="opt" data-v="beta" aria-pressed="true">Para el beta ✓</button><button class="opt" data-v="full" aria-pressed="false">Completa (T3)</button></div>
+        <span class="dmayu">Para el beta (T39, 4/12): tus datos, tu plan sin pagos ni cambios de contrato, tu meta, tus permisos que se retiran de verdad y tus datos guardados. Completa: la de T3 (pagar, renovar, cambiar, pausar, últimos pagos, quién ve tu voy), para la presentación.</span></div>
+      <div class="dmrow"><span class="dmk">Avatar de Tu cuenta</span>
+        <div class="opts g2" id="ctaPick"><button class="opt" data-cta="av" aria-pressed="true">Avatar ✓</button><button class="opt" data-cta="ini" aria-pressed="false">Inicial</button></div>
+        <span class="dmayu">Inicial = todavía no eligió. Los 8 avatares son provisorios (los define el brainstorming de Social); se eligen en Tu cuenta. Sin foto (19/11). El punto aparece con el plan por vencer o saldo pendiente.</span></div>
+    </details>
+
+    <!-- Nivel 3 · Para construir: estados de prueba y ajustes finos, plegado -->
+    <span class="dmh">3 · Para construir</span>
+    <details class="dmdet" data-k="con-estados"><summary>Estados de prueba</summary>
+      <span class="dmsub">Antes de ir</span>
+      <div class="dmrow"><span class="dmk">Estado de la rutina</span>
+        <div class="opts g3" id="rutePick"><button class="opt" data-rute="nada" aria-pressed="false">Sin nada</button><button class="opt" data-rute="base" aria-pressed="false">Con la base</button><button class="opt" data-rute="firmada" aria-pressed="true">Firmada</button><button class="opt" data-rute="vencida" aria-pressed="false">Vencida<small>firmada hace 9 semanas</small></button></div>
+        <div class="opts g2" id="pasigPick"><button class="opt" data-pasig="1" aria-pressed="true">Profe asignado: sí</button><button class="opt" data-pasig="0" aria-pressed="false">Profe asignado: no</button></div>
+        <span class="dmayu">Un solo estado, que leen Hoy, la hoja de arranque y el final del onboarding. Con la base no hay kilos ni variantes: la carga se anota después de la serie. "Sin nada" es el mismo caso que "Sin rutina firmada" del círculo. La base se muestra sin firma: ningún profe la validó todavía.</span></div>
+      <div class="dmrow"><span class="dmk">Día de la rutina del profe</span>
+        <div class="opts g2" id="diaPick"><button class="opt" data-dia="0" aria-pressed="false">A · superserie</button><button class="opt" data-dia="1" aria-pressed="true">B · pirámide y drop</button><button class="opt" data-dia="2" aria-pressed="false">C · AMRAP y RIR</button><button class="opt" data-dia="3" aria-pressed="false">D · circuito</button></div>
+        <span class="dmayu">Las variantes que el profe escribe; el cardio por tiempo está en todos los días.</span></div>
+      <div class="dmrow"><span class="dmk">Registros en Vivapp</span>
+        <div class="opts g3" id="regPick"><button class="opt" data-reg="auto" aria-pressed="true">Según antigüedad</button><button class="opt" data-reg="1" aria-pressed="false">Con historia</button><button class="opt" data-reg="0" aria-pressed="false">Sin registros</button></div>
+        <span class="dmayu">De acá salen "la vez pasada", las veces, "Último entrenamiento" y la figura. La alta no tiene; el voluntario en su primera sesión tampoco ("Sin registros"). Lo que se entrena en la demo se suma.</span></div>
+      <div class="dmrow"><span class="dmk">Nota del profe</span>
+        <div class="opts g2" id="notaPick"><button class="opt" data-nota="1" aria-pressed="true">Con nota</button><button class="opt" data-nota="0" aria-pressed="false">Sin nota</button></div>
+        <span class="dmayu">Aparece solo si un profe la escribió para ese socio, con su cara, su nombre y la fecha (día B, rutina firmada). La escribe en la tablet: esa acción todavía no está en la app del profe.</span></div>
+      <div class="dmrow"><span class="dmk">Profes en la sala</span>
+        <div class="opts g3" id="salaPick"><button class="opt" data-ensala="3" aria-pressed="true">Tres</button><button class="opt" data-ensala="1" aria-pressed="false">Uno, no el tuyo</button><button class="opt" data-ensala="0" aria-pressed="false">Sin dato</button></div>
+        <span class="dmayu">Dato de Viva Gestión (turnos o asistencia de los profes). Sin el dato o fuera de horario, el bloque no aparece y "Llamar a un profe" dice dónde encontrar a uno, sin afirmar un aviso. "Uno" es un profe que no es el tuyo (reemplaza a "Lucas no está"). Iniciales: en la maqueta, nunca fotos de personas reales.</span></div>
+      <div class="dmrow"><span class="dmk">Días seguidos</span>
+        <div class="opts g2" id="dsPick"><button class="opt" data-ds="2" aria-pressed="true">2 días</button><button class="opt" data-ds="5" aria-pressed="false">5 días</button></div>
+        <span class="dmayu">Con 5 y la semana cumplida, Hoy propone descanso; sin la semana cumplida, nunca. Parámetro a validar por los profes.</span></div>
+      <div class="dmrow"><span class="dmk">Tramo de Tu ritmo</span>
+        <div class="opts g2" id="estPick"><button class="opt" data-est="0" aria-pressed="false">Tranqui</button><button class="opt" data-est="1" aria-pressed="false">Parejo</button><button class="opt" data-est="2" aria-pressed="true">Firme</button><button class="opt" data-est="3" aria-pressed="false">VIVA Flow</button></div>
+        <span class="dmayu" id="estAyu">Cambia sus entradas de los últimos 120 días (simuladas).</span></div>
+      <div class="dmrow"><span class="dmk">Punto de la semana</span>
+        <div class="opts g2" id="semPick"><button class="opt" data-sem="lunes" aria-pressed="false">Lunes</button><button class="opt" data-sem="mitad" aria-pressed="true">A mitad</button><button class="opt" data-sem="cumplida" aria-pressed="false">Cumplida</button><button class="opt" data-sem="completa" aria-pressed="false">Completa</button><button class="opt" data-sem="cero" aria-pressed="false">Sin visitas</button><button class="opt" data-sem="sinreg" aria-pressed="false" style="grid-column:1 / -1">Sin registros en Entrenar</button></div></div>
+      <div class="dmrow"><span class="dmk">Estado del círculo</span>
+        <div class="opts g2" id="cePick"><button class="opt" data-ce="toca" aria-pressed="true">Hoy toca</button><button class="opt" data-ce="curso" aria-pressed="false">Sesión en curso</button><button class="opt" data-ce="hecha" aria-pressed="false">Hecha hoy</button><button class="opt" data-ce="nada" aria-pressed="false">Nada para hoy</button><button class="opt" data-ce="off" aria-pressed="false" style="grid-column:1 / -1">Sin rutina firmada</button></div>
+        <span class="dmayu">Sale de la rutina firmada y de las sesiones, nunca de la entrada: "Antes de ir" y "En la sala" dan el mismo círculo. Cada toque arma ese caso (mueve "Momento"). El plan en pausa también lo apaga.</span></div>
+      <span class="dmsub">En la sala</span>
+      <div class="dmrow"><span class="dmk">Seguimiento de la sesión</span>
+        <div class="opts g2" id="sgPick"><button class="opt" data-sgm="p" aria-pressed="true">Preguntar</button><button class="opt" data-sgm="guiame" aria-pressed="false">Guiame</button><button class="opt" data-sgm="solo" aria-pressed="false">Voy solo</button></div>
+        <span class="dmayu">La caja pregunta una vez y lo recuerda; quien tiene menos de 8 semanas arranca en Guiame sin pregunta.</span></div>
+      <div class="dmrow"><span class="dmk">Voz y auriculares</span>
+        <div class="opts g2"><button class="opt" data-ac="voz0" aria-pressed="true">Solo en pantalla</button><button class="opt" data-ac="voz1" aria-pressed="false">Voz con auriculares</button><button class="opt" data-ac="au1" aria-pressed="true">Auriculares: sí</button><button class="opt" data-ac="au0" aria-pressed="false">Auriculares: no</button></div>
+        <span class="dmayu">La voz habla solo en momentos fijos (arranque, antes de cada ejercicio, fin del descanso, cierre) y solo con auriculares; nunca dolor ni datos sensibles. En la app nativa, la síntesis del teléfono.</span></div>
+      <div class="dmrow"><span class="dmk">Llamar a un profe (simulado)</span>
+        <div class="opts g2" id="pfResp"><button class="opt" data-pfr="tomado" aria-pressed="true">Tomado</button><button class="opt" data-pfr="cerrado" aria-pressed="false">Cerrado</button><button class="opt" data-pfr="nadie" aria-pressed="false">Sin respuesta</button></div>
+        <button class="btn ghost sm" id="pfVer">Probarlo con la sesión abierta</button>
+        <span class="dmayu">Simula a los profes de la sala en su tablet (Viva Gestión): Tomado = "Lo tomó" con su cara y su nombre; Cerrado = además "lo cerró"; Sin respuesta = "Todavía nadie lo tomó", sin tiempo. "Necesito ayuda ya" les llega a los profes de la sala; recepción no (1/12). A quién le llega sale de "Profes en la sala", arriba: con "Sin dato", la app no afirma ningún aviso.</span></div>
+      <div class="dmrow"><span class="dmk">Simular</span>
+        <div class="grid2" style="gap:8px"><button class="btn ghost sm" id="segBien">Segundo "Bien" del hombro</button><button class="btn ghost sm" id="noEnt">Simular que no llegó la entrada</button></div>
+        <div class="opts g2" id="altKgPick"><button class="opt" data-altkg="0" aria-pressed="true">"Está ocupada": sin carga<small>se anota después (v139)</small></button><button class="opt" data-altkg="1" aria-pressed="false">Con la carga de la demo<small>como en la v138</small></button></div>
+        </div>
+      <div class="dmrow"><span class="dmk">Pantalla bloqueada</span>
+        <button class="btn ghost sm" id="verBloqRut">Rutina en curso con la pantalla bloqueada</button>
+        <button class="btn ghost sm" id="verCorte">Se bloqueó y la sesión quedó detenida</button>
+        <div class="grid2" style="gap:8px"><button class="btn ghost sm" id="verBloq">Antes de ir: los avisos</button><button class="btn ghost sm" id="verOlvido">Sesión olvidada</button></div>
+        <span class="dmayu">Con la rutina en curso, se sigue la sesión desde el bloqueo: ejercicio, serie, descanso y Listo, sin desbloquear. Muestra "Tu sede" y nada de salud; Cambiar pide desbloquear. Tocá "Tocá para desbloquear" para volver a la app.</span></div>
+      <span class="dmsub">Después</span>
+      <div class="dmrow"><span class="dmk">Última sesión de Tu entrenamiento</span>
         <div class="opts g3" id="ultSesPick"><button class="opt" data-ultses="sembrada" aria-pressed="true">Última: como vino ✓</button><button class="opt" data-ultses="incompleta" aria-pressed="false">Incompleta</button><button class="opt" data-ultses="solo" aria-pressed="false">Voy solo</button><button class="opt" data-ultses="pend" aria-pressed="false">Afuera, pendiente</button><button class="opt" data-ultses="conf" aria-pressed="false">Afuera, confirmado</button></div>
-        <span class="dmayu">Filas (6/12, D14): nombre, barra y valor; las columnas son la forma de Tu semana sin Visitas. Colores (T43, Juanjo 6/12): los de la marca, activación amarillo, fuerza magenta, cardio cian; "Verde y violeta", los de T42; "Uno solo", las tres en blanco. Con músculos (T43, D16 a D18): debajo de las marcas, las zonas que registraste esta semana (lunes a domingo), con el maniquí y "Ver"; "Voy solo", aparte. Sin músculos: como la v161, con las zonas del día en el encabezado. Última sesión: cambia la última sesión registrada del escenario. Sin sesiones (Juanjo o "Sin registros"), la caja no está.</span></div>
-      <div class="dmrow"><span class="dmk">Inicio de la alta (semanas 1 a 4)</span>
-        <div class="opts g2" id="ialtaPick"><button class="opt" data-ialta="quehago" aria-pressed="true">Qué hago arriba ✓</button><button class="opt" data-ialta="ritmo" aria-pressed="false">Tu ritmo arriba (v138)</button></div>
-        <span class="dmayu">30/11 (D2): la alta abre con su rutina y su profe; Tu ritmo, debajo.</span></div>
+        <span class="dmayu">Cambia la última sesión registrada del escenario. Sin sesiones (Juanjo o "Sin registros"), la caja no está.</span>
+      </div>
+      <div class="dmrow"><span class="dmk">Tu evolución en Inicio</span>
+        <div class="opts g2" id="evoPick"><button class="opt" data-evo="1" aria-pressed="true">Sí ✓ (4/12)</button><button class="opt" data-evo="0" aria-pressed="false">Escondida (29/11)</button></div>
+        <span class="dmayu">Con medición: pide el permiso y después muestra el dato contra la primera medición. Sin medición: invita a la consulta con la nutricionista; cerrada, no vuelve.</span></div>
+      <div class="dmrow"><span class="dmk">Índice FIT (InBody)</span>
+        <div class="opts g3" id="fitPick"><button class="opt" data-fit="0" aria-pressed="false">Sin medir</button><button class="opt" data-fit="1" aria-pressed="false">1 medición</button><button class="opt" data-fit="3" aria-pressed="true">3 mediciones</button></div>
+        <span class="dmayu">Precio y mediciones incluidas, pendientes del dueño: no se muestra texto al socio.</span></div>
+      <div class="dmrow"><span class="dmk">Permiso para ver la medición</span>
+        <div class="opts g2" id="fokPick"><button class="opt" data-fok="0" aria-pressed="true">Todavía no</button><button class="opt" data-fok="1" aria-pressed="false">Dio el sí</button></div></div>
+      <div class="dmrow"><span class="dmk">Bandas del cuerpo</span>
+        <div class="opts g2" id="bandaPick"><button class="opt" data-bok="0" aria-pressed="true">Sin validar<small>el beta: no juzga</small></button><button class="opt" data-bok="1" aria-pressed="false">Validadas por su profe<small>dato supuesto</small></button></div>
+        <span class="dmayu">Con 4 semanas de registros y las bandas validadas, el cuerpo dice por debajo, en tu banda o más. Sin eso, solo lo registrado.</span></div>
+      <div class="dmrow"><span class="dmk">Revisión con el profe</span>
+        <div class="opts g2" id="revPick"><button class="opt" data-rev="1" aria-pressed="true">Asignada por Viva</button><button class="opt" data-rev="0" aria-pressed="false">Sin asignar</button></div>
+        <span class="dmayu">La asigna una persona de Viva (agenda de Viva Gestión, supuesto). Sin asignar, ni fecha ni promesa.</span></div>
+    </details>
+    <details class="dmdet" data-k="con-ritmo"><summary>Tu ritmo: simulador y reglas</summary>
+      <div class="dmrow"><span class="dmk">Tu ritmo</span>
+        <div class="opts g2" id="letPick"><button class="opt" data-let="1" aria-pressed="true">En letras ✓</button><button class="opt" data-let="0" aria-pressed="false">Arco de 0 a 100</button></div>
+        <span class="dmayu">En letras (24/11, por defecto desde T41): cada entrada prende una letra de la palabra, hasta dos por semana; una semana sin venir apaga tres si tuvo 4 días o más para venir; en las 13 primeras semanas del nuevo (sin contar pausas) no se apaga ninguna. Arco de 0 a 100: la lógica del 13/11.</span></div>
+      <div class="dmrow"><span class="dmk">Tu rutina en Llegada</span>
+        <div class="opts g2" id="iniTresPick"><button class="opt" data-initres="1" aria-pressed="true">Tres líneas ✓ (6/12)</button><button class="opt" data-initres="0" aria-pressed="false">La lista (v165)</button></div>
+        <span class="dmayu">Tres líneas: Hoy · Día B (las zonas que tocan, la duración y quién te la armó), La última vez (las zonas de la última sesión registrada; sin sesión, no aparece) y Esta semana (el maniquí con "Ver"). La lista: los ejercicios con sus series, como la v165. Solo Llegada.</span></div>
+      <div class="dmrow"><span class="dmk">Métrica</span>
+        <div class="opts g3" id="varPick"><button class="varopt" data-var="P" aria-pressed="false"><b>1</b><svg class="batico" viewBox="0 0 57.3 110.3" aria-hidden="true"><use href="#vBat"/></svg><small>Tus pilas VIVA</small></button><button class="varopt" data-var="R" aria-pressed="false"><b>2</b><small>Tu ritmo VIVA</small></button><button class="varopt" data-var="F" aria-pressed="true"><b>2+3</b><small>Tu ritmo VIVA con VIVA Flow</small></button></div>
+        <span class="dmayu" id="varZonas"></span>
+        <div class="opts g2" id="fmtPick"><button class="varopt" data-fmt="aguja" aria-pressed="true"><b>A</b><small>Arco con el rayo</small></button><button class="varopt" data-fmt="vumetro" aria-pressed="false"><b>B</b><small>Barra de neón</small></button></div></div>
+      <div class="dmrow"><span class="dmk">Tu semana: estilo</span>
+        <div class="opts g2" id="eqEst"><button class="opt" data-ee="real" aria-pressed="true">Realista</button><button class="opt" data-ee="barras" aria-pressed="false">Barritas de neón</button></div></div>
+      <div class="dmrow"><span class="dmk">Tu semana en Inicio</span>
+        <div class="opts g2" id="eqPick"><button class="opt" data-eq="1" aria-pressed="true">Ecualizador: mostrar</button><button class="opt" data-eq="0" aria-pressed="false">Ocultar</button></div>
+      </div>
       <div id="letBox">
         <div class="letprev" id="letPrev" aria-hidden="true"></div>
         <span class="dmayu" id="letManda"></span>
@@ -151,87 +278,17 @@
         <div class="dmrow" style="margin-top:12px"><span class="dmk">Letras prendidas · <b id="letNv"></b></span>
           <input type="range" class="letrng" id="letRng" min="0" max="26" step="1" value="16" aria-label="Letras prendidas, de 0 a 26">
           <span class="dmayu">Solo el dibujo, sin la regla: recorre los 27 estados.</span></div>
-        <div class="dmrow"><span class="dmk">Tope semanal</span>
-          <div class="opts g4" id="letTope"><button class="opt" data-tope="2" aria-pressed="true">Hasta 2 ✓</button><button class="opt" data-tope="3" aria-pressed="false">Hasta 3</button><button class="opt" data-tope="4" aria-pressed="false">Hasta 4</button><button class="opt" data-tope="0" aria-pressed="false">Sin tope</button></div>
-          <span class="dmayu">Cuántas entradas de la semana prenden letra. Hasta 2 es lo decidido (24/11): VIVA Flow en la semana 10 para todos. Viniendo 4 por semana desde cero, VIVA Flow llega en la semana 10 con hasta 2, en la 7 con hasta 3, en la 5 con hasta 4 o sin tope.</span></div>
         <div class="dmrow"><span class="dmk">Arranque</span>
           <div class="opts g2" id="letRap"><button class="opt" data-rap="0" aria-pressed="true">Como está ✓</button><button class="opt" data-rap="1" aria-pressed="false">En Tranqui, cada entrada prende 2</button></div></div>
         <div class="dmrow"><span class="dmk">Acumulado</span>
           <div class="opts g2" id="letAcu"><button class="opt" data-acu="0" aria-pressed="true">Sin acumulado ✓</button><button class="opt" data-acu="1" aria-pressed="false">Semanas con tus dos letras</button></div>
           <span class="dmayu">Refinamiento del 30/11: un número que solo crece. Alternativa (se pisa con las Fichas).</span></div>
       </div>
-      <div class="dmrow"><span class="dmk">Tramo de Tu ritmo</span>
-        <div class="opts g2" id="estPick"><button class="opt" data-est="0" aria-pressed="false">Tranqui</button><button class="opt" data-est="1" aria-pressed="false">Parejo</button><button class="opt" data-est="2" aria-pressed="true">Firme</button><button class="opt" data-est="3" aria-pressed="false">VIVA Flow</button></div>
-        <span class="dmayu" id="estAyu">Cambia sus entradas de los últimos 120 días (simuladas).</span></div>
-      <div class="dmrow"><span class="dmk">Punto de la semana</span>
-        <div class="opts g2" id="semPick"><button class="opt" data-sem="lunes" aria-pressed="false">Lunes</button><button class="opt" data-sem="mitad" aria-pressed="true">A mitad</button><button class="opt" data-sem="cumplida" aria-pressed="false">Cumplida</button><button class="opt" data-sem="completa" aria-pressed="false">Completa</button><button class="opt" data-sem="cero" aria-pressed="false">Sin visitas</button><button class="opt" data-sem="sinreg" aria-pressed="false" style="grid-column:1 / -1">Sin registros en Entrenar</button></div></div>
-      <div class="dmrow"><span class="dmk">Cierre del mes</span>
-        <button class="btn ghost sm" id="cerrarMes">Mes cumplido</button>
-        <span class="dmayu">Enciende el cartel del mes en Tu mural con el color del tramo. Premios reales: propuesta para el dueño.</span></div>
-      <div class="dmrow"><span class="dmk">Índice FIT (InBody)</span>
-        <div class="opts g3" id="fitPick"><button class="opt" data-fit="0" aria-pressed="false">Sin medir</button><button class="opt" data-fit="1" aria-pressed="false">1 medición</button><button class="opt" data-fit="3" aria-pressed="true">3 mediciones</button></div>
-        <span class="dmayu">Precio y mediciones incluidas, pendientes del dueño: no se muestra texto al socio.</span></div>
-      <div class="dmrow"><span class="dmk">Tu evolución en Inicio</span>
-        <div class="opts g2" id="evoPick"><button class="opt" data-evo="1" aria-pressed="true">Sí ✓ (4/12)</button><button class="opt" data-evo="0" aria-pressed="false">Escondida (29/11)</button></div>
-        <span class="dmayu">Con medición: pide el permiso y después muestra el dato contra la primera medición. Sin medición: invita a la consulta con la nutricionista; cerrada, no vuelve.</span></div>
-      <div class="dmrow"><span class="dmk">Permiso para ver la medición</span>
-        <div class="opts g2" id="fokPick"><button class="opt" data-fok="0" aria-pressed="true">Todavía no</button><button class="opt" data-fok="1" aria-pressed="false">Dio el sí</button></div></div>
     </details>
-
-    <!-- Nivel 3 · Por sección (plegado) -->
-    <span class="dmh">Por sección</span>
-    <details class="dmdet" data-k="layout"><summary>Layout</summary>
-      <div id="t35Rows">
-      <div class="dmrow"><span class="dmk">Barra</span>
-        <div class="opts g2" data-t35="barra"><button class="opt" data-v="dockd" aria-pressed="true">Como Desafíos ✓</button><button class="opt" data-v="dockg" aria-pressed="false">Solo ícono, grande</button><button class="opt" data-v="dockm" aria-pressed="false">Medio afuera</button><button class="opt" data-v="dockp" aria-pressed="false">Palabra debajo</button><button class="opt" data-v="dockc" aria-pressed="false">Palabra adentro</button><button class="opt" data-v="dock" aria-pressed="false">Dock sin palabra</button><button class="opt" data-v="hoy" aria-pressed="false">Barra fija</button></div>
-        <span class="dmayu">Dock flotante (Juanjo, 3/12). Solo ícono, grande (el defecto, v143): círculo de 60 centrado, sin palabra; el ícono y el anillo dicen el estado. Medio afuera (v141): círculo de 64, la mitad por arriba del dock, "Comenzar", "Seguir" o "Listo" en la línea de las pestañas. Palabra debajo: círculo de 44 (v140). Palabra adentro: círculo de 64 con la palabra adentro, sin ícono. Dock sin palabra: el del 27/11. Barra fija: la de antes. Los docks piden la estructura única.</span></div>
-      <div class="dmrow"><span class="dmk">Encabezado</span>
-        <div class="opts g2" data-t35="enc"><button class="opt" data-v="iconos" aria-pressed="true">Íconos ✓</button><button class="opt" data-v="hoy" aria-pressed="false">Como antes</button></div>
-        <span class="dmayu">Íconos (Juanjo, 3/12; el defecto): arriba a la derecha, sueltos y sin caja, sedes y Tu cuenta, en las cuatro secciones. Sedes abre la hoja de las sedes; en Inicio sale el chip de la sede. Como antes: el chip de la sede en Inicio.</span></div>
-      <div class="dmrow"><span class="dmk">Mensajes</span>
-        <div class="opts g2" data-t35="msj"><button class="opt" data-v="1" aria-pressed="true">Visible ✓</button><button class="opt" data-v="0" aria-pressed="false">Oculto</button></div>
-        <span class="dmayu">Visible por defecto (Juanjo, 3/12), solo como dibujo: no se toca ni abre nada, y no entra en el beta. Va con el encabezado de íconos.</span></div>
-      <div class="dmrow"><span class="dmk">Estética</span>
-        <div class="opts g3" data-t35="vid"><button class="opt" data-v="c" aria-pressed="true">Vidrio calmo ✓</button><button class="opt" data-v="1" aria-pressed="false">Vidrio 27/11</button><button class="opt" data-v="0" aria-pressed="false">Tubos</button></div>
-        <span class="dmayu">Vidrio calmo (Juanjo, 3/12; el defecto, a prueba en su iPhone): cajas casi opacas (transparencia 5, reflejos 50, sin desenfoque), para que la trama no se lea detrás del texto; el borde, la luz y el dock siguen siendo de vidrio. Vidrio 27/11: los valores de Juanjo (52, 100, 1 px). Tubos: el aspecto que eligió el dueño el 26/10.</span>
-        <div class="stack" id="t35Sl" hidden style="gap:0"><label class="esqint"><span class="small">Dock · transparencia</span><input type="range" data-t35sl="dT" min="0" max="95" step="1" value="10"><b>10 %</b></label><label class="esqint"><span class="small">Dock · desenfoque</span><input type="range" data-t35sl="dB" min="0" max="30" step="1" value="22"><b>22 px</b></label><label class="esqint"><span class="small">Dock · reflejos</span><input type="range" data-t35sl="dR" min="0" max="100" step="1" value="50"><b>50 %</b></label><label class="esqint"><span class="small">Cajas · transparencia</span><input type="range" data-t35sl="cT" min="0" max="95" step="1" value="5"><b>5 %</b></label><label class="esqint"><span class="small">Cajas · desenfoque</span><input type="range" data-t35sl="cB" min="0" max="30" step="1" value="0"><b>0 px</b></label><label class="esqint"><span class="small">Cajas · reflejos</span><input type="range" data-t35sl="cR" min="0" max="100" step="1" value="50"><b>50 %</b></label></div></div>
-      <div class="dmrow"><span class="dmk">Pestañas</span>
-        <div class="opts g2" data-t35="tab"><button class="opt" data-v="dock" aria-pressed="true">Como el dock ✓</button><button class="opt" data-v="simple" aria-pressed="false">Simples</button></div>
-        <span class="dmayu">Hoy · Rutinas · Progreso de Entrenar con la receta del dock de vidrio (Juanjo, 3/12; el defecto con Vidrio): borde en degradé, franja de luz y la pestaña activa vidriada en cian. Con Tubos no cambian; elegirla prende el vidrio.</span></div>
-      <div class="dmrow"><span class="dmk">Tu cuenta</span>
-        <div class="opts g2" data-t35="cta"><button class="opt" data-v="beta" aria-pressed="true">Para el beta ✓</button><button class="opt" data-v="full" aria-pressed="false">Completa (T3)</button></div>
-        <span class="dmayu">Para el beta (T39, 4/12): tus datos, tu plan sin pagos ni cambios de contrato, tu meta, tus permisos que se retiran de verdad y tus datos guardados. Completa: la de T3 (pagar, renovar, cambiar, pausar, últimos pagos, quién ve tu voy), para la presentación.</span></div>
-      <div class="dmrow"><button class="opt" type="button" id="t35Prop" aria-pressed="false">Ver la propuesta del 27/11</button>
-        <span class="dmayu">Prende juntos el dock, los íconos y el vidrio (mensajes queda como esté).</span></div>
+    <details class="dmdet" data-k="con-estetica"><summary>Estética: ajustes finos</summary>
+      <div class="dmrow"><span class="dmk">Estética · deslizadores</span>
+        <div class="stack" id="t35Sl" hidden style="gap:0"><label class="esqint"><span class="small">Dock · transparencia</span><input type="range" data-t35sl="dT" min="0" max="95" step="1" value="10"><b>10 %</b></label><label class="esqint"><span class="small">Dock · desenfoque</span><input type="range" data-t35sl="dB" min="0" max="30" step="1" value="22"><b>22 px</b></label><label class="esqint"><span class="small">Dock · reflejos</span><input type="range" data-t35sl="dR" min="0" max="100" step="1" value="50"><b>50 %</b></label><label class="esqint"><span class="small">Cajas · transparencia</span><input type="range" data-t35sl="cT" min="0" max="95" step="1" value="5"><b>5 %</b></label><label class="esqint"><span class="small">Cajas · desenfoque</span><input type="range" data-t35sl="cB" min="0" max="30" step="1" value="0"><b>0 px</b></label><label class="esqint"><span class="small">Cajas · reflejos</span><input type="range" data-t35sl="cR" min="0" max="100" step="1" value="50"><b>50 %</b></label></div>
       </div>
-      <div class="dmrow"><span class="dmk">Estructura</span>
-        <div class="opts g2" id="estuPick"><button class="opt" data-estu="unica" aria-pressed="true">Única ✓</button><button class="opt" data-estu="v122" aria-pressed="false">Como en la v122</button></div>
-        <span class="dmayu">Única (Juanjo, 24/11): en las cuatro secciones, título y Tu cuenta arriba; barra con el círculo en el centro; un solo arranque, la hoja. Como en la v122: encabezados distintos y los botones fijos "Empezar" (Inicio) y "Comenzar rutina" (Hoy). Para comparar con socios.</span></div>
-      <div class="dmrow"><span class="dmk">Tu cuenta</span>
-        <div class="opts g2" id="ctaPick"><button class="opt" data-cta="av" aria-pressed="true">Avatar ✓</button><button class="opt" data-cta="ini" aria-pressed="false">Inicial</button></div>
-        <span class="dmayu">Inicial = todavía no eligió. Los 8 avatares son provisorios (los define el brainstorming de Social); se eligen en Tu cuenta. Sin foto (19/11). El punto aparece con el plan por vencer o saldo pendiente.</span></div>
-      <div class="dmrow"><span class="dmk">Anillo del círculo</span>
-        <div class="opts g3" id="aniPick"><button class="opt" data-ani="sesion" aria-pressed="true">En sesión ✓</button><button class="opt" data-ani="siempre" aria-pressed="false">Gira siempre</button><button class="opt" data-ani="quieto" aria-pressed="false">Quieto</button></div></div>
-      <div class="dmrow"><span class="dmk">Relleno del círculo</span>
-        <div class="opts g2" id="crelPick"><button class="opt" data-crel="si" aria-pressed="true">Tenue por estado ✓</button><button class="opt" data-crel="no" aria-pressed="false">Sin relleno</button></div>
-        <span class="dmayu">Juanjo, 24/11: un relleno tenue, no pleno. Cian si hoy toca, amarillo en sesión, magenta con la sesión hecha, casi nada sin sesión. "Comenzar" lleva el relleno que elijas abajo.</span></div>
-      <div class="dmrow"><span class="dmk">Relleno de Comenzar</span>
-        <div class="opts g3" id="cfillPick"><button class="opt" data-cfill="gira" aria-pressed="true">Espectro que gira ✓</button><button class="opt" data-cfill="borde" aria-pressed="false">Quieto (v128)</button><button class="opt" data-cfill="cian" aria-pressed="false">Cian (v125)</button></div>
-        <span class="dmayu">Juanjo, 24/11 (D6): con "Comenzar", espectro tenue que entra desde el borde y el centro oscuro, para que el ícono se lea. Desde la v129 el espectro gira (Juanjo, 24/11); el centro oscuro queda quieto. Quieto = v128. Cian = como en la v125, para comparar. Los otros estados no cambian. Desde la v163 el defecto es la barra "Como Desafíos", que no lleva relleno: este control vale con "Solo ícono, grande" y las demás.</span></div>
-      <div class="dmrow"><span class="dmk">Halo del círculo</span>
-        <div class="opts g2" id="chaloPick"><button class="opt" data-chalo="si" aria-pressed="true">Con halo ✓</button><button class="opt" data-chalo="no" aria-pressed="false">Sin halo</button></div>
-        <span class="dmayu">Juanjo, 24/11: Comenzar con halo del espectro que gira (el anillo queda quieto; con Anillo "Quieto" tampoco gira el halo); en sesión, el que ya tenía; hecha, magenta; semana cumplida, apenas; apagado, sin halo.</span></div>
-      <div class="dmrow"><span class="dmk">Estado del círculo</span>
-        <div class="opts g2" id="cePick"><button class="opt" data-ce="toca" aria-pressed="true">Hoy toca</button><button class="opt" data-ce="curso" aria-pressed="false">Sesión en curso</button><button class="opt" data-ce="hecha" aria-pressed="false">Hecha hoy</button><button class="opt" data-ce="nada" aria-pressed="false">Nada para hoy</button><button class="opt" data-ce="off" aria-pressed="false" style="grid-column:1 / -1">Sin rutina firmada</button></div>
-        <span class="dmayu">Sale de la rutina firmada y de las sesiones, nunca de la entrada: "Antes de ir" y "En la sala" dan el mismo círculo. Cada toque arma ese caso (mueve "Momento"). El plan en pausa también lo apaga.</span></div>
-      <div class="dmrow"><span class="dmk">Tu semana en Inicio</span>
-        <div class="opts g2" id="eqPick"><button class="opt" data-eq="1" aria-pressed="true">Ecualizador: mostrar</button><button class="opt" data-eq="0" aria-pressed="false">Ocultar</button></div>
-      </div>
-      <div class="dmrow"><span class="dmk">Barra del espectro del cuerpo (Progreso)</span>
-        <div class="opts g2" id="mapaLayPick"><button class="opt" data-lay="abajo" aria-pressed="true">Abajo</button><button class="opt" data-lay="lat" aria-pressed="false">Al costado</button></div>
-      </div>
-    </details>
-    <details class="dmdet" data-k="apariencia"><summary>Apariencia (toda la app)</summary>
       <div class="dmrow"><span class="dmk">Botones</span>
         <div class="opts g3" id="btnPick"><button class="opt" data-btn="rellenos" aria-pressed="false">Rellenos</button><button class="opt" data-btn="tubos" aria-pressed="true">Tubos ✓</button><button class="opt" data-btn="cartel" aria-pressed="false">Neón</button></div>
         <span class="dmayu">✓ = elegida por el dueño (26/10). El resto, alternativas para comparar.</span></div>
@@ -247,77 +304,50 @@
       <div class="dmrow"><span class="dmk">Barras</span>
         <div class="opts g2" id="barrasPick"><button class="opt" data-barras="eq" aria-pressed="true">Ecualizador</button><button class="opt" data-barras="lisas" aria-pressed="false">Lisas</button></div>
         <div class="opts g2" id="eqHalo"><button class="opt" data-h="0" aria-pressed="true">Sin halo</button><button class="opt" data-h="1" aria-pressed="false">Con halo</button></div></div>
-      <div class="dmrow"><span class="dmk">Letras de Tu mural</span>
-        <div class="opts g2" id="mtPick"><button class="opt" data-mt="cartel" aria-pressed="true">Cartel de neón</button><button class="opt" data-mt="relleno" aria-pressed="false">Rellenas</button></div></div>
+      <div class="dmrow"><span class="dmk">Barra</span>
+        <div class="opts g2" data-t35="barra"><button class="opt" data-v="dockd" aria-pressed="true">Como Desafíos ✓</button><button class="opt" data-v="dockg" aria-pressed="false">Solo ícono, grande</button><button class="opt" data-v="dockm" aria-pressed="false">Medio afuera</button><button class="opt" data-v="dockp" aria-pressed="false">Palabra debajo</button><button class="opt" data-v="dockc" aria-pressed="false">Palabra adentro</button><button class="opt" data-v="dock" aria-pressed="false">Dock sin palabra</button><button class="opt" data-v="hoy" aria-pressed="false">Barra fija</button></div>
+        <span class="dmayu">Dock flotante (Juanjo, 3/12). Solo ícono, grande (el defecto, v143): círculo de 60 centrado, sin palabra; el ícono y el anillo dicen el estado. Medio afuera (v141): círculo de 64, la mitad por arriba del dock, "Comenzar", "Seguir" o "Listo" en la línea de las pestañas. Palabra debajo: círculo de 44 (v140). Palabra adentro: círculo de 64 con la palabra adentro, sin ícono. Dock sin palabra: el del 27/11. Barra fija: la de antes. Los docks piden la estructura única.</span></div>
+      <div class="dmrow"><span class="dmk">Encabezado</span>
+        <div class="opts g2" data-t35="enc"><button class="opt" data-v="iconos" aria-pressed="true">Íconos ✓</button><button class="opt" data-v="hoy" aria-pressed="false">Como antes</button></div>
+        <span class="dmayu">Íconos (Juanjo, 3/12; el defecto): arriba a la derecha, sueltos y sin caja, sedes y Tu cuenta, en las cuatro secciones. Sedes abre la hoja de las sedes; en Inicio sale el chip de la sede. Como antes: el chip de la sede en Inicio.</span></div>
+      <div class="dmrow"><span class="dmk">Mensajes</span>
+        <div class="opts g2" data-t35="msj"><button class="opt" data-v="1" aria-pressed="true">Visible ✓</button><button class="opt" data-v="0" aria-pressed="false">Oculto</button></div>
+        <span class="dmayu">Visible por defecto (Juanjo, 3/12), solo como dibujo: no se toca ni abre nada, y no entra en el beta. Va con el encabezado de íconos.</span></div>
+      <div class="dmrow"><span class="dmk">Estructura</span>
+        <div class="opts g2" id="estuPick"><button class="opt" data-estu="unica" aria-pressed="true">Única ✓</button><button class="opt" data-estu="v122" aria-pressed="false">Como en la v122</button></div>
+        <span class="dmayu">Única (Juanjo, 24/11): en las cuatro secciones, título y Tu cuenta arriba; barra con el círculo en el centro; un solo arranque, la hoja. Como en la v122: encabezados distintos y los botones fijos "Empezar" (Inicio) y "Comenzar rutina" (Hoy). Para comparar con socios.</span></div>
+      <div class="dmrow"><button class="opt" type="button" id="t35Prop" aria-pressed="false">Ver la propuesta del 27/11</button>
+        <span class="dmayu">Prende juntos el dock, los íconos y el vidrio (mensajes queda como esté).</span></div>
+      <div class="dmrow"><span class="dmk">Anillo del círculo</span>
+        <div class="opts g3" id="aniPick"><button class="opt" data-ani="sesion" aria-pressed="true">En sesión ✓</button><button class="opt" data-ani="siempre" aria-pressed="false">Gira siempre</button><button class="opt" data-ani="quieto" aria-pressed="false">Quieto</button></div></div>
+      <div class="dmrow"><span class="dmk">Relleno del círculo</span>
+        <div class="opts g2" id="crelPick"><button class="opt" data-crel="si" aria-pressed="true">Tenue por estado ✓</button><button class="opt" data-crel="no" aria-pressed="false">Sin relleno</button></div>
+        <span class="dmayu">Juanjo, 24/11: un relleno tenue, no pleno. Cian si hoy toca, amarillo en sesión, magenta con la sesión hecha, casi nada sin sesión. "Comenzar" lleva el relleno que elijas abajo.</span></div>
+      <div class="dmrow"><span class="dmk">Relleno de Comenzar</span>
+        <div class="opts g3" id="cfillPick"><button class="opt" data-cfill="gira" aria-pressed="true">Espectro que gira ✓</button><button class="opt" data-cfill="borde" aria-pressed="false">Quieto (v128)</button><button class="opt" data-cfill="cian" aria-pressed="false">Cian (v125)</button></div>
+        <span class="dmayu">Juanjo, 24/11 (D6): con "Comenzar", espectro tenue que entra desde el borde y el centro oscuro, para que el ícono se lea. Desde la v129 el espectro gira (Juanjo, 24/11); el centro oscuro queda quieto. Quieto = v128. Cian = como en la v125, para comparar. Los otros estados no cambian. Desde la v163 el defecto es la barra "Como Desafíos", que no lleva relleno: este control vale con "Solo ícono, grande" y las demás.</span></div>
+      <div class="dmrow"><span class="dmk">Halo del círculo</span>
+        <div class="opts g2" id="chaloPick"><button class="opt" data-chalo="si" aria-pressed="true">Con halo ✓</button><button class="opt" data-chalo="no" aria-pressed="false">Sin halo</button></div>
+        <span class="dmayu">Juanjo, 24/11: Comenzar con halo del espectro que gira (el anillo queda quieto; con Anillo "Quieto" tampoco gira el halo); en sesión, el que ya tenía; hecha, magenta; semana cumplida, apenas; apagado, sin halo.</span></div>
+    </details>
+    <details class="dmdet" data-k="con-herram"><summary>Herramientas</summary>
+      <div id="dmHerr"></div>
+        <div class="dmrow" style="margin-top:12px"><span class="dmk">Prueba "Ver más números"</span>
+          <span class="dmayu" id="vmnCnt">Progreso de Arranco, desde la semana 4: 0 toques.</span></div>
+      <div class="dmrow"><span class="dmk">El cuerpo</span>
+        <span class="dmayu" id="genMs">Cuerpo de Progreso: el género sale de EVO y nunca se pregunta.</span>
+        <span class="dmayu" id="verCnt">"Ver" el cuerpo: Hoy 0 · ficha 0 · sesión 0</span></div>
       <div class="dmrow"><span class="dmk">Welcome to the club</span>
         <div class="opts g2" id="wttcPick"><button class="opt" data-wttc="entrada" aria-pressed="false">Primera entrada</button><button class="opt" data-wttc="inicio" aria-pressed="false">Inicio</button><button class="opt" data-wttc="comunidad" aria-pressed="false">Mural</button><button class="opt" data-wttc="ingreso" aria-pressed="false">Ingreso</button></div>
         <button class="link lime" data-wttc="off" style="min-height:44px;align-self:flex-start">Apagar todos</button>
         <div class="opts g2" id="wtcfPick"><button class="opt" data-wtcf="0" aria-pressed="true">Quieto</button><button class="opt" data-wtcf="1" aria-pressed="false">Titila</button></div>
         <button class="btn ghost sm" id="wttcSim">Simular primera entrada (alta nueva)</button>
         <span class="dmayu">Dónde: podés prender varios a la vez; cada toque prende o apaga ese lugar sin cerrar el panel. La primera entrada se ve una sola vez y solo con una entrada registrada.</span></div>
+      <div class="dmrow"><div class="grid2" style="gap:8px"><!--sin-gestion--><button class="btn ghost sm" data-go="piezas">Ver las piezas (para diseñar)</button></div></div>
     </details>
-    <details class="dmdet" data-k="inicio"><summary>Inicio</summary>
-      <div class="dmrow"><span class="dmk">Tu semana: estilo</span>
-        <div class="opts g2" id="eqEst"><button class="opt" data-ee="real" aria-pressed="true">Realista</button><button class="opt" data-ee="barras" aria-pressed="false">Barritas de neón</button></div></div>
-      <div class="dmrow"><span class="dmk">Métrica</span>
-        <div class="opts g3" id="varPick"><button class="varopt" data-var="P" aria-pressed="false"><b>1</b><svg class="batico" viewBox="0 0 57.3 110.3" aria-hidden="true"><use href="#vBat"/></svg><small>Tus pilas VIVA</small></button><button class="varopt" data-var="R" aria-pressed="false"><b>2</b><small>Tu ritmo VIVA</small></button><button class="varopt" data-var="F" aria-pressed="true"><b>2+3</b><small>Tu ritmo VIVA con VIVA Flow</small></button></div>
-        <span class="dmayu" id="varZonas"></span>
-        <div class="opts g2" id="fmtPick"><button class="varopt" data-fmt="aguja" aria-pressed="true"><b>A</b><small>Arco con el rayo</small></button><button class="varopt" data-fmt="vumetro" aria-pressed="false"><b>B</b><small>Barra de neón</small></button></div></div>
-    </details>
-    <details class="dmdet" data-k="entrenar"><summary>Entrenar</summary>
-      <div class="dmrow"><span class="dmk">Día de la rutina del profe</span>
-        <div class="opts g2" id="diaPick"><button class="opt" data-dia="0" aria-pressed="false">A · superserie</button><button class="opt" data-dia="1" aria-pressed="true">B · pirámide y drop</button><button class="opt" data-dia="2" aria-pressed="false">C · AMRAP y RIR</button><button class="opt" data-dia="3" aria-pressed="false">D · circuito</button></div>
-        <span class="dmayu">Las variantes que el profe escribe; el cardio por tiempo está en todos los días.</span></div>
-      <div class="dmrow"><span class="dmk">Estado de la rutina</span>
-        <div class="opts g3" id="rutePick"><button class="opt" data-rute="nada" aria-pressed="false">Sin nada</button><button class="opt" data-rute="base" aria-pressed="false">Con la base</button><button class="opt" data-rute="firmada" aria-pressed="true">Firmada</button><button class="opt" data-rute="vencida" aria-pressed="false">Vencida<small>firmada hace 9 semanas</small></button></div>
-        <div class="opts g2" id="pasigPick"><button class="opt" data-pasig="1" aria-pressed="true">Profe asignado: sí</button><button class="opt" data-pasig="0" aria-pressed="false">Profe asignado: no</button></div>
-        <span class="dmayu">Un solo estado, que leen Hoy, la hoja de arranque y el final del onboarding. Con la base no hay kilos ni variantes: la carga se anota después de la serie. "Sin nada" es el mismo caso que "Sin rutina firmada" del círculo. La base se muestra sin firma: ningún profe la validó todavía.</span></div>
-      <div class="dmrow"><span class="dmk">Registros en Vivapp</span>
-        <div class="opts g3" id="regPick"><button class="opt" data-reg="auto" aria-pressed="true">Según antigüedad</button><button class="opt" data-reg="1" aria-pressed="false">Con historia</button><button class="opt" data-reg="0" aria-pressed="false">Sin registros</button></div>
-        <span class="dmayu">De acá salen "la vez pasada", las veces, "Último entrenamiento" y la figura. La alta no tiene; el voluntario en su primera sesión tampoco ("Sin registros"). Lo que se entrena en la demo se suma.</span></div>
-      <div class="dmrow"><span class="dmk">Nota del profe</span>
-        <div class="opts g2" id="notaPick"><button class="opt" data-nota="1" aria-pressed="true">Con nota</button><button class="opt" data-nota="0" aria-pressed="false">Sin nota</button></div>
-        <span class="dmayu">Aparece solo si un profe la escribió para ese socio, con su cara, su nombre y la fecha (día B, rutina firmada). La escribe en la tablet: esa acción todavía no está en la app del profe.</span></div>
-      <div class="dmrow"><span class="dmk">Profes en la sala</span>
-        <div class="opts g3" id="salaPick"><button class="opt" data-ensala="3" aria-pressed="true">Tres</button><button class="opt" data-ensala="1" aria-pressed="false">Uno, no el tuyo</button><button class="opt" data-ensala="0" aria-pressed="false">Sin dato</button></div>
-        <span class="dmayu">Dato de Viva Gestión (turnos o asistencia de los profes). Sin el dato o fuera de horario, el bloque no aparece y "Llamar a un profe" dice dónde encontrar a uno, sin afirmar un aviso. "Uno" es un profe que no es el tuyo (reemplaza a "Lucas no está"). Iniciales: en la maqueta, nunca fotos de personas reales.</span></div>
-      <div class="dmrow"><span class="dmk">Seguimiento de la sesión</span>
-        <div class="opts g2" id="sgPick"><button class="opt" data-sgm="p" aria-pressed="true">Preguntar</button><button class="opt" data-sgm="guiame" aria-pressed="false">Guiame</button><button class="opt" data-sgm="solo" aria-pressed="false">Voy solo</button></div>
-        <span class="dmayu">La caja pregunta una vez y lo recuerda; quien tiene menos de 8 semanas arranca en Guiame sin pregunta.</span></div>
-      <div class="dmrow"><span class="dmk">Videos de los profes</span>
-        <div class="opts g2" id="vidPick"><button class="opt" data-vid="1" aria-pressed="true">Sí (marco de demo)</button><button class="opt" data-vid="0" aria-pressed="false">No: solo el texto</button></div>
-        <span class="dmayu">Hoy no existen (los decide el dueño). Quien arranca ve la demostración en la caja; el resto, en Más.</span></div>
-      <div class="dmrow"><span class="dmk">Voz y auriculares</span>
-        <div class="opts g2"><button class="opt" data-ac="voz0" aria-pressed="true">Solo en pantalla</button><button class="opt" data-ac="voz1" aria-pressed="false">Voz con auriculares</button><button class="opt" data-ac="au1" aria-pressed="true">Auriculares: sí</button><button class="opt" data-ac="au0" aria-pressed="false">Auriculares: no</button></div>
-        <span class="dmayu">La voz habla solo en momentos fijos (arranque, antes de cada ejercicio, fin del descanso, cierre) y solo con auriculares; nunca dolor ni datos sensibles. En la app nativa, la síntesis del teléfono.</span></div>
-      <div class="dmrow"><span class="dmk">Llamar a un profe (simulado)</span>
-        <div class="opts g2" id="pfResp"><button class="opt" data-pfr="tomado" aria-pressed="true">Tomado</button><button class="opt" data-pfr="cerrado" aria-pressed="false">Cerrado</button><button class="opt" data-pfr="nadie" aria-pressed="false">Sin respuesta</button></div>
-        <button class="btn ghost sm" id="pfVer">Probarlo con la sesión abierta</button>
-        <span class="dmayu">Simula a los profes de la sala en su tablet (Viva Gestión): Tomado = "Lo tomó" con su cara y su nombre; Cerrado = además "lo cerró"; Sin respuesta = "Todavía nadie lo tomó", sin tiempo. "Necesito ayuda ya" les llega a los profes de la sala; recepción no (1/12). A quién le llega sale de "Profes en la sala", arriba: con "Sin dato", la app no afirma ningún aviso.</span></div>
-      <div class="dmrow"><span class="dmk">Días seguidos</span>
-        <div class="opts g2" id="dsPick"><button class="opt" data-ds="2" aria-pressed="true">2 días</button><button class="opt" data-ds="5" aria-pressed="false">5 días</button></div>
-        <span class="dmayu">Con 5 y la semana cumplida, Hoy propone descanso; sin la semana cumplida, nunca. Parámetro a validar por los profes.</span></div>
-      <div class="dmrow"><span class="dmk">Simular</span>
-        <div class="grid2" style="gap:8px"><button class="btn ghost sm" id="segBien">Segundo "Bien" del hombro</button><button class="btn ghost sm" id="noEnt">Simular que no llegó la entrada</button></div>
-        <div class="opts g2" id="altKgPick"><button class="opt" data-altkg="0" aria-pressed="true">"Está ocupada": sin carga<small>se anota después (v139)</small></button><button class="opt" data-altkg="1" aria-pressed="false">Con la carga de la demo<small>como en la v138</small></button></div>
-        </div>
-      <div class="dmrow"><span class="dmk">Pantalla bloqueada</span>
-        <button class="btn ghost sm" id="verBloqRut">Rutina en curso con la pantalla bloqueada</button>
-        <button class="btn ghost sm" id="verCorte">Se bloqueó y la sesión quedó detenida</button>
-        <div class="grid2" style="gap:8px"><button class="btn ghost sm" id="verBloq">Antes de ir: los avisos</button><button class="btn ghost sm" id="verOlvido">Sesión olvidada</button></div>
-        <span class="dmayu">Con la rutina en curso, se sigue la sesión desde el bloqueo: ejercicio, serie, descanso y Listo, sin desbloquear. Muestra "Tu sede" y nada de salud; Cambiar pide desbloquear. Tocá "Tocá para desbloquear" para volver a la app.</span></div>
-    </details>
-    <details class="dmdet" data-k="progreso"><summary>Progreso</summary>
-      <div class="dmrow"><span class="dmk">El cuerpo</span>
-        <span class="dmayu" id="genMs">Cuerpo de Progreso: el género sale de EVO y nunca se pregunta.</span>
-        <span class="dmayu" id="verCnt">"Ver" el cuerpo: Hoy 0 · ficha 0 · sesión 0</span></div>
-      <div class="dmrow"><span class="dmk">Bandas del cuerpo</span>
-        <div class="opts g2" id="bandaPick"><button class="opt" data-bok="0" aria-pressed="true">Sin validar<small>el beta: no juzga</small></button><button class="opt" data-bok="1" aria-pressed="false">Validadas por su profe<small>dato supuesto</small></button></div>
-        <span class="dmayu">Con 4 semanas de registros y las bandas validadas, el cuerpo dice por debajo, en tu banda o más. Sin eso, solo lo registrado.</span></div>
-      <div class="dmrow"><span class="dmk">Revisión con el profe</span>
-        <div class="opts g2" id="revPick"><button class="opt" data-rev="1" aria-pressed="true">Asignada por Viva</button><button class="opt" data-rev="0" aria-pressed="false">Sin asignar</button></div>
-        <span class="dmayu">La asigna una persona de Viva (agenda de Viva Gestión, supuesto). Sin asignar, ni fecha ni promesa.</span></div>
-    </details>
+
+    <!-- Nivel 4 · Fuera del beta: no se borra nada, solo se mueve -->
+    <span class="dmh">4 · Fuera del beta</span>
     <details class="dmdet" data-k="social"><summary>Versiones Social</summary>
       <div class="dmrow"><span class="dmk">Versión de la sección social</span>
         <div class="opts g2" id="socVPick"></div>
@@ -510,6 +540,13 @@
       <p class="small muted" style="margin:0;line-height:1.5"><b>Piso:</b> la app no guarda el nombre ni el teléfono del invitado; sumarse entre socios es con un código en persona, sin buscador; "van N" es un número y no aparece en bandas de dos (diría quién falta); nunca quién falta ni la hora. Menores: solo la puerta 2, sin WhatsApp, invitación ni foto hacia afuera.</p>
       <p class="small muted" style="margin:0;line-height:1.5"><b>Es ejemplo:</b> nombres, bandas, rivales y entradas (ocho semanas simuladas), el código y el enlace del pase, y las fotos y los videos de Lo de Viva, ilustrados por código.</p></div>
     </details>
+    <details class="dmdet" data-k="fuera-mural"><summary>Tu mural</summary>
+      <div class="dmrow"><span class="dmk">Letras de Tu mural</span>
+        <div class="opts g2" id="mtPick"><button class="opt" data-mt="cartel" aria-pressed="true">Cartel de neón</button><button class="opt" data-mt="relleno" aria-pressed="false">Rellenas</button></div></div>
+      <div class="dmrow"><span class="dmk">Cierre del mes</span>
+        <button class="btn ghost sm" id="cerrarMes">Mes cumplido</button>
+        <span class="dmayu">Enciende el cartel del mes en Tu mural con el color del tramo. Premios reales: propuesta para el dueño.</span></div>
+    </details>
     <details class="dmdet" data-k="captacion"><summary>Captación</summary>
       <div class="dmrow"><span class="dmk">Primer entrenamiento de la campaña</span>
         <div class="opts g2" data-group="gancho"><button class="opt" aria-pressed="true">Gratis</button><button class="opt" aria-pressed="false">Mitad de precio</button></div></div>
@@ -522,8 +559,7 @@
         <button class="btn ghost sm" id="coachNew">Simular que tiene algo nuevo</button>
         <span class="dmayu">Pendiente de E3. El botón se puede arrastrar.</span></div>
     </details>
-    <div class="grid2" style="gap:8px"><!--sin-gestion--><button class="btn ghost sm" id="dmReset">Reiniciar la demo</button></div>
-    <button class="btn ghost sm" data-go="piezas">Ver las piezas (para diseñar)</button>
+
 
     <!-- Motor: controles viejos que la app todavía usa por dentro; el panel los maneja desde Antigüedad, Días sin venir y Plan -->
     <div id="dmMotor" hidden>

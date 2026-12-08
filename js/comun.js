@@ -532,6 +532,8 @@
   let eqPend = 0; const eqProg = () => { if (!eqPend) eqPend = requestAnimationFrame(() => { eqPend = 0; eqHidratar(); }); };
   new MutationObserver(eqProg).observe(document.querySelector('.app'), { childList:true, subtree:true, attributes:true, attributeFilter:['style','class'] });
   eqProg();
+  var INI_TRES = true;   // T-R v166 · Llegada: Tu rutina hoy en tres líneas (Hoy · La última vez · Esta semana); false = la lista de ejercicios de la v165 (panel)
+  var CI_ESF = false;    // T-R v166 · el cierre de la sesión sin "¿Cómo estuvo?" (D15, 6/12); true = con la pregunta, como la v165 (panel)
   var INI_FORMA = 'llegada';   // T44 · Pantalla de inicio: 'llegada' (por defecto) · 'resumen' · 'dos' (Dos cajas, la v164); el modelo se decide en la presentación
   var INI_DOS = true;    // T42 · Inicio en dos cajas (Tu ritmo con su tira · Cómo entrenaste); false = como la v155 (panel)
   var MED_UNO = false, COMO_COL = false, MED_PAL = 'marca', MUS_SEM = true;   // T43 · panel: colores (marca · t42 · uno) y los músculos de la semana   // T42 · panel: "Cómo entrenaste: Columnas"   // T42 · panel: "Colores de las medidas: Uno solo" (las tres filas en blanco de luz)

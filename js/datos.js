@@ -90,6 +90,7 @@
     const r = rutinas[actual], mm = typeof MOM === 'undefined' ? 'antes' : MOM, prox = (mm === 'despues' && !sesHecha) || mm === 'descanso';
     const d = r.dias[mm === 'despues' && !sesHecha ? (r.next + 1) % r.dias.length : r.next];
     const LL = typeof INI_FORMA !== 'undefined' && INI_FORMA === 'llegada', HECHA = LL && mm === 'despues' && sesHecha;   // T44: Llegada, el mismo día después de entrenar
+    const TRES = LL && (typeof INI_TRES === 'undefined' || INI_TRES);   // T-R v166: Llegada con la rutina en tres líneas
     $('#todayLbl').innerHTML = '<span class="sig">' + (HECHA ? '<b>Hecha</b> <i>hoy</i>' : firma(mm === 'sesion' ? 'Tu sesión' : prox || mm === 'despues' ? 'Tu próxima rutina' : 'Tu rutina hoy')) + '</span>';
     $('#todayCambiar').hidden = true; // v57 · Cambiar vive en Hoy y Rutinas
     $('#todayBy').textContent = rutPlano(r);
@@ -119,14 +120,21 @@
     } else det = d.ex.map(k => fila(lib[k].n, lib[k].sets.length + ' series')).join('');
     $('#todayPlan').hidden = sinRut || HECHA;
     $('#todayLine').innerHTML = HECHA ? '' : sinRut ? '<b>' + RL.t + '</b><span>' + RL.sub + '</span>' : '<b>Día ' + d.k + ' · ' + d.n.toLowerCase() + '</b><span>' + (LL && RE && RE.e === 'firmada' && !RE.ia ? '' : rutPlano(r) + ' · ') + nL + ' ejercicios · ~' + mL + ' min</span><div class="tdex">' + det + '</div>';
+    // T-R v166 · Llegada, "Hoy · Día B": las zonas que tocan y la duración (la lista de ejercicios con sus series vive en Entrenar · Hoy). Sin zonas (solo cardio): la máquina y los minutos.
+    if (TRES && !HECHA && !sinRut) { const ZH = typeof zonasDia === 'function' ? zonasDia(d) : [], car = SPd ? SPd.car.maq + (SPd.car.txt ? ' · ' + SPd.car.txt : '') : '';
+      const PF = !!(RE && !RE.ia && RE.e === 'firmada' && RE.profe);   // con profe asignado, "te la armó" con su cara, en la línea del rótulo; sin profe, el estado como hoy (abajo)
+      $('#todayLine').innerHTML = '<div class="tdhead"><small class="tdrot">' + (mm === 'sesion' ? 'Tu sesión' : prox ? 'Próxima' : 'Hoy') + ' · Día ' + d.k + '</small>' + (PF ? '<div class="tdpf">' + caraHtml(RE.profe) + '<span>Te la armó <b>' + RE.profe + '</b>' + (RE.vencida ? ' · venció el ' + RE.vence : '') + '</span></div>' : '') + '</div>'
+        + '<div class="tdzm"><b>' + (ZH.length ? ZH.join(' · ') : car || d.n) + '</b><span>~' + mL + ' min</span></div>'; }
+    $('#todayCard').classList.toggle('tres', !!TRES); $('#todayLbl').parentElement.hidden = !!(TRES && !HECHA && !sinRut);   // T-R v166: con los rótulos de cada línea, la caja no lleva título
     $('#iniAcc').hidden = true;  // T-R v85 · Empezar vive abajo, a todo el ancho
     // T41 (fila 4): tu profe, con su cara y la firma con fecha, solo si Viva se lo asignó. Sin profe asignado (Juanjo), nada: quién firmó lo dice el estado de la rutina.
     let tp = $('#todayProfe'); if (!tp) { tp = document.createElement('div'); tp.id = 'todayProfe'; tp.className = 'tdprofe'; $('#todayLine').parentElement.insertAdjacentElement('afterend', tp); }
     tp.hidden = !(RE && RE.profe && !RE.ia); if (!tp.hidden) tp.innerHTML = caraHtml(RE.profe) + '<span>Tu profe <b>' + RE.profe + '</b>' + (RE.firmo === RE.profe && RE.cuando ? ' · te armó la rutina el ' + RE.cuando : '') + '</span>';
     // T44 · Llegada: la cara de quien firmó, aunque no sea el profe asignado (la palanca del Norte, en la primera vista). Sin rutina firmada, nada: el estado lo dice la línea.
     if (LL && RE && !RE.ia && RE.e === 'firmada' && RE.firmo && RE.firmo !== RE.profe) { tp.hidden = false; tp.innerHTML = caraHtml(RE.firmo) + '<span>Firmada por <b>' + RE.firmo + '</b> el ' + RE.cuando + (RE.vencida ? ' · venció el ' + RE.vence : '') + '</span>'; }
+    if (TRES && !HECHA && RE && !RE.ia && RE.e === 'firmada' && RE.profe) tp.hidden = true;   // T-R v166: va dentro de la línea de Hoy
     if (HECHA) tp.hidden = true;
-    { const tl = $('#todayLine').parentElement; if (LL) { if (tp.nextElementSibling !== tl) tl.insertAdjacentElement('beforebegin', tp); } else if (tl.nextElementSibling !== tp) tl.insertAdjacentElement('afterend', tp); }   // T44: en Llegada, la firma arriba
+    { const tl = $('#todayLine').parentElement; if (LL && !TRES) { if (tp.nextElementSibling !== tl) tl.insertAdjacentElement('beforebegin', tp); } else if (tl.nextElementSibling !== tp) tl.insertAdjacentElement('afterend', tp); }   // T44: en Llegada, la firma arriba
   }
   // T38 (57): un toque en la tarjeta lleva a Entrenar (o a la sesión, si está abierta)
   $('#todayCard').addEventListener('click', e => { if (!e.target.closest('button, a')) accGo(); });
