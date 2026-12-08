@@ -151,6 +151,7 @@
 //#bloque 240
   // ===== v32 · Sistema de metas: la semana es el paso, el mes es la meta, el mural es tu trayectoria (claude/sistema-incentivos.md) =====
   // Colores del neón del mural: literales, porque el mural es un objeto oscuro también en modo claro
+  // [kit:mural] · T46 tanda 3 (8/12): de acá a [/kit:mural] (tres tramos) lo copia tools/kit_piezas.py al kit portable. Solo dibujo: nada de estado de la socia.
   const NEON = { z1:'#ffe94a', z2:'#07b0f2', z3:'#f400a0', flow:'url(#mgFlow)', blanco:'#f4f6ff', cian:'#07b0f2', mag:'#f400a0' };
   const PI_DIM = {"whey": [87.7, 97.2], "manzana": [70.7, 73.6], "botella": [43.4, 80.5], "mancuerna": [68.7, 72.6], "pesa": [75.9, 83.5], "rock": [127.4, 148.7], "reloj": [79.8, 119.9], "brazo": [117.9, 110.6], "smile": [76.4, 72.0], "yeah": [257.4, 137.6], "estallido": [90.7, 86.6], "rayoP": [62.1, 103.7], "play": [38.7, 37.9], "basquet": [120.8, 120.8], "silbato": [67.7, 45.4], "zapatilla": [108, 66], "rayo": [45.8, 93.0]};
   const TRAMO_NEON = ['z1', 'z2', 'z3', 'flow'];
@@ -233,6 +234,7 @@
     { n:48, k:'viva', nom:'VIVA', art:'el VIVA' }
   ];
   const SORP = { semcomp:['estallido','Primera Semana completa'], record:['brazo','Primer récord en tu objetivo'], sede:['pin','Primera vez en otra sede'], afuera:['zapatilla','Primer cardio de afuera'], inbody:['reloj','Primer InBody'] };
+  // [/kit:mural]
   // Estado de la socia para el mural (simulado; en producción sale de las semanas cumplidas verificadas)
   const HOY_D = ahora(), semAtras = w => new Date(HOY_D.getTime() - w * 7 * 864e5);
   const mesAtras = k => { const d = new Date(HOY_D.getFullYear(), HOY_D.getMonth() - k, 1); return { m:d.getMonth(), y:d.getFullYear() }; };
@@ -258,6 +260,7 @@
   }
 
   // ----- El mural: papel tapiz de íconos apagados + piezas de neón en collage -----
+  // [kit:mural] · el neón, el papel tapiz, las piezas
   function rnd(seed){ let t = seed >>> 0; return () => { t += 0x6D2B79F5; let r = Math.imul(t ^ t >>> 15, 1 | t); r ^= r + Math.imul(r ^ r >>> 7, 61 | r); return ((r ^ r >>> 14) >>> 0) / 4294967296; }; }
   // Papel tapiz: el patrón oficial de Viva (manual, p. 15), apagado: línea fina y baja opacidad
   function tapiz(W, H, seed){
@@ -323,6 +326,7 @@
     }
     return { w:32 * k, h:32 * k, g:neonAny(SORP[e.s][0], NEON.mag, 30 * k) };
   }
+  // [/kit:mural]
   // Logros con fecha, del más nuevo al más viejo
   function muralEventos(){
     const ev = [];
@@ -333,6 +337,10 @@
     const h = ev.findIndex(e => e.tipo !== 'sorp'); if (h > 0) ev.unshift(ev.splice(h, 1)[0]);
     return ev;
   }
+  // [kit:mural] · cartel, collage y Fichas: la pieza se dibuja acá y se copia al kit
+  function mgDefs(){ return '<defs><filter id="mgB1" filterUnits="userSpaceOnUse" x="-300" y="-160" width="600" height="320"><feGaussianBlur stdDeviation="1.6"/></filter><filter id="mgB2" filterUnits="userSpaceOnUse" x="-300" y="-160" width="600" height="320"><feGaussianBlur stdDeviation="5"/></filter><filter id="mgB3" filterUnits="userSpaceOnUse" x="-400" y="-240" width="800" height="480"><feGaussianBlur stdDeviation="11"/></filter><filter id="mgH" filterUnits="userSpaceOnUse" x="-300" y="-160" width="600" height="320"><feMorphology operator="dilate" radius="1.6"/><feGaussianBlur stdDeviation="3.5"/></filter><linearGradient id="mgFlow" x1="0" x2="1"><stop offset="0" stop-color="#ffe94a"/><stop offset=".5" stop-color="#07b0f2"/><stop offset="1" stop-color="#f400a0"/></linearGradient></defs>'; }
+  // Una pieza sola (cartel chico o Ficha), con sus filtros: para el kit y para TU MES
+  function piezaSvg(e, big){ const q = pieza(e, big), w = Math.ceil(q.w + 24), h = Math.ceil(q.h + 24); return '<svg viewBox="' + (-w / 2) + ' ' + (-h / 2) + ' ' + w + ' ' + h + '" width="' + w + '" height="' + h + '" role="img" aria-label="' + evNombre(e) + '">' + mgDefs() + q.g + '</svg>'; }
   const evNombre = e => e.tipo === 'mes' ? Cap(meses[e.m]) + ' · Mes cumplido' : e.tipo === 'ficha' ? (e.f.n === 0 ? 'Bienvenida · Welcome to the club' : e.f.n + (e.f.n === 1 ? ' semana cumplida' : ' semanas cumplidas') + ' · ' + e.f.nom) : SORP[e.s][1];
   const evFecha = e => meses[e.d.getMonth()].slice(0, 3) + ' ' + e.d.getFullYear();
   function muralSvg(evs, W, seed){
@@ -355,10 +363,12 @@
     const H = Math.max(evs.length === 1 ? 220 : 280, y + 10);
     // Si hay una sola pieza (socia nueva), va centrada en la pared
     if (evs.length === 1) g = g.replace(/translate\(([\d.]+) ([\d.]+)\) rotate/, (m0, a) => 'translate(' + a + ' ' + (H / 2).toFixed(1) + ') rotate');
-    return '<svg viewBox="0 0 ' + W + ' ' + H.toFixed(0) + '" role="img" aria-label="Tu mural VIVA: ' + evs.map(evNombre).join('; ') + '"><defs><filter id="mgB1" filterUnits="userSpaceOnUse" x="-300" y="-160" width="600" height="320"><feGaussianBlur stdDeviation="1.6"/></filter><filter id="mgB2" filterUnits="userSpaceOnUse" x="-300" y="-160" width="600" height="320"><feGaussianBlur stdDeviation="5"/></filter><filter id="mgB3" filterUnits="userSpaceOnUse" x="-400" y="-240" width="800" height="480"><feGaussianBlur stdDeviation="11"/></filter><filter id="mgH" filterUnits="userSpaceOnUse" x="-300" y="-160" width="600" height="320"><feMorphology operator="dilate" radius="1.6"/><feGaussianBlur stdDeviation="3.5"/></filter><linearGradient id="mgFlow" x1="0" x2="1"><stop offset="0" stop-color="#ffe94a"/><stop offset=".5" stop-color="#07b0f2"/><stop offset="1" stop-color="#f400a0"/></linearGradient></defs>' +
+    return '<svg viewBox="0 0 ' + W + ' ' + H.toFixed(0) + '" role="img" aria-label="Tu mural VIVA: ' + evs.map(evNombre).join('; ') + '">' + mgDefs() + '' +
       tapiz(W, H, seed) + g + '</svg>';
   }
+  // [/kit:mural]
   function renderMural(){
+    if (typeof TODOS === 'function' && TODOS()) { mdRender(); return; } { const sc = $('#muralScr'); if (sc) sc.classList.remove('mdt'); const n = $('#mdNew'); if (n) n.hidden = true; }
     const evs = muralEventos(), fx = fichaProx();
     $('#mural').innerHTML = muralSvg(evs, 360, 11);
     $('#semAcum').textContent = semAcum();

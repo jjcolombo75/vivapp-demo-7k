@@ -809,7 +809,7 @@
       : s.hoy && !s.e ? (letLun() === 0 ? 'arranca hoy' : '') : !s.e ? '' : nv && s.w === NUEVO ? s.e + ' visitas ✓' : s.e + ' de ' + m + (s.e > m ? RAYO_MAS : s.e === m ? ' ✓' : '');
     const sub = nv ? Cap(mes) + ', desde tu alta · meta: ' + m + ' por semana' : 'Visitas de ' + mes + ' · meta: ' + m + ' por semana';
     const svg = eqMesSvg(S.map(() => true), { est:EQ_EST, col:eqCol, flow:eqFlow, N:nS, bd:[.37, .55, .77, .8][ci], fl:.14, sub:S.map(s => ({ m:m, e:s.e, liso:s.pz || (!s.fut && !s.hoy && !s.e) })) });
-    c.innerHTML = '<div class="tmh"><span class="wktit"><span class="sig"><b>Tu</b> <i>mes</i></span>' + (cumpl ? '<span class="tmok">Mes cumplido ✓</span>' : '') + '</span><button class="link lime vdet" data-vd="mes" aria-label="Ver el detalle de Tu mes">Ver detalle ›</button></div>' +
+    c.innerHTML = '<div class="tmh"><span class="wktit"><span class="sig"><b>Tu</b> <i>mes</i></span>' + (cumpl ? '<span class="tmok">Mes cumplido ✓</span><span class="tmcart" aria-hidden="true">' + piezaSvg({ tipo:'mes', m:T.M, y:new Date().getFullYear(), t:ci, id:'tm' }, false) + '</span>' : '') + '</span><button class="link lime vdet" data-vd="mes" aria-label="Ver el detalle de Tu mes">Ver detalle ›</button></div>' +
       '<span class="tmsub">' + sub + '</span>' +
       '<button class="tmhit" data-vd="mes" aria-label="' + Cap(mes) + ', meta de ' + m + ' visitas por semana: ' + S.map(s => 'semana del ' + tmPer(s, T.M) + ', ' + (s.pz ? 'en pausa' : s.fut ? 'todavía no llegó' : s.e ? s.e + ' de ' + m : 'sin visitas')).join('; ') + '. Ver el detalle.">' +
       '<span class="rtrow rtf"' + gc + ' aria-hidden="true">' + S.map(s => '<span class="' + (s.hoy ? 'hoy' : s.fut ? 'fut' : '') + '">' + tmPer(s, T.M) + '</span>').join('') + '</span>' + svg +
@@ -946,3 +946,26 @@
     b = e.target.closest('[data-sdz]'); if (b) { host.dataset.z = host.dataset.z === b.dataset.sdz ? '' : b.dataset.sdz; sdRender(); return; }
     b = e.target.closest('[data-sdse]'); if (b) { host.dataset.s = host.dataset.s === b.dataset.sdse ? '' : b.dataset.sdse; sdRender(); }
   });
+
+//#bloque 328
+  // ===== T46 · tanda 3 · el detalle de TU MES: Tu mural (solo carteles y Fichas; sin la pared de marcas ni las capas) =====
+  // El dibujo es el del kit (piezaSvg, muralSvg, tramos [kit:mural] de progreso.js); acá solo se ordena. Solo function (ver bloque 325).
+  function mdArt(f){ return f.nom.indexOf('tu ') === 0 ? f.nom : ({ mancuerna:'la ', welcome:'' }[f.k] != null ? { mancuerna:'la ', welcome:'' }[f.k] : 'el ') + f.nom; }
+  function mdRender(){
+    const host = $('#mdNew'), sc = $('#muralScr'); if (!host || !sc) return;
+    sc.classList.add('mdt'); host.hidden = false;
+    const evs = muralEventos().filter(e => e.tipo === 'mes'), n = semAcum(), al = MUR.alta, fx = fichaProx();
+    let h = '<div class="card sdcard"><div class="between"><span class="mtitle sig"><b>Tu</b> <i>mural</i></span>' + (evs.length ? '<span class="small muted">' + evs.length + (evs.length === 1 ? ' mes' : ' meses') + '</span>' : '') + '</div>' +
+      '<span class="lbl">Meses cumplidos</span>' +
+      (evs.length ? '<span class="small muted">Desde tu alta, en ' + meses[al.getMonth()] + ' de ' + al.getFullYear() + '</span><div class="mural" id="mdMural">' + muralSvg(evs, 360, 11) + '</div>'
+        : '<span class="small" style="line-height:1.45">Tu primer cartel se enciende el mes que cumplas 3 semanas en tu meta.</span>') +
+      '<span class="small muted" style="line-height:1.45">Un mes se cumple con 3 semanas en tu meta. Cada mes cumplido enciende su cartel.</span></div>';
+    const gan = FICHAS.filter(f => f.n <= n), ev = f => ({ tipo:'ficha', f:f, d:ahora(), id:'f' + f.n });
+    h += '<div class="card sdcard"><div class="between"><span class="lbl">Fichas VIVA</span><span class="small muted">' + n + (n === 1 ? ' semana cumplida' : ' semanas cumplidas') + '</span></div>' +
+      '<div class="mdfch" role="list">' + gan.map(f => '<span class="mdf" role="listitem">' + piezaSvg(ev(f), false) + '<span class="small">' + (f.n === 0 ? 'Bienvenida' : f.n) + '</span></span>').join('') +
+      '<span class="mdf off" role="listitem" aria-label="Próxima, apagada">' + piezaSvg(ev(fx.f), false) + '<span class="small">' + fx.f.n + '</span></span></div>' +
+      '<span class="small" style="line-height:1.4">Próxima: <b>' + mdArt(fx.f) + '</b> · ' + (fx.f.n - fx.falta) + ' de ' + fx.f.n + (fx.f.n === 1 ? ' semana' : ' semanas') + '</span>' +
+      '<span class="sdbar">' + eqFila(Math.min(fx.f.n, 24), Math.round((fx.f.n - fx.falta) / fx.f.n * Math.min(fx.f.n, 24)), eqFlow ? 'var(--zflow)' : eqCol, 8) + '</span>' +
+      '<span class="small muted" style="line-height:1.45">Una semana cumplida es una semana con tu meta de visitas. Nunca vuelve a cero.</span></div>';
+    host.innerHTML = h;
+  }

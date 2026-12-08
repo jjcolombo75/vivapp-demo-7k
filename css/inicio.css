@@ -362,3 +362,7 @@
 .sdses{border-top:1px solid var(--line)}.sdses:first-of-type{border-top:0}
 .sdsh{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;background:none;border:0;color:inherit;font:inherit;padding:10px 0;min-height:44px;cursor:pointer}
 .sdsd{padding:0 0 10px 36px}.sdch{color:var(--muted)}
+/* T46 · tanda 3 · Tu mural */
+#muralScr.mdt #muralCard{display:none!important}#mdNew{display:flex;flex-direction:column;gap:12px}#mdNew[hidden]{display:none!important}
+.mdfch{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 4px;align-items:end}.mdf{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0}.mdf svg{width:100%;height:auto;display:block}.mdf.off{opacity:.3}
+.tmcart{display:inline-flex;vertical-align:middle;margin-left:6px}.tmcart svg{height:30px;width:auto}

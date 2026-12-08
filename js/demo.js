@@ -738,6 +738,11 @@
     h += H('Círculo del espectro (T-R v163): Desafíos y Comenzar son la misma pieza') +
          it('Desafíos (Social) · Comenzar · Seguir', '.circesp', '<span class="pzcirc">' + [['', '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M15 5h4v4M19 19 5 5M5 9V5h4"/></svg>', 'Desafíos'], ['toca', ICO_PLAY, 'Comenzar'], ['curso', ICO_SEG2, 'Seguir']].map(c => '<span class="circesp"' + (c[0] ? ' data-ce="' + c[0] + '"' : '') + '>' + c[1] + '<span>' + c[2] + '</span></span>').join('') + '</span>') +
          it('Listo · Nada para hoy · Apagado (quietos)', '.circesp[data-ce]', '<span class="pzcirc">' + [['hecha', ICO_OK, 'Listo'], ['nada', ICO_PLAY, 'Comenzar'], ['off', ICO_PLAY, 'Comenzar']].map(c => '<span class="circesp" data-ce="' + c[0] + '">' + c[1] + '<span>' + c[2] + '</span></span>').join('') + '</span>');
+    { const D = new Date(2026, 7, 31), E = (f) => ({ tipo:'ficha', f:f, d:D, id:'f' + f.n }), M = (m, t) => ({ tipo:'mes', m:m, y:2026, t:t, d:new Date(2026, m + 1, 0), id:'m2026-' + m });
+      h += H('El mural (T46): el cartel chico del mes, el collage y las Fichas') +
+        it('Cartel chico del mes, por tramo (1 a 4)', 'piezaSvg · cartelMes', '<span class="pzcart">' + [0, 1, 2, 3].map(t => piezaSvg(M(7, t), false)).join('') + '</span>') +
+        it('Collage de carteles y Fichas (el más nuevo, más grande)', 'muralSvg', '<div class="pzmural">' + muralSvg([M(7, 2), E(FICHAS[3]), M(6, 1), E(FICHAS[2]), E(FICHAS[1]), E(FICHAS[0])], 360, 11) + '</div>') +
+        it('Fichas VIVA: Bienvenida · 1 · 4 · 12 · 24 · 36 · 48', 'piezaSvg · pieza', '<span class="pzcart">' + FICHAS.map(f => piezaSvg(E(f), false)).join('') + '</span>'); }
     h += H('La cara de un profe · una inicial, nunca una foto real en la maqueta (T36)') +
          it('Grande, con el nombre debajo (38 px): "En la sala ahora"', 'caraHtml(nombre)', '<span class="caras">' + ['Lucas', 'Caro', 'Nico'].map(n => '<span class="carai">' + caraHtml(n) + n + '</span>').join('') + '</span>') +
          it('Chica, junto a un nombre (22 px): quién firmó, la nota', "caraHtml(nombre, 'sm')", '<span class="small muted">' + caraHtml('Lucas', 'sm') + 'Firmada por Lucas el 2/11</span>');
