@@ -995,7 +995,7 @@
     h += '<div class="card sdcard"><span class="lbl">Lo que llevás en Viva</span><span class="sdcn" style="font-size:24px">' + kgT(ac) + ' movidas</span>' +
       '<span class="small" style="line-height:1.4">' + (eqA.txt ? 'Llevás ' + kgT(ac) + ' en Viva: más que ' + eqA.txt + ' ⚡' : 'Todavía no llegás a una vaca: 600 kg.') + '</span>' +
       '<ul class="kgesc">' + kgEq().map(q => '<li class="' + (ac >= q[0] ? 'ok' : '') + '"><span>' + (ac >= q[0] ? '✓ ' : '') + Cap(q[1]) + '</span><span class="muted">' + kgT(q[0]) + '</span></li>').join('') + '</ul>' +
-      '<span class="small" style="line-height:1.4">Próxima: <b>' + eqA.prox.txt + '</b> · a ' + kgT(Math.max(0, eqA.prox.kg - ac)) + ' de lograrla' + '</span>' +
+      '<span class="small" style="line-height:1.4">Próxima: <b>' + eqA.prox.txt + '</b> · ' + kgT(Math.max(0, eqA.prox.kg - ac)) + ' más' + '</span>' +
       '<span class="small muted" style="line-height:1.45">El acumulado nunca vuelve a cero. Cada serie cuenta con la carga que confirmaste.</span></div>';
     host.innerHTML = h; host.dataset.kg = kg;
   }
