@@ -900,7 +900,7 @@
     }
     // 2 · Los cuadros
     const nS = reg.reduce((t, s) => t + s.ej.reduce((u, e) => u + e.series.length, 0), 0);
-    const cu = (tit, cifra, sub, graf, href, lab) => { const t = href ? 'button' : 'div'; return '<' + t + ' class="sdc' + (href ? ' sdlink' : '') + '"' + (href ? ' data-sdir="' + href + '" aria-label="' + lab + '"' : '') + '><span class="sdct">' + tit + (href ? '<i aria-hidden="true">›</i>' : '') + '</span><span class="sdcn">' + cifra + '</span><span class="sdcs">' + sub + '</span>' + (graf || '') + '</' + t + '>'; };
+    const cu = (tit, cifra, sub, graf, href, lab) => { const t = href ? 'button' : 'div'; return '<' + t + ' class="sdc' + (href ? ' sdlink' : '') + '"' + (href ? (href === 'KG' ? ' data-sdkg="1"' : ' data-sdir="' + href + '"') + ' aria-label="' + lab + '"' : '') + '><span class="sdct">' + tit + (href ? '<i aria-hidden="true">›</i>' : '') + '</span><span class="sdcn">' + cifra + '</span><span class="sdcs">' + sub + '</span>' + (graf || '') + '</' + t + '>'; };
     const cs = [], Z = seriesZona(a, monDa + 1), zs = ZONAS_PR.map(z => [z[0], z[1], Z[z[0]] || 0]).filter(z => z[2] > 0).sort((p, q) => q[2] - p[2]), zt = zs.reduce((t, z) => t + z[2], 0);
     if (!sinFza) {
       if (reg.length) cs.push(cu('Fuerza', nS + (nS === 1 ? ' serie' : ' series'), 'Series hechas en la semana', '<span class="sdz" aria-hidden="true">' + zs.map((z, i) => '<i style="flex:' + z[2] + ';opacity:' + Math.max(.35, 1 - i * .16).toFixed(2) + '"></i>').join('') + '</span>', '#prVol', 'Fuerza: ' + nS + ' series. Ver el volumen por zona en Progreso'));
@@ -909,7 +909,7 @@
       const sube = []; reg.slice().reverse().forEach(s => s.ej.forEach(e => { const kg = Math.max.apply(null, e.series.map(x => x.kg || 0)); if (kg && prev[e.k] && kg > prev[e.k] && !sube.some(q => q.k === e.k)) sube.push({ k:e.k, n:e.n, de:prev[e.k], a:kg }); }));
       if (!base && sube.length) cs.push(cu('Subiste carga', sube.length + (sube.length === 1 ? ' ejercicio' : ' ejercicios'), sube[0].n + ' ' + String(sube[0].de).replace('.', ',') + ' → ' + String(sube[0].a).replace('.', ',') + ' kg' + (sube.length > 1 ? ' y ' + (sube.length - 1) + ' más' : ''), '', '#palCard', 'Subiste carga en ' + sube.length + ' ejercicios. Ver tu fuerza en Progreso'));
       let kg = 0; reg.forEach(s => s.ej.forEach(e => e.series.forEach(x => { if (x.kg && !x.seg) kg += x.kg * (x.reps || 0); })));
-      if (!base && kg) cs.push(cu('Kilos movidos', sdKg(kg) + ' kg', 'Peso × repeticiones de lo que confirmaste.', '', '#palCard', 'Kilos movidos: ' + sdKg(kg) + ' kg. Ver tu fuerza en Progreso'));
+      if (!base && kg) cs.push(cu('Kilos movidos', sdKg(kg) + ' kg', KG_LUD ? (kgMas(kg).txt ? 'Más que ' + kgMas(kg).txt : 'Camino a una vaca: 600 kg') : 'Peso × repeticiones de lo que confirmaste.', '', KG_LUD ? 'KG' : '#palCard', 'Kilos movidos: ' + sdKg(kg) + ' kg. ' + (KG_LUD ? 'Ver el detalle' : 'Ver tu fuerza en Progreso')));
     }
     const car = reg.reduce((t, s) => t + (s.partes.car.min || 0), 0), afu = reg.filter(s => s.partes.car.afuera === 'si').length;
     if (reg.some(s => s.partes.car.ind || s.partes.car.min)) cs.push(cu('Cardio', car + ' min', afu ? 'En la sala · más ' + afu + (afu === 1 ? ' sesión afuera' : ' sesiones afuera') : 'En la sala', '<span class="sdbar">' + eqFila(Math.max(1, reg.reduce((t, s) => t + (s.partes.car.ind || 0), 0)), car, 'var(--m-car)', 8) + '</span>'));
@@ -969,3 +969,38 @@
       '<span class="small muted" style="line-height:1.45">Una semana cumplida es una semana con tu meta de visitas. Nunca vuelve a cero.</span></div>';
     host.innerHTML = h;
   }
+
+//#bloque 329
+  // ===== T46 · tanda 4 · Kilos movidos, lo lúdico (alternativa del panel, apagada; la decide el dueño en la presentación) =====
+  // Equivalencias, siempre "más que"; desde 80 t, ballenas. La comparte solo el socio (excepción a "hacia afuera, solo lo verificado", 8/12). Solo function (ver bloque 325).
+  var KG_LUD = false;
+  function kgEq(){ return [[600, 'una vaca'], [1000, 'un toro'], [3000, 'una ballena franca recién nacida'], [6000, 'un elefante'], [12000, 'veinte vacas'], [24000, 'cuatro elefantes'], [40000, 'una ballena franca adulta']]; }
+  function kgMas(kg){   // la equivalencia más alta que se supera, y la próxima
+    const E = kgEq(); let a = null, s = null;
+    if (kg >= 80000) { const n = Math.floor(kg / 40000); return { txt:n + ' ballenas francas adultas', prox:{ kg:(n + 1) * 40000, txt:(n + 1) + ' ballenas' } }; }
+    E.forEach(q => { if (kg >= q[0]) a = q; else if (!s) s = q; });
+    return { txt:a ? a[1] : null, prox:s ? { kg:s[0], txt:s[1] } : { kg:80000, txt:'dos ballenas' } };
+  }
+  function kgT(kg){ if (kg < 1000) return sdKg(kg) + ' kg'; const t = Math.round(kg / 100) / 10; return t.toString().replace('.', ',') + (t === 1 ? ' tonelada' : ' toneladas'); }
+  function kgDe(s){ let k = 0; (s.ej || []).forEach(e => e.series.forEach(x => { if (x.kg && !x.seg) k += x.kg * (x.reps || 0); })); return k; }
+  function kgAcum(){ let k = 0; comoSes().filter(s => s.modo !== 'solo').forEach(s => { k += kgDe(s); }); return k; }
+  function kgRender(){
+    const host = $('#kgNew'); if (!host) return;
+    const w = sdW(), monDa = letLun() + 7 * w, a = Math.max(0, monDa - 6), S = comoSes().filter(x => x.modo !== 'solo' && x.da >= a && x.da <= monDa).sort((p, q) => q.da - p.da), kg = S.reduce((t, s) => t + kgDe(s), 0);
+    const ac = kgAcum(), eqS = kgMas(kg), eqA = kgMas(ac), DS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+    let h = '<div class="card sdcard"><div class="between"><span class="lbl">Kilos movidos · ' + sdRango(monDa) + '</span></div><span class="sdcn" style="font-size:28px">' + sdKg(kg) + ' kg</span>' +
+      '<span class="small" style="line-height:1.4">' + (eqS.txt ? 'Más que ' + eqS.txt + ' ⚡' : 'Camino a una vaca: 600 kg') + '</span><span class="small muted">Peso × repeticiones de lo que confirmaste.</span>' +
+      S.map(s => '<div class="between kgrow"><span>' + DS[diaAtras(s.da).getDay()] + ' ' + diaAtras(s.da).getDate() + ' · Día ' + s.dk + '</span><b>' + sdKg(kgDe(s)) + ' kg</b></div>').join('') +
+      (kg ? '<button class="btn ghost sm" id="kgShare">Compartir esta semana</button>' : '') + '</div>';
+    h += '<div class="card sdcard"><span class="lbl">Lo que llevás en Viva</span><span class="sdcn" style="font-size:24px">' + kgT(ac) + ' movidas</span>' +
+      '<span class="small" style="line-height:1.4">' + (eqA.txt ? 'Llevás ' + kgT(ac) + ' en Viva: más que ' + eqA.txt + ' ⚡' : 'Todavía no llegás a una vaca: 600 kg.') + '</span>' +
+      '<ul class="kgesc">' + kgEq().map(q => '<li class="' + (ac >= q[0] ? 'ok' : '') + '"><span>' + (ac >= q[0] ? '✓ ' : '') + Cap(q[1]) + '</span><span class="muted">' + kgT(q[0]) + '</span></li>').join('') + '</ul>' +
+      '<span class="small" style="line-height:1.4">Próxima: <b>' + eqA.prox.txt + '</b> · a ' + kgT(Math.max(0, eqA.prox.kg - ac)) + ' de lograrla' + '</span>' +
+      '<span class="small muted" style="line-height:1.45">El acumulado nunca vuelve a cero. Cada serie cuenta con la carga que confirmaste.</span></div>';
+    host.innerHTML = h; host.dataset.kg = kg;
+  }
+  document.addEventListener('click', e => {
+    if (e.target.closest('[data-sdkg]')) { kgRender(); go('kgScr'); return; }
+    if (e.target.closest('#kgShare')) { const kg = +$('#kgNew').dataset.kg || 0, q = kgMas(kg); openStory({ type:'ach', a:{ big:sdKg(kg), unit:'KILOS MOVIDOS ⚡', cap:(q.txt ? 'más que ' + q.txt + ' esta semana en Viva' : 'esta semana en Viva'), feedT:'Kilos movidos' }, noSede:true }); }
+  });
+  $('#kgPick').addEventListener('click', e => { const b = e.target.closest('[data-kgl]'); if (!b) return; KG_LUD = b.dataset.kgl === '1'; $$('#kgPick .opt').forEach(x => x.setAttribute('aria-pressed', x === b)); $('#demoSheet').hidden = true; if (curScr === 'semana') renderSemanaDet(); });

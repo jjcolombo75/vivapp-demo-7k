@@ -366,3 +366,6 @@
 #muralScr.mdt #muralCard{display:none!important}#mdNew{display:flex;flex-direction:column;gap:12px}#mdNew[hidden]{display:none!important}
 .mdfch{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 4px;align-items:end}.mdf{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0}.mdf svg{width:100%;height:auto;display:block}.mdf.off{opacity:.3}
 .tmcart{display:inline-flex;vertical-align:middle;margin-left:6px}.tmcart svg{height:30px;width:auto}
+/* T46 · tanda 4 · Kilos movidos */
+.kgrow{font-size:14px;padding:4px 0;border-top:1px solid var(--line)}
+.kgesc{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}.kgesc li{display:flex;justify-content:space-between;gap:8px;font-size:14px;padding:4px 0;border-top:1px solid var(--line);opacity:.55}.kgesc li.ok{opacity:1;font-weight:700}
