@@ -162,7 +162,7 @@
       u.innerHTML = '<span class="tdut"><small>La última vez · ' + diaNom(s.da) + '</small><b>' + ultTxt(s) + '</b></span><span class="tdgo" aria-hidden="true">›</span>';
       u.setAttribute('aria-label', 'La última vez, ' + diaNom(s.da) + ': ' + ultTxt(s) + '. Ver qué hiciste'); }
     else if (!u.hidden) { const comp = sesCompleta(s); u.dataset.hist = R.indexOf(s);
-      u.innerHTML = '<span class="tdumk">' + eqMarca(s.partes, { col:medCol }) + '</span><span class="tdut"><small>Última sesión</small><b>' + ultCuando(s.da) + ' · Día ' + s.dk + '</b>' + (comp ? '<em>Sesión completa ⚡</em>' : '') + '</span><span class="tdgo" aria-hidden="true">›</span>';
+      u.innerHTML = '<span class="tdumk">' + eqMarca(s.partes, { col:medCol }) + '</span><span class="tdut"><small>Última sesión</small><b>' + ultCuando(s.da) + ' · ' + s.dn + '</b>' + (comp ? '<em>Sesión completa ⚡</em>' : '') + '</span><span class="tdgo" aria-hidden="true">›</span>';
       u.setAttribute('aria-label', 'Última sesión: ' + ultCuando(s.da).toLowerCase() + ', día ' + s.dk + (comp ? ', sesión completa' : '') + '. Ver qué hiciste'); }
     const sem = R.filter(x => x.da <= letLun()), M = L && MUS_SEM && sem.length ? musSemana(sem) : null;
     mu.hidden = !M; mu.innerHTML = M ? (TR ? musHtml(M).replace('<span class="cmmt">', '<span class="cmmt"><small class="tdrot">Esta semana</small>').replace('<small>Lo que registraste</small>', '') : musHtml(M)) : '';
@@ -171,7 +171,7 @@
   function renderResumen(R, s){
     const RS = INI_FORMA === 'resumen', u = $('#resUlt'), w = $('#resSem'); if (!u || !w) return;
     u.hidden = !RS || !s;
-    if (!u.hidden) { u.innerHTML = '<span class="wktit"><span class="sig"><b>Última sesión</b> <i>· ' + diaNom(s.da) + '</i></span></span><span class="small muted">Día ' + s.dk + ' · ' + s.dn + '</span>' + comoHtml(s, { sinTit:true, confirmar:true, corto:true });
+    if (!u.hidden) { u.innerHTML = '<span class="wktit"><span class="sig"><b>Última sesión</b> <i>· ' + diaNom(s.da) + '</i></span></span><span class="small muted">' + s.dn + '</span>' + comoHtml(s, { sinTit:true, confirmar:true, corto:true });
       const fz = u.querySelector('.cmrows, .cmcols'); if (fz) fz.dataset.hist = R.indexOf(s); }
     const sem = R.filter(x => x.da <= letLun()), M = RS && MUS_SEM && sem.length ? musSemana(sem) : null;
     w.hidden = !RS || !sem.length;
@@ -337,7 +337,7 @@
   function hechoHoy(){
     let s = null; try { s = regTodas().filter(x => x && x.da === 0).pop(); } catch (_) {} if (!s) return '';
     const ej = (s.ej || []).filter(e => e.series && e.series.length), se = ej.reduce((a, e) => a + e.series.length, 0);
-    return ej.length ? 'Día ' + s.dk + ' · ' + ej.length + (ej.length === 1 ? ' ejercicio' : ' ejercicios') + ' · ' + se + (se === 1 ? ' serie' : ' series') + (s.min ? ' · ' + s.min + ' min' : '') + '. ' : '';
+    return ej.length ? s.dn + ' · ' + ej.length + (ej.length === 1 ? ' ejercicio' : ' ejercicios') + ' · ' + se + (se === 1 ? ' serie' : ' series') + (s.min ? ' · ' + s.min + ' min' : '') + '. ' : '';
   }
   function updWhy(){
     const v = prep.score;
@@ -382,7 +382,7 @@
     if (typeof renderEntHoy === 'function') renderEntHoy();
   }
   function renderAcc(){
-    const r = rutinas[actual], dk = 'Día ' + r.dias[r.next].k;
+    const r = rutinas[actual], dk = r.dias[r.next].n;
     let lbl = null, cls = '', ico = '';
     if (!pausa) {
       if (MOM === 'antes' || MOM === 'sala') { lbl = 'Empezar · ' + dk; cls = 'on go'; ico = ICO_PLAY; }
@@ -729,7 +729,7 @@
     if (e === 'off') h = '<span class="h2" id="arrT">Todavía no hay sesión para comenzar</span><span class="muted arrtx">' +
       (pausa ? 'Tu plan está en pausa. Cuando vuelvas, tu rutina te espera acá.' : rutLinea(ARR.rid).t + '. ' + rutLinea(ARR.rid).sub) + '</span>' +
       (pausa ? '<button class="btn sm" data-go="plan" data-arrx type="button">Ver tu cuenta</button>' : '') + X;
-    else if (e === 'hecha') h = '<span class="h2" id="arrT">Hoy ya entrenaste</span><span class="muted arrtx">Día ' + d.k + ' · ' + d.n.toLowerCase() + '. Lo que registraste está en Progreso.</span>' +
+    else if (e === 'hecha') h = '<span class="h2" id="arrT">Hoy ya entrenaste</span><span class="muted arrtx">' + d.n + '. Lo que registraste está en Progreso.</span>' +
       '<button class="btn sm" data-arrprog type="button">Ver en Progreso</button>' + X;
     else {
       // El plan del día elegido, sin cambiar todavía la rutina (se aplica al tocar Comenzar)
@@ -737,12 +737,12 @@
       const P = salaPlan(), tot = planMin(P); actual = sv[0]; R.next = sv[1]; CORTO = sv[2];
       const ex = ARR.ex != null && P.fue[ARR.ex] ? P.fue[ARR.ex].n : '';
       h = '<span class="small muted arrpre">' + (e === 'nada' ? 'Tu semana ya está cumplida. Si venís igual, este es tu día.' : 'Tu sesión de hoy') + '</span>' +
-        '<span class="h2" id="arrT">Día ' + d.k + ' · ' + d.n + '</span>' +
+        '<span class="h2" id="arrT">' + d.n + '</span>' +
         '<span class="small muted">' + P.fue.length + ' ejercicios · ' + rutLinea(ARR.rid).t + '</span>' +
         (rutLinea(ARR.rid).sub ? '<span class="small muted arrtx">' + rutLinea(ARR.rid).sub + '</span>' : '') +
         (ex ? '<span class="arrdesde">Empezás por ' + ex + '</span>' : '') +
         (ultHtml('arr') ? '<div class="hult">' + ultHtml('arr') + '</div>' : '') +
-        '<div class="arrdias"><span class="small muted">Cambiar de día</span>' + R.dias.map((x, i) => '<button class="hday' + (i === ARR.dia ? ' cur' : '') + '" type="button" data-arrdia="' + i + '" aria-pressed="' + (i === ARR.dia) + '" aria-label="Día ' + x.k + ', ' + x.n + '">' + x.k + '</button>').join('') + '</div>' +
+        '<div class="arrdias"><span class="small muted">Cambiar de día</span>' + R.dias.map((x, i) => '<button class="hday' + (i === ARR.dia ? ' cur' : '') + '" type="button" data-arrdia="' + i + '" aria-pressed="' + (i === ARR.dia) + '" aria-label="' + x.n + '">' + diaChip(x) + '</button>').join('') + '</div>' +
         '<div class="opts g2 arrdur"><button class="opt" type="button" data-arrcorto="0" aria-pressed="' + !CORTO + '">Completa · ~' + tot + ' min</button><button class="opt" type="button" data-arrcorto="1" aria-pressed="' + CORTO + '">30 min</button></div>' +
         salaAhoraHtml() + molHtml() +
         '<button class="accbtn go arrgo" type="button" data-arrgo>' + ICO_PLAY.replace('<svg ', '<svg width="20" height="20" ') + '<span>Comenzar</span></button>' + X;
@@ -827,9 +827,9 @@
     const D = tsDias(), toca = D.r.dias[D.toca], tt = diaTxt(toca, D.toca === D.r.next && MOM !== 'despues'), hecho = D.hoyI >= 0 ? D.r.dias[D.hoyI] : null;
     const sub = (R.ia ? 'Rutina generada con IA' : R.e === 'base' ? 'Rutina de arranque de Viva' : prof && R.firmo === prof ? 'Tu rutina con ' + prof : 'Firmada por ' + R.firmo) + ' · ' + rango;
     const ch = D.r.dias.map((d, i) => { const z = (() => { try { return zonasDia(d)[0] || ''; } catch (_) { return ''; } })(), st = D.hechos.has(i) ? 'hecho' : i === D.toca ? 'toca' : '';
-      return '<span class="tsch ' + st + '">' + (st === 'hecho' ? '<i aria-hidden="true">✓</i>' : '') + d.k + (z ? (D.len > 3 ? ' ' : ' · ') + z : '') + '</span>'; }).join('');
-    c.innerHTML = head(sub) + '<span class="tstoca">' + (hecho ? 'Hoy hiciste Día ' + hecho.k + ' ✓ · te toca Día ' + toca.k : 'Te toca: Día ' + toca.k + ' · ' + toca.n) + '</span>' +
-      '<span class="tsmeta">' + tt.n + (tt.n === 1 ? ' ejercicio' : ' ejercicios') + ' · ~' + tt.min + ' min</span><div class="tschips" role="img" aria-label="Los días de tu rutina: ' + D.r.dias.map((d, i) => 'Día ' + d.k + (D.hechos.has(i) ? ', hecho' : i === D.toca ? ', el que toca' : '')).join('; ') + '.">' + ch + '</div>';
+      return '<span class="tsch ' + st + '">' + (st === 'hecho' ? '<i aria-hidden="true">✓</i>' : '') + (z || d.n) + '</span>'; }).join('');
+    c.innerHTML = head(sub) + '<span class="tstoca">' + (hecho ? 'Hoy hiciste ' + hecho.n.toLowerCase() + ' ✓ · te toca ' + toca.n.toLowerCase() : 'Te toca: ' + toca.n) + '</span>' +
+      '<span class="tsmeta">' + tt.n + (tt.n === 1 ? ' ejercicio' : ' ejercicios') + ' · ~' + tt.min + ' min</span><div class="tschips" role="img" aria-label="Los días de tu rutina: ' + D.r.dias.map((d, i) => d.n + (D.hechos.has(i) ? ', hecho' : i === D.toca ? ', el que toca' : '')).join('; ') + '.">' + ch + '</div>';
   }
   // ---- La caja de llegada, en la alta (semanas 1 a 8) ----
   function llRender(c, dp){
@@ -889,7 +889,7 @@
     // 1 · Día por día
     let v = 0; const LT = 'LMMJVSD';
     const cel = Array.from({ length:7 }, (_, i) => { const da = monDa - i, fut = da < 0, ses = S.find(x => x.da === da), vis = !fut && (nvTiene(da) || !!ses); if (vis) v++;
-      return '<span class="sdd' + (da === 0 ? ' hoy' : '') + (fut ? ' fut' : '') + '"><span class="sdl">' + LT[i] + '</span><span class="sdn">' + diaAtras(da).getDate() + '</span><span class="sdk" style="color:' + col + '">' + (vis ? '✓' : '') + '</span><span class="sdx">' + (ses && ses.modo !== 'solo' ? 'Día ' + ses.dk : '') + '</span></span>'; });
+      return '<span class="sdd' + (da === 0 ? ' hoy' : '') + (fut ? ' fut' : '') + '"><span class="sdl">' + LT[i] + '</span><span class="sdn">' + diaAtras(da).getDate() + '</span><span class="sdk" style="color:' + col + '">' + (vis ? '✓' : '') + '</span><span class="sdx">' + (ses && ses.modo !== 'solo' ? String(ses.dn).split(/[ ,]/)[0] : '') + '</span></span>'; });
     const lu = diaAtras(monDa), dm = diaAtras(monDa - 6), DN = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
     h += '<div class="card sdcard"><div class="between"><span class="lbl">Día por día</span><b class="sdv">' + v + ' de ' + m + (m === 1 ? ' visita' : ' visitas') + (v >= m ? ' ✓' : '') + '</b></div>' +
       '<span class="small muted">' + Cap(DN[lu.getDay()]) + ' ' + lu.getDate() + ' al ' + DN[dm.getDay()] + ' ' + fmtDM(dm) + '</span>' +
@@ -933,7 +933,7 @@
     h += '<div class="card sdcard"><div class="between"><span class="lbl">Tus sesiones</span><span class="small muted">' + S.length + (S.length === 1 ? ' sesión' : ' sesiones') + '</span></div>' + S.map((s, i) => {
       const d = diaAtras(s.da), abre = op === String(s.da), min = sdMin(s), p = s.partes;
       const det = s.modo === 'solo' ? '<p class="ultn">Fuiste por tu cuenta, sin anotar los ejercicios.</p>' : '<ul class="ultl">' + (p.act.ind ? '<li>Activación · ' + (p.act.hecha ? 'hecha' : 'sin hacer') + '</li>' : '') + s.ej.filter(e => e.series.length).map(e => { const x = e.series[0], kg = Math.max.apply(null, e.series.map(y => y.kg || 0)); return '<li>' + e.n + ' · ' + e.series.length + ' × ' + (x.seg ? x.reps + ' s' : x.reps) + (kg && !x.seg ? ' · ' + String(kg).replace('.', ',') + ' kg' : '') + '</li>'; }).join('') + (p.car.afuera === 'si' ? '<li>Cardio · lo hiciste afuera</li>' : p.car.min ? '<li>Cardio · ' + p.car.min + ' min</li>' : '') + '</ul>';
-      return '<div class="sdses"><button class="sdsh" data-sdse="' + s.da + '" aria-expanded="' + abre + '"><span class="sdmk">' + eqMarca(p) + '</span><span class="stack" style="gap:2px;min-width:0;text-align:left"><b>' + DS[d.getDay()] + ' ' + d.getDate() + ' · ' + (s.modo === 'solo' ? 'Voy solo' : 'Día ' + s.dk) + '</b><span class="small muted">' + (s.modo === 'solo' ? 'Sin ejercicios anotados' : s.dn + (min ? ' · ' + min + ' min' : '')) + '</span></span><i aria-hidden="true" class="sdch">' + (abre ? '⌃' : '⌄') + '</i></button>' + (abre ? '<div class="sdsd">' + det + '</div>' : '') + '</div>'; }).join('') + '</div>';
+      return '<div class="sdses"><button class="sdsh" data-sdse="' + s.da + '" aria-expanded="' + abre + '"><span class="sdmk">' + eqMarca(p) + '</span><span class="stack" style="gap:2px;min-width:0;text-align:left"><b>' + DS[d.getDay()] + ' ' + d.getDate() + ' · ' + (s.modo === 'solo' ? 'Voy solo' : s.dn) + '</b><span class="small muted">' + (s.modo === 'solo' ? 'Sin ejercicios anotados' : (min ? min + ' min' : 'Sesión registrada')) + '</span></span><i aria-hidden="true" class="sdch">' + (abre ? '⌃' : '⌄') + '</i></button>' + (abre ? '<div class="sdsd">' + det + '</div>' : '') + '</div>'; }).join('') + '</div>';
     host.innerHTML = h;
     if (M) { const fig = $('#sdMq'), svg = fig && fig.querySelector('svg.bmap'), z = ZONAS_PR.find(q => q[0] === host.dataset.z);
       const c = z ? { hoy:z[2].slice(), rec:M.hoy.filter(k => !z[2].includes(k)), dec:[] } : { hoy:M.hoy.slice(), rec:[], dec:M.dec.slice() };
@@ -990,7 +990,7 @@
     const ac = kgAcum(), eqS = kgMas(kg), eqA = kgMas(ac), DS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
     let h = '<div class="card sdcard"><div class="between"><span class="lbl">Kilos movidos · ' + sdRango(monDa) + '</span></div><span class="sdcn" style="font-size:28px">' + sdKg(kg) + ' kg</span>' +
       '<span class="small" style="line-height:1.4">' + (eqS.txt ? 'Más que ' + eqS.txt + ' ⚡' : 'Camino a una vaca: 600 kg') + '</span><span class="small muted">Peso × repeticiones de lo que confirmaste.</span>' +
-      S.map(s => '<div class="between kgrow"><span>' + DS[diaAtras(s.da).getDay()] + ' ' + diaAtras(s.da).getDate() + ' · Día ' + s.dk + '</span><b>' + sdKg(kgDe(s)) + ' kg</b></div>').join('') +
+      S.map(s => '<div class="between kgrow"><span>' + DS[diaAtras(s.da).getDay()] + ' ' + diaAtras(s.da).getDate() + ' · ' + s.dn + '</span><b>' + sdKg(kgDe(s)) + ' kg</b></div>').join('') +
       (kg ? '<button class="btn ghost sm" id="kgShare">Compartir esta semana</button>' : '') + '</div>';
     h += '<div class="card sdcard"><span class="lbl">Lo que llevás en Viva</span><span class="sdcn" style="font-size:24px">' + kgT(ac) + ' movidas</span>' +
       '<span class="small" style="line-height:1.4">' + (eqA.txt ? 'Llevás ' + kgT(ac) + ' en Viva: más que ' + eqA.txt + ' ⚡' : 'Todavía no llegás a una vaca: 600 kg.') + '</span>' +

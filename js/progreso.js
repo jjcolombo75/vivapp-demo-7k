@@ -788,7 +788,7 @@
   const durDia = d => 48 + (d * 37) % 19; // simulado: minutos de cada sesión registrada
   function primerasVeces(){
     let n = 0; try { n = nSes(); } catch (_) {}
-    if (n < 3) { let R = []; try { R = regTodas().filter(Boolean); } catch (_) {} return R.map((s, i) => ({ t:(i ? 'Tu segunda sesión' : 'Tu primera sesión') + ' · Día ' + s.dk, f:dmLbl(diaAtras(s.da)) })).map(x => Object.assign(x, { dd:diasDesde(x.f) })).reverse(); }
+    if (n < 3) { let R = []; try { R = regTodas().filter(Boolean); } catch (_) {} return R.map((s, i) => ({ t:(i ? 'Tu segunda sesión' : 'Tu primera sesión') + ' · ' + s.dn, f:dmLbl(diaAtras(s.da)) })).map(x => Object.assign(x, { dd:diasDesde(x.f) })).reverse(); }
     const H0 = hR(), L = Object.keys(H0).map(k => ({ t:'Primera vez en ' + lib[k].n, f:H0[k][0][0] }));
     return L.map(x => Object.assign(x, { dd:diasDesde(x.f) })).sort((a, b) => a.dd - b.dd);
   }

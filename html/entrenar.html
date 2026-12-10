@@ -18,21 +18,20 @@
       <div id="hPend"></div>
     </div>
     <!-- T-R v73: "Tu sesión hoy" y "Tu rutina hoy" en una sola tarjeta, debajo de Tu cuerpo hoy: primero el día (partes, cambiar de día, versión corta), después la lista -->
+    <!-- T47 (10/12): "Tu rutina hoy" (el día, Cambiar, la firma, el último) y "Tu sesión" (Activación · Fuerza · Cardio, desplegables) -->
     <div class="card hrut" id="hRut">
-      <span class="wktit" id="hTit" hidden></span>
-      <div class="between hrcab"><span class="wktit"><span class="sig"><b>Tu</b> <i>rutina hoy</i></span></span><span class="small muted" id="hRutS" hidden></span></div>
-      <div class="tdrow"><span class="tdday" aria-hidden="true"><small>Día</small><b id="hLetter">B</b></span><span class="stack" style="gap:3px;min-width:0"><span class="tdname" id="hName"></span><span class="small muted" id="hMeta"></span></span></div>
-      <p class="hest" id="hEst" hidden></p>
+      <div class="between hrcab"><span class="wktit"><span class="sig"><b>Tu</b> <i>rutina hoy</i></span></span></div>
+      <div class="hdrow"><span class="stack" style="gap:2px;min-width:0"><span class="tdname" id="hName"></span><span class="hleg" id="hMeta"></span></span><button class="hcamb" id="hCamb" data-hcambiar="1">Cambiar</button></div>
+      <div class="hleg" id="hFirma"></div>
+      <div class="hleg" id="hEst" hidden></div>
       <div class="hult" id="hUlt" hidden></div>
-      <div class="hparts" id="hParts"></div>
-      <div class="hdias" id="hDias"></div>
-      <div class="between"><button class="hcorto" id="hCorto"></button><button class="link lime" data-go="rutinas" style="min-height:44px;padding:0;font-size:14px">Ver rutinas</button></div>
-      <div class="hsep" aria-hidden="true"></div>
-      <div class="hprofe" id="hProfe"></div>
-      <div id="hRep"></div>
-      <p class="hreg" id="hReg" hidden>Lo que registrás arma tu Progreso y lo puede ver tu profe.</p>
+    </div>
+    <div class="card hsesn" id="hSes">
+      <span class="wktit"><span class="sig"><b>Tu</b> <i>sesión</i></span></span>
+      <p class="hleg" id="hGuia" hidden>Te guiamos en este orden, uno por vez.</p>
+      <div id="hEt"></div>
       <div id="hRutAdd"></div>
-    <label class="swrow" for="anotarYo" hidden style="padding:8px 0 0;border-top:1px solid var(--line)"><span class="stack" style="gap:2px;flex:1"><span>Prefiero anotar yo</span><span class="small muted">Sin cronómetro: marcás vos las series; el descanso lo arrancás si lo querés.</span></span><input type="checkbox" class="sw" id="anotarYo"></label>
+      <label class="swrow" for="anotarYo" hidden style="padding:8px 0 0;border-top:1px solid var(--line)"><span class="stack" style="gap:2px;flex:1"><span>Prefiero anotar yo</span><span class="small muted">Sin cronómetro: marcás vos las series; el descanso lo arrancás si lo querés.</span></span><input type="checkbox" class="sw" id="anotarYo"></label>
     </div>
   </div>
   <div class="accbar hacc"><button class="accbtn go" id="hEmpezar"></button></div>

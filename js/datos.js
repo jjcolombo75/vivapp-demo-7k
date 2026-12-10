@@ -18,7 +18,7 @@
   // ===== Rutinas activas (ejemplo) =====
   const rutinas = {
     profe:{ tipo:'profe', nombre:'Hipertrofia · 4 días', by:'', sub:'', next:1,   // T37 (fila 43): quién, la semana y el vencimiento salen de rutEstado()
-      dias:[ {k:'A', n:'Pierna y glúteos', ex:['sentadilla','puente','plancha'], lbl:'Lun'}, {k:'B', n:'Espalda, pecho y bíceps', ex:['remo','jalon','pecho','curl'], lbl:'Mar'}, {k:'C', n:'Hombros y core', ex:['press','plancha','curl'], lbl:'Jue'}, {k:'D', n:'Full body', ex:['sentadilla','press','remo'], lbl:'Vie'} ] },
+      dias:[ {k:'A', n:'Pierna y glúteos', ex:['sentadilla','puente','plancha'], lbl:'Lun'}, {k:'B', n:'Espalda, pecho y bíceps', ex:['remo','jalon','pecho','curl'], lbl:'Mar'}, {k:'C', n:'Hombros y core', ex:['press','plancha','curl'], lbl:'Jue'}, {k:'D', n:'Cuerpo completo', ex:['sentadilla','press','remo'], lbl:'Vie'} ] },
     // T37 (fila 44): sin la rutina generada con IA. En el beta la rutina llega del profe; cómo entrenar lo prescribe un profe (piso).
   };
   let actual = 'profe';
@@ -66,7 +66,7 @@
       const days = r.dias.map((d, i) => {
         const st = i < r.next ? 'done' : i === r.next ? (cur ? 'today' : 'nextd') : '';
         const lab = i < r.next ? 'Hecho' : i === r.next ? (cur ? 'Hoy' : 'Sigue') : d.lbl;
-        return '<button class="day ' + st + (RUT_VER === rid + ':' + i ? ' sel' : '') + '" data-ver="' + rid + ':' + i + '" aria-expanded="' + (RUT_VER === rid + ':' + i) + '" aria-label="Día ' + d.k + ', ' + d.n + '"><b>' + d.k + '</b><span>' + lab + '</span></button>';
+        return '<button class="day ' + st + (RUT_VER === rid + ':' + i ? ' sel' : '') + '" data-ver="' + rid + ':' + i + '" aria-expanded="' + (RUT_VER === rid + ':' + i) + '" aria-label="' + d.n + '"><b>' + diaChip(d) + '</b><span>' + lab + '</span></button>';
       }).join('');
       return '<div class="card rut' + (cur ? ' cur' : '') + '">' +
         '<div style="display:flex;align-items:center;gap:10px">' + head + (venc ? '<span class="pill gris">VENCIDA</span>' : cur ? '<span class="pill">EN CURSO</span>' : '<span class="pill gris">ACTIVA</span>') + '</div>' +
@@ -119,11 +119,11 @@
         + '<div class="tdsec">Cardio</div>' + fila(SPd.car.maq + (SPd.car.txt ? ' · ' + SPd.car.txt : ''), SPd.car.min + "'");
     } else det = d.ex.map(k => fila(lib[k].n, lib[k].sets.length + ' series')).join('');
     $('#todayPlan').hidden = sinRut || HECHA;
-    $('#todayLine').innerHTML = HECHA ? '' : sinRut ? '<b>' + RL.t + '</b><span>' + RL.sub + '</span>' : '<b>Día ' + d.k + ' · ' + d.n.toLowerCase() + '</b><span>' + (LL && RE && RE.e === 'firmada' && !RE.ia ? '' : rutPlano(r) + ' · ') + nL + ' ejercicios · ~' + mL + ' min</span><div class="tdex">' + det + '</div>';
+    $('#todayLine').innerHTML = HECHA ? '' : sinRut ? '<b>' + RL.t + '</b><span>' + RL.sub + '</span>' : '<b>' + d.n + '</b><span>' + (LL && RE && RE.e === 'firmada' && !RE.ia ? '' : rutPlano(r) + ' · ') + nL + ' ejercicios · ~' + mL + ' min</span><div class="tdex">' + det + '</div>';
     // T-R v166 · Llegada, "Hoy · Día B": las zonas que tocan y la duración (la lista de ejercicios con sus series vive en Entrenar · Hoy). Sin zonas (solo cardio): la máquina y los minutos.
     if (TRES && !HECHA && !sinRut) { const ZH = typeof zonasDia === 'function' ? zonasDia(d) : [], car = SPd ? SPd.car.maq + (SPd.car.txt ? ' · ' + SPd.car.txt : '') : '';
       const PF = !!(RE && !RE.ia && RE.e === 'firmada' && RE.profe);   // con profe asignado, "te la armó" con su cara, en la línea del rótulo; sin profe, el estado como hoy (abajo)
-      $('#todayLine').innerHTML = '<div class="tdhead"><small class="tdrot">' + (mm === 'sesion' ? 'Tu sesión' : prox ? 'Próxima' : 'Hoy') + ' · Día ' + d.k + '</small>' + (PF ? '<div class="tdpf">' + caraHtml(RE.profe) + '<span>Te la armó <b>' + RE.profe + '</b>' + (RE.vencida ? ' · venció el ' + RE.vence : '') + '</span></div>' : '') + '</div>'
+      $('#todayLine').innerHTML = '<div class="tdhead"><small class="tdrot">' + (mm === 'sesion' ? 'Tu sesión' : prox ? 'Próxima' : 'Hoy') + ' · ' + d.n + '</small>' + (PF ? '<div class="tdpf">' + caraHtml(RE.profe) + '<span>Te la armó <b>' + RE.profe + '</b>' + (RE.vencida ? ' · venció el ' + RE.vence : '') + '</span></div>' : '') + '</div>'
         + '<div class="tdzm"><b>' + (ZH.length ? ZH.join(' · ') : car || d.n) + '</b><span>~' + mL + ' min</span></div>'; }
     $('#todayCard').classList.toggle('tres', !!TRES); $('#todayLbl').parentElement.hidden = !!(TRES && !HECHA && !sinRut);   // T-R v166: con los rótulos de cada línea, la caja no lleva título
     $('#iniAcc').hidden = true;  // T-R v85 · Empezar vive abajo, a todo el ancho
