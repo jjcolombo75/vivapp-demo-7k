@@ -548,10 +548,10 @@ button.cjrp{gap:12px;border:none;background:none;color:var(--txt);font:inherit;f
 .bcampos{display:grid;grid-template-columns:1fr 1fr;gap:14px}.bcampos.uno{grid-template-columns:1fr}
 .bcamp{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0}
 .bcl{font-size:15px;color:#fff}
-.bst{display:grid;grid-template-columns:46px minmax(0,1fr) 46px;align-items:center;width:100%;gap:2px}
+.bst{display:grid;grid-template-columns:46px minmax(0,1fr) 46px;align-items:center;width:100%;gap:0}
 .bcampos.uno .bst{max-width:200px}
 .bst button{height:46px;border:1px solid var(--line2);border-radius:14px;background:none;color:var(--txt);font:inherit;font-size:26px;padding:0;cursor:pointer}
-.bst b{text-align:center;font-size:34px;font-weight:700;font-stretch:85%;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:-.02em}
+.bst b{text-align:center;font-size:31px;font-weight:700;font-stretch:80%;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:-.02em}
 .bst b small{font-size:13px;font-weight:600;color:var(--muted);margin-left:3px;letter-spacing:0}
 .bmeta{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:15px;color:var(--muted);min-height:24px;white-space:nowrap}
 .bmeta>span:first-child{display:flex;align-items:center;gap:5px;min-width:0}

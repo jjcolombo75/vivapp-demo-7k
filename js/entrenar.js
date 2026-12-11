@@ -2262,7 +2262,8 @@
   });
   $('#salaSheet').addEventListener('click', e => {
     const S = SALA; if (!S) return;
-    const c = e.target.closest('[data-bcam]'); if (c) { const x = +c.dataset.bcam; S.F[x].go = true; S.step = steps().indexOf('f' + x); $('#salaSheet').hidden = true; renderSala(); renderEntHoy(); return; }
+    const c = e.target.closest('[data-bcam]'); if (c) { const x = +c.dataset.bcam, i = curF(); if (x > i) { S.P.fue.splice(i, 0, S.P.fue.splice(x, 1)[0]); S.F.splice(i, 0, S.F.splice(x, 1)[0]); }   // el elegido pasa a ser el que toca; el que se deja sigue en la rutina, justo después
+      S.F[i].go = true; S.step = steps().indexOf('f' + i); $('#salaSheet').hidden = true; renderSala(); renderEntHoy(); return; }
     if (e.target.closest('[data-bcamno]')) return salaCambiarOcupada();
   });
 //#bloque 312
