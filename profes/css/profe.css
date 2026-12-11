@@ -281,3 +281,34 @@ button.se:last-child{border-bottom:none}
 .menu{overflow-y:auto}
 .menu #demoFab{position:static;flex:none;opacity:1;width:100%;padding:0 6px}
 .pc .menu #demoFab{width:auto;align-self:flex-start}
+
+/* T49 · acompañar al socio nuevo */
+.nsb .tit{flex-wrap:wrap}
+.nfila{display:flex;flex-direction:column;gap:10px;padding:12px 0;border-bottom:1px solid var(--borde)}
+.nfila:last-of-type{border-bottom:none}
+.nf1{display:flex;align-items:center;gap:12px}
+.nf1 .ft{display:flex;flex-direction:column;gap:2px;min-width:0}
+.toca{font-size:15px}
+.ya{font-size:14px;color:var(--exito)}
+.nacc{display:flex;gap:10px;flex-wrap:wrap}
+.nacc .btn{min-width:0}
+.msg{font-size:15px;line-height:1.4;color:var(--tenue);background:var(--fondo);border:1px solid var(--borde);border-radius:10px;padding:10px 12px}
+.ncomo{display:flex;flex-direction:column;gap:8px;padding:10px 12px;background:var(--fondo);border:1px solid var(--borde);border-radius:10px}
+.ncomo input{min-height:48px;border:1px solid var(--borde);border-radius:8px;background:var(--panel);padding:0 12px;font-size:16px}
+.nsala{display:flex;flex-direction:column;gap:2px;align-items:center;text-align:center;margin:8px 0}
+.nsala b{font-size:22px;color:var(--acento)}
+.nsala span{font-size:14px;color:var(--tenue)}
+.lt{display:flex;flex-direction:column;gap:2px}
+.lti{display:flex;align-items:center;gap:12px;min-height:48px;background:none;border:none;text-align:left;font-size:16px;padding:0}
+.lti i{width:28px;height:28px;border-radius:8px;border:2px solid var(--borde);display:grid;place-items:center;font-style:normal;font-weight:800;flex:none}
+.lti.ok i{background:var(--exito);border-color:var(--exito);color:var(--fondo)}
+.lti:disabled{opacity:1}
+.v.carg{align-items:stretch}
+.cargas{width:100%;max-width:360px;margin:0 auto}
+.dtab button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;line-height:1.1}
+.dtab small{font-size:12px;font-weight:500}
+.crow{background:var(--panel);border:1px solid var(--borde);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;flex:none}
+.crow .ft{display:flex;flex-direction:column;gap:2px}
+.cval{flex:1;min-width:0;height:52px;border:1px solid var(--exito);border-radius:8px;background:var(--fondo);font-size:24px;font-weight:800;color:var(--texto);font-variant-numeric:tabular-nums}
+.cval.hueco{border:1px dashed var(--borde);color:var(--tenue);font-weight:500}
+.ant{color:var(--aviso)}

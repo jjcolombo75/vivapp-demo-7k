@@ -3,7 +3,7 @@
    Todo vive en memoria y se pierde al recargar. Los datos y su forma están en js/datos.js.
    Una regla de armado: al salir o cerrarse la sesión, #main queda vacío. Nada de un profe queda en la pantalla ni en el documento. */
 (function () {
-  var V = '7';   // versión publicada: también en index.html (?v=) y en la fila de T30 de docs/estado.md
+  var V = '8';   // versión publicada: también en index.html (?v=) y en la fila de T30 de docs/estado.md
   var PIN_DEMO = '1234';   // el ingreso (usuario, PIN, tablet compartida) lo resuelve Viva Gestión: el PIN no es un dato del modelo
   var VP = window.VP, DIA = VP.DIA, EJ = VP.EJ, MQ = VP.MAQUINAS, ymd = VP.ymd;
   var T2 = window.VPT2 = { vistas: {}, hojas: {} };   // la tanda 2 (buzón, mis alumnos, ejercicios, avisos) vive en js/tanda2.js y se engancha acá
@@ -158,7 +158,7 @@
       var cu = vence(mas(llega(s), 2));
       return '<div class="fila"><span class="av">' + ini(s) + '</span><span class="ft"><b>' + h(nom(s)) + '</b><span>' + h(porQue(s)) + '</span>' + chip(cu.txt, cu.cls) + '</span><button class="btn" data-a="tomar" data-id="' + s.socioEvoId + '">Tomar</button></div>';
     }).join('') + '</div>' : '<div class="caja vacio"><span>No hay nadie sin profe.</span></div>';
-    return o + '</div></div>';
+    return o + (T2.hacerLado ? T2.hacerLado() : '') + '</div></div>';
   }
 
   // ---------- El alumno a la vista ----------
@@ -600,7 +600,7 @@
   };
   window.VPdemo = function () { return { S: S, D: D, DEMO: DEMO, BORR: BORR }; };   // para las pruebas
   Object.defineProperties(T2, { S: { get: function () { return S; } }, D: { get: function () { return D; } } });
-  T2.api = { plan: plan, $: $, h: h, chip: chip, nom: nom, ini: ini, clon: clon, socio: socio, persona: persona, profeDe: profeDe, rutFirmada: rutFirmada, rutIA: rutIA, rutDe: rutDe, pedidosDe: pedidosDe, cuida: cuida, edad: edad, semana: semana,
+  T2.api = { revDe: revDe, plan: plan, $: $, h: h, chip: chip, nom: nom, ini: ini, clon: clon, socio: socio, persona: persona, profeDe: profeDe, rutFirmada: rutFirmada, rutIA: rutIA, rutDe: rutDe, pedidosDe: pedidosDe, cuida: cuida, edad: edad, semana: semana,
     fch: fch, hace: hace, haceD: haceD, vence: vence, mas: mas, hoy: hoy, entre: entre, nombre: nombre, donde: donde, ubi: ubi, fuera: fuera, maqDe: maqDe, DEV: DEV, A: A, AD: AD, DEMO: DEMO, render: render, toast: toast, abrirEditor: abrirEditor, pintarDemo: pintarDemo };
 
   reiniciar(); forma(); addEventListener('resize', function () { var antes = PC(); forma(); if (antes !== PC()) render(); });
