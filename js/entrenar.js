@@ -611,10 +611,10 @@
   }
   // La dosis, de una sola forma: series × repeticiones · kilos. Lo que no entra, en palabras (sin jerga), con tope de dos líneas.
   function dosisHoy(f, F){
-    const u = f.seg ? ' s' : '', n = f.sr, kgs = F.kgs, kg = F.kg, cam = F.swap || f.cambiado;
+    const I = F.ind0 || F, u = f.seg ? ' s' : '', n = f.sr, kgs = I.kgs, kg = I.kg, cam = F.swap || f.cambiado;
     if (f.gt === 'circuito') return n + ' vueltas';
     if (!cam && (f.esq === 'asc' || f.esq === 'desc') && kgs && kgs.length > 1) return n + ' series · ' + (f.esq === 'asc' ? 'sube de ' : 'baja de ') + fmtKg(kgs[0]) + ' a ' + fmtKg(kgs[kgs.length - 1]) + ' kg';
-    const r = f.obj === 'rango' ? f.rango[0] + '–' + f.rango[1] : f.obj === 'amrap' && !f.amrapUlt ? 'las que salgan' : F.reps.every(x => x === F.reps[0]) ? F.reps[0] + u : F.reps.join('/') + u;
+    const r = f.obj === 'rango' ? f.rango[0] + '–' + f.rango[1] : f.obj === 'amrap' && !f.amrapUlt ? 'las que salgan' : I.reps.every(x => x === I.reps[0]) ? I.reps[0] + u : I.reps.join('/') + u;
     let h = n + ' × ' + r;
     if (kg != null && kg > 0) h += ' · ' + (kgs && kgs.some(x => x !== kg) ? kgs.map(fmtKg).join('/') : fmtKg(kg)) + ' kg';
     else if (F.pideKg || f.pideKg) h += ' · a probar';
@@ -1491,7 +1491,7 @@
   function rutDetalle(rid, i){
     const r = rutinas[rid], d = r.dias[i];
     return '<div class="rdet"><span class="rdt">' + d.n + '</span>' + rutEx(rid, i).map(x => {
-      const a = RUT_AJ[x.k] || {}, kg = a.kg != null ? a.kg : x.kg, ds = a.desc || 90, v = nvVer('variantes') ? (VARIANTES[d.k] || {})[x.k] : null, vt = varPal(v);
+      const a = RUT_AJ[x.k] || {}, kg = a.kg != null ? a.kg : x.kg, ds = a.desc || 60, v = nvVer('variantes') ? (VARIANTES[d.k] || {})[x.k] : null, vt = varPal(v);
       return '<div class="rdex"><span class="rdn"><b>' + x.n + '</b>' + (vt ? '<span class="small vpal">' + vt + '</span>' : '') + '<span class="small muted">' + (v && v.gt === 'circuito' ? v.vueltas + ' vueltas' : x.sr + ' × ' + (v && v.obj === 'rango' ? v.rango.join('–') : v && v.repsS ? v.repsS.join('/') : x.rep)) + (x.seg || (v && v.seg) ? ' s' : '') + (v && v.kgs ? ' · ' + v.kgs.map(fmtKg).join(' → ') + ' kg' : '') + '</span></span>' +
         (kg != null ? '<span class="sadj"><button class="opt" data-rk="' + x.k + ':-2.5:' + kg + '" aria-label="Bajar 2,5 kg">−</button><b>' + fmtKg(kg) + ' kg</b><button class="opt" data-rk="' + x.k + ':2.5:' + kg + '" aria-label="Subir 2,5 kg">+</button></span>' : '<span class="small muted">Peso corporal</span>') +
         '<span class="sadj"><button class="opt" data-rd="' + x.k + ':-15:' + ds + '" aria-label="Menos descanso">−</button><b>' + ds + ' s</b><button class="opt" data-rd="' + x.k + ':15:' + ds + '" aria-label="Más descanso">+</button></span></div>';
@@ -1678,7 +1678,7 @@
   function marcarSerie(j){
     const S = SALA, i = curF(), F = S.F[i], f = fx(i);
     F.sets[j] = !F.sets[j]; if (!F.sets[j]) { if (F.hecho) F.hecho[j] = null; return renderSala(); }
-    hechoAnotar(i, j);
+    hechoAnotar(i, j, barraOn(S, steps()[S.step]) ? 'barra' : 'caja');
     if (!F.sets.includes(false)) F.done = true;
     const g = grupoDe(i);
     if (g && g.length > 1) { const pos = g.indexOf(i);
@@ -1710,16 +1710,17 @@
     return L.mus.some(m => Z.includes(m)); }
   // ---- El ejercicio abierto (T47): la pieza de la v174, en grilla; kilos y repeticiones con − y +; el número de serie marca la hecha ----
   function hrDet(f, F, i, L, ses){
+    if (ses) barPre(i);   // T48: en sesión, el habitual ve cada serie cargada con la vez pasada
     const av = EXP === 'avanzado' && !esMenor(), men = esMenor(), bloq = zonaBloq(f), RE = rutEstado(), prof = RE.e === 'firmada' && !RE.ia ? RE.firmo : null, nuevo = exArr(), ed = !bloq && !F.done;
-    const dsc = f.grp ? (f.descG || 90) + ' s al terminar el grupo' : (f.desc != null ? f.desc : 90) + ' s', cam = (ses && F.swap) || f.cambiado;
-    const rp = 'de ' + (f.obj === 'rango' ? f.rango[0] + ' a ' + f.rango[1] : F.reps.every(x => x === F.reps[0]) ? F.reps[0] : F.reps.join('/')) + (f.seg ? ' s' : ' rep');
+    const dsc = f.grp ? (f.descG || 90) + ' s al terminar el grupo' : (f.desc != null ? f.desc : 60) + ' s', cam = (ses && F.swap) || f.cambiado;
+    const rp = 'de ' + (f.obj === 'rango' ? f.rango[0] + ' a ' + f.rango[1] : (F.ind0 || F).reps.every((x, _, A) => x === A[0]) ? (F.ind0 || F).reps[0] : (F.ind0 || F).reps.join('/')) + (f.seg ? ' s' : ' rep');
     let h = '<div class="hrd"><p class="hleg"><span class="hv">' + (prof ? prof + ' indicó' : 'La rutina indica') + ':</span> ' + f.sr + (f.gt === 'circuito' ? ' vueltas' : ' series') + ' ' + rp + ' · descanso ' + dsc + (f.tempo ? ' · ' + tempoTxt(f.tempo).toLowerCase() : '') + (f.fallo && !exArr() ? ' · al fallo' : '') + '</p>';
     if (bloq) h += '<p class="hlock">Hoy cuidamos ' + zonaTxt(CUIDA) + ': este ejercicio no se toca.</p>';
-    h += '<div class="hgh"><span>Serie</span><span>Carga, kg</span><span>Repeticiones' + (f.obj === 'rango' ? ', ' + f.rango[0] + ' a ' + f.rango[1] : '') + '</span></div>';
+    h += '<div class="hgh"><span>Serie</span><span>Peso, kg</span><span>Repeticiones' + (f.obj === 'rango' ? ', ' + f.rango[0] + ' a ' + f.rango[1] : '') + '</span></div>';
     let hayProbar = false;
     h += F.reps.map((r, j) => { const kg = F.kgs ? F.kgs[j] : F.kg, hecha = ses && F.sets[j], un = f.seg ? ' s' : '';
       const num = nuevo ? '<span class="hsn n">' + (j + 1) + '</span>' : '<button class="hsn' + (hecha ? ' on' : '') + '" data-hset="' + i + ':' + j + '" aria-pressed="' + !!hecha + '" aria-label="Serie ' + (j + 1) + (hecha ? ', hecha' : ': marcar como hecha') + '">' + (hecha ? '✓' : j + 1) + '</button>';
-      let kc; if (kg != null && kg > 0) kc = ed ? '<span class="hst"><button data-hk="' + i + ':' + j + ':-2.5" aria-label="Bajar 2,5 kg">−</button><b>' + fmtKg(kg) + '</b><button data-hk="' + i + ':' + j + ':2.5" aria-label="Subir 2,5 kg">+</button></span>' : '<b class="hst1">' + fmtKg(kg) + '</b>';
+      let kc; if (kg != null && kg > 0) kc = ed ? '<span class="hst"><button data-hk="' + i + ':' + j + ':-5" aria-label="Bajar 5 kg">−</button><b>' + fmtKg(kg) + '</b><button data-hk="' + i + ':' + j + ':5" aria-label="Subir 5 kg">+</button></span>' : '<b class="hst1">' + fmtKg(kg) + '</b>';
       else if ((F.pideKg || f.pideKg) && ed) { hayProbar = true; kc = '<button class="hprobar" data-hgrid="' + i + ':' + j + '" aria-expanded="' + (HGRID === i + ':' + j) + '">a probar</button>'; }
       else kc = '<span class="hleg hst1">' + (f.seg ? '—' : 'peso corporal') + '</span>';
       const rc = ed && !men ? '<span class="hst"><button data-hrp="' + i + ':' + j + ':-1" aria-label="Menos">−</button><b>' + r + un + '</b><button data-hrp="' + i + ':' + j + ':1" aria-label="Más">+</button></span>' : '<b class="hst1">' + r + un + '</b>';
@@ -1734,7 +1735,7 @@
     if (HPAN === 'cambiar') { const al = (f.alt || []).map((a, x) => '<button class="scmb" data-halt="' + i + ':' + x + '"><b>' + a.n + '</b><span>Usar hoy · mismas series y repeticiones, la carga a probar</span></button>').join('');
       const volver = cam && !(ses && F.sets.some(Boolean)) ? '<button class="scmb" data-hvolver="' + i + '"><b>Volver a ' + String(ses ? S_N(i) : f.cambiado).toLowerCase() + '</b><span>El de tu rutina</span></button>' : '';
       h += '<div class="span"><span class="spt">Otras de tu sede · trabajan lo mismo</span>' + (al || '<span class="hleg">Ahora no hay otra cargada para este ejercicio.</span>') + volver + '<span class="hleg">Tu rutina no cambia: es solo por hoy.' + (actual === 'profe' && RE.e !== 'nada' ? ' Si ninguna sirve, <button class="link lime hlk" data-hpide="' + i + '">preguntale a ' + pN() + '</button>.' : '') + '</span></div>'; }
-    h += '<span class="hleg">' + (av ? 'Series, descansos y ejercicios los cambiás vos; queda en Rutinas con fecha, como cambiado por vos.' : men ? 'Hoy ajustás solo la carga. Lo demás, con tu profe en la sala.' : 'Carga y reps de hoy las ajustás vos. Series, ejercicios y descansos los define tu profe: pedíselo y queda pendiente acá.') + '</span>';
+    h += '<span class="hleg">' + (av ? 'Series, descansos y ejercicios los cambiás vos; queda en Rutinas con fecha, como cambiado por vos.' : men ? 'Hoy ajustás solo el peso. Lo demás, con tu profe en la sala.' : 'Peso y repeticiones de hoy los ajustás vos. Series, ejercicios y descansos los define tu profe: pedíselo y queda pendiente acá.') + '</span>';
     if (av && !bloq && !ses) h += '<button class="btn ghost sm" data-hquitar="' + i + '">Sacar de hoy</button>';
     else if (!av && actual === 'profe' && RE.e !== 'nada') h += '<button class="link lime hlk" data-hpide="' + i + '">Pedirle un cambio a ' + pN() + ' ›</button>';
     return h + '</div>';
@@ -1751,17 +1752,17 @@
   }
   function hoyIrA(i){ const k = steps().indexOf('f' + i); if (k >= 0) SALA.step = k; }
   function hoyMarcar(i, j){
-    hoyAsegurar(); const S = SALA, F = S.F[i], f = fx(i); S.saludo = false; HET = {};
+    hoyAsegurar(); const S = SALA, F = S.F[i], f = fx(i); S.saludo = false; HET = {}; barPre(i);
     F.sets[j] = !F.sets[j]; F.go = true; WK.reg = true;
     if (!F.sets[j]) { if (F.hecho) F.hecho[j] = null; F.done = false; return renderEntHoy(); }
-    hechoAnotar(i, j); F.done = !F.sets.includes(false); hoyIrA(i); if (F.done) HR = -1;
-    if (F.sets.includes(false) && !f.grp && !MANUAL) { descansar(descDe(f)); CAJA.abierta = true; CAJA.chica = true; cajaRender(); }   // el descanso de la v174, tal cual, en la pastilla
+    hechoAnotar(i, j, 'lista'); F.done = !F.sets.includes(false); hoyIrA(i); if (F.done) HR = -1;
+    CAJA.abierta = true; CAJA.chica = true; cajaRender();   // T48: el círculo es "la anoto": no arranca el descanso (eso es Listo, en la barra); la pastilla deja volver a ella
     renderEntHoy();
   }
   function hoyTodas(i){
-    hoyAsegurar(); const S = SALA, F = S.F[i]; S.saludo = false; HET = {};
+    hoyAsegurar(); const S = SALA, F = S.F[i]; S.saludo = false; HET = {}; barPre(i);
     if (F.sets.every(Boolean)) { F.sets = F.sets.map(() => false); if (F.hecho) F.hecho = F.hecho.map(() => null); F.done = false; return renderEntHoy(); }
-    F.sets.forEach((x, j) => { if (!x) { F.sets[j] = true; hechoAnotar(i, j); } });
+    F.sets.forEach((x, j) => { if (!x) { F.sets[j] = true; hechoAnotar(i, j, 'lista'); } });
     F.go = true; F.done = true; WK.reg = true; hoyIrA(i); HR = -1; renderEntHoy();   // "todas hechas" no arranca descanso
   }
   function hoyEtapaOk(k){
@@ -1813,11 +1814,11 @@
     const hal = e.target.closest('[data-halt]'); if (hal) { const [i, x] = hal.dataset.halt.split(':').map(Number); hoyAlt(i, x); return true; }
     const hrt = e.target.closest('[data-hrut]'); if (hrt) { if (hrt.dataset.hrut === 'pedir') { PEDIDOS.push({ id:Date.now(), k:null, n:'', dia:null, tipo:'rutina', txt:'una rutina', fecha:hoyLbl, estado:'pendiente' }); renderEntHoy(); toast('Pedido a ' + pN() + ': queda pendiente acá'); } else toast('Armar tu rutina todavía no se puede desde acá: pedísela a un profe'); return true; }
     const P = planHoy(), ses = esSes(), dk = rutinas[actual].dias[rutinas[actual].next].k;
-    const hk = e.target.closest('[data-hk]'); if (hk) { const [i, j, d] = hk.dataset.hk.split(':').map(Number), f = P.fue[i]; if (ses) { const F = SALA.F[i]; if (!F.kgs) F.kgs = Array(f.sr).fill(F.kg); F.kgs[j] = Math.max(0, F.kgs[j] + d); F.kg = F.kgs[0]; } else { const a = ajusteDia(f, fNuevo(f)); a.kgs[j] = Math.max(0, a.kgs[j] + d); } renderEntHoy(); return true; }
-    const hr = e.target.closest('[data-hrp]'); if (hr) { const [i, j, d] = hr.dataset.hrp.split(':').map(Number), f = P.fue[i], paso = f.seg ? 5 : 1; if (ses) { const F = SALA.F[i]; F.reps[j] = Math.max(1, F.reps[j] + d * paso); } else { const a = ajusteDia(f, fNuevo(f)); a.reps[j] = Math.max(1, a.reps[j] + d * paso); } renderEntHoy(); return true; }
+    const hk = e.target.closest('[data-hk]'); if (hk) { const [i, j, d] = hk.dataset.hk.split(':').map(Number), f = P.fue[i]; if (ses) { const F = SALA.F[i]; if (!F.kgs) F.kgs = Array(f.sr).fill(F.kg); F.kgs[j] = Math.max(0, F.kgs[j] + d); F.kg = F.kgs[0]; const h = F.hecho && F.hecho[j]; if (h) { h.kg = F.kgs[j]; h.corr = true; } } else { const a = ajusteDia(f, fNuevo(f)); a.kgs[j] = Math.max(0, a.kgs[j] + d); } renderEntHoy(); return true; }
+    const hr = e.target.closest('[data-hrp]'); if (hr) { const [i, j, d] = hr.dataset.hrp.split(':').map(Number), f = P.fue[i], paso = f.seg ? 5 : 1; if (ses) { const F = SALA.F[i]; F.reps[j] = Math.max(1, F.reps[j] + d * paso); const h = F.hecho && F.hecho[j]; if (h) { h.reps = F.reps[j]; h.corr = true; } } else { const a = ajusteDia(f, fNuevo(f)); a.reps[j] = Math.max(1, a.reps[j] + d * paso); } renderEntHoy(); return true; }
     const hs = e.target.closest('[data-hset]'); if (hs) { const [i, j] = hs.dataset.hset.split(':').map(Number); hoyMarcar(i, j); return true; }
     const sr = e.target.closest('[data-hsr]'); if (sr) { const [i, d] = sr.dataset.hsr.split(':').map(Number), f = P.fue[i], n = Math.min(6, Math.max(1, f.sr + d)); if (n !== f.sr) cambio(dk, f.k, f.n, 'Series: ' + f.sr + ' → ' + n, { sr:n }); renderEntHoy(); return true; }
-    const ds = e.target.closest('[data-hds]'); if (ds) { const [i, d] = ds.dataset.hds.split(':').map(Number), f = P.fue[i], cur = f.grp ? (f.descG || 90) : (f.desc != null ? f.desc : 90), n = Math.min(300, Math.max(30, cur + d)); if (n !== cur) cambio(dk, f.k, f.n, 'Descanso: ' + cur + ' → ' + n + ' s', { desc:n }); renderEntHoy(); return true; }
+    const ds = e.target.closest('[data-hds]'); if (ds) { const [i, d] = ds.dataset.hds.split(':').map(Number), f = P.fue[i], cur = f.grp ? (f.descG || 90) : (f.desc != null ? f.desc : 60), n = Math.min(300, Math.max(30, cur + d)); if (n !== cur) cambio(dk, f.k, f.n, 'Descanso: ' + cur + ' → ' + n + ' s', { desc:n }); renderEntHoy(); return true; }
     const q = e.target.closest('[data-hquitar]'); if (q) { const f = P.fue[+q.dataset.hquitar]; cambio(dk, f.k, f.n, 'Sacaste ' + f.n.toLowerCase(), { quitar:true }); HR = -1; renderEntHoy(); toast('Fuera de hoy. Queda en Rutinas, cambiado por vos'); return true; }
     if (e.target.closest('[data-hadd]')) { const en = P.fue.map(f => kBase(f.k)), libres = Object.keys(lib).filter(k => !en.includes(k));
       $('#salaSheetIn').innerHTML = '<span class="h2">Agregar un ejercicio</span><span class="small muted">De la biblioteca de Viva. Queda en tu rutina de hoy, cambiado por vos.</span>' + (libres.length ? libres.map(k => '<button class="scmb" data-hlib="' + k + '"><b>' + lib[k].n + '</b><span>' + lib[k].grupo + '</span></button>').join('') : '<span class="muted">Ya están todos los de la biblioteca de la demo.</span>'); $('#salaSheet').hidden = false; return true; }
@@ -1842,7 +1843,7 @@
     if (p.tipo === 'mas') { p.resp = 'Dale: desde hoy ' + (sr + 1) + ' series.'; cambio(p.dia, p.k, p.n, 'Series: ' + sr + ' → ' + (sr + 1), { sr:sr + 1 }, pAut()); }
     else if (p.tipo === 'menos') { p.resp = 'Dale: desde hoy ' + Math.max(1, sr - 1) + ' series.'; cambio(p.dia, p.k, p.n, 'Series: ' + sr + ' → ' + Math.max(1, sr - 1), { sr:Math.max(1, sr - 1) }, pAut()); }
     else if (p.tipo === 'cambiar' && alt) { p.resp = 'Dale: te lo cambié por ' + alt.n.toLowerCase() + '.'; cambio(p.dia, p.k, p.n, 'Cambiado por ' + alt.n.toLowerCase(), { swap:alt }, pAut()); }
-    else if (p.tipo === 'desc') { const cur = f.grp ? (f.descG || 90) : (f.desc != null ? f.desc : 90); p.resp = 'Dale: ' + (cur + 30) + ' s de descanso.'; cambio(p.dia, p.k, p.n, 'Descanso: ' + cur + ' → ' + (cur + 30) + ' s', { desc:cur + 30 }, pAut()); }
+    else if (p.tipo === 'desc') { const cur = f.grp ? (f.descG || 90) : (f.desc != null ? f.desc : 60); p.resp = 'Dale: ' + (cur + 30) + ' s de descanso.'; cambio(p.dia, p.k, p.n, 'Descanso: ' + cur + ' → ' + (cur + 30) + ' s', { desc:cur + 30 }, pAut()); }
     else p.resp = 'Lo vemos en la sala.';
     if (!esSes()) { renderEntHoy(); renderRoutines(); }
     toast(pN().replace(/^un/, 'Un') + ' respondió tu pedido · respuesta simulada');
@@ -1860,7 +1861,7 @@
 //#bloque 309
   // ===== T15 v74 · descanso prescrito por serie (observaciones de Dirección 1 y 7) =====
   var MULTI = ['sentadilla', 'press', 'pesomuerto', 'hipthrust'];
-  function descDe(f){ if (f.grp) return f.descG || 90; if (f.desc != null) return f.desc; return MULTI.includes(kBase(f.k)) ? 150 : 90; }
+  function descDe(f){ if (f.grp) return f.descG || 90; if (f.desc != null) return f.desc; return 60; }   // T48 (8/12): 60 s para todos cuando el profe no lo fijó; antes 90 s y 150 s en los multiarticulares
   function listoTxt(S){ const i = curF(); if (i < 0) return 'Listo'; const F = S.F[i], f = fx(i), jx = F.sets.indexOf(false);
     if (S.rest > 0) return 'Saltar descanso'; if (jx < 0) return 'Listo'; return 'Listo · ' + (f.gt === 'circuito' ? 'vuelta ' : 'serie ') + (jx + 1) + ' de ' + F.sets.length; }
   $('#salaBody').addEventListener('click', e => {
@@ -1881,7 +1882,7 @@
   var ICO_MAS = '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
   var ICO_ABAJO = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
   function salaVis(){ return curScr === 'sala' || !!(CAJA && CAJA.abierta && !CAJA.chica); }
-  function cajaAbrir(){ if (!SALA || !CAJA) return; CAJA.abierta = true; CAJA.chica = false; if (SEG === null && antAct() === 'nueva') SEG = 'guiame'; cajaRender(); }
+  function cajaAbrir(){ if (!SALA || !CAJA) return; CAJA.abierta = true; CAJA.chica = false; if (SEG === null) SEG = 'guiame'; cajaRender(); }   // T48: el habitual cae en la barra, sin la pregunta (Voy solo salió como modo, 8/12)
   function cajaCerrar(){ if (!CAJA) return; CAJA.abierta = false; CAJA.chica = false; cajaRender(); }
   // Qué hacer ahora, dicho igual en la caja, la pastilla y la voz: "Serie 2 · 42,5 kg · 10"
   function serieAhora(f, F, j, voz){
@@ -1932,10 +1933,12 @@
   const kgVengo = F => { const H = (F.hecho || []).filter(h => h && h.kg); return H.length ? H[H.length - 1].kg : null; };
   const hechoTxt = h => !h ? '' : h.kg && h.reps != null ? fmtKg(h.kg) + ' kg × ' + h.reps + (h.seg ? ' s' : '') : h.kg ? fmtKg(h.kg) + ' kg' : h.reps != null ? h.reps + (h.seg ? ' s' : ' rep') : 'hecha';
   // Listo guarda lo hecho: lo indicado queda aparte (h.ind) y no se toca. Rango y "las que salgan" no tienen número hasta que el socio lo dice.
-  function hechoAnotar(i, j){
+  function hechoAnotar(i, j, origen){
     const S = SALA, F = S.F[i], f = fx(i); if (!F.hecho) F.hecho = Array(F.sets.length).fill(null);
-    const reps = repsInd(f, F, j), kg = kgInd(F, j) || (F.pideKg ? kgVengo(F) : null);   // sin kilos del profe: sigue con los que ya anotó hoy
-    F.hecho[j] = { kg:kg, reps:reps, seg:!!f.seg, ind:{ kg:kgInd(F, j), reps:reps } };
+    // T48: con F.ind0 (el habitual, con la serie ya cargada) se anota lo que muestra la serie; lo indicado por el profe queda en ind. Cada marca lleva su hora y su origen (barra, lista o caja).
+    const I = F.ind0, kgI = I ? (I.kgs ? I.kgs[j] : I.kg) || null : kgInd(F, j), repsI = I ? (f.obj === 'rango' || repsLibre(f, F, j) ? null : I.reps[j]) : repsInd(f, F, j);
+    const reps = I ? F.reps[j] : repsInd(f, F, j), kg = kgInd(F, j) || (F.pideKg ? kgVengo(F) : null);   // sin kilos del profe: sigue con los que ya anotó hoy
+    F.hecho[j] = { kg:kg, reps:reps, seg:!!f.seg, ind:{ kg:kgI, reps:repsI }, hora:Date.now(), origen:origen || 'caja' };
     if (f.seg && S.sReal != null) F.hecho[j].reps = S.sReal;   // T-R v174: si cortó antes, lo que hizo
     S.sReal = null; S.sGo = null;
     S.ult = { F:F, f:f, j:j };
@@ -1954,6 +1957,7 @@
   }
   function cajaHtml(){
     const S = SALA, st = steps()[S.step], P = S.P, solo = SEG === 'solo', et = etapaDe(st);
+    if (barraOn(S, st)) return barraHtml(S, st);   // T48: la fuerza del habitual
     const pos = et === 'fue' && !solo ? 'Fuerza · ' + (curF() + 1) + ' de ' + S.F.length : ETAPA_N[et];
     let h = '<div class="cjtop"><span class="cjpos">' + pos + '</span><button class="cjmas" data-cj="menu" aria-label="Más opciones de la sesión">Más' + ICO_MAS + '</button><button class="cjic" data-cj="chica" aria-label="Achicar la sesión">' + ICO_ABAJO + '</button></div>' +
       '<div class="cjprog" aria-hidden="true">' + salaProg().map(p => '<i><b style="width:' + Math.round(p * 100) + '%"></b></i>').join('') + '</div>';
@@ -2030,8 +2034,10 @@
     el.hidden = !(on && !CAJA.chica); pl.hidden = !(on && CAJA.chica);
     if (!on) return;
     if (CJ_CORR && CJ_CORR.auto && S.rest <= 0) { if ($('#salaSheetIn [data-hr]')) $('#salaSheet').hidden = true; CJ_CORR = null; }   // "¿Qué hiciste?" se cierra sola al terminar el descanso
-    if (CAJA.chica) { pl.innerHTML = '<span class="cjpd" aria-hidden="true"></span><span class="cjpt">' + cajaPillTxt() + '</span><span class="cjpa">Abrir</span>'; return; }
-    $('#cajaIn').innerHTML = cajaHtml();
+    if (CAJA.chica) { pl.innerHTML = barraOn(S, steps()[S.step]) ? barPill(S) : '<span class="cjpd" aria-hidden="true"></span><span class="cjpt">' + cajaPillTxt() + '</span><span class="cjpa">Abrir</span>'; return; }
+    { const hb = cajaHtml(), bar = barraOn(S, steps()[S.step]);   // T48: la barra se redibuja solo si cambió (un toque no se pierde a mitad de un segundo)
+      if (!bar || CAJA.hb !== hb || !$('#cajaIn').firstChild) $('#cajaIn').innerHTML = hb;
+      CAJA.hb = hb; $('#cajaIn').classList.toggle('cjbar', bar); }
   }
   function cajaComo(){
     const i = curF(); if (!SALA || i < 0) return; const f = fx(i), M = miraDe(f);
@@ -2184,6 +2190,81 @@
     if (!S.pausa && (SEG === 'solo' || (st === 'act' && S.actGo))) S.etapaT = (S.etapaT || 0) + mtVel();
     if (CAJA.abierta) cajaRender();
   }, 1000);
+  // ===== T48 · La barra de la serie, para el habitual (docs/tickets/T48-entrenar-la-barra-de-la-serie.md; docs/conceptos/entrenar-repaso.md, etapa 3) =====
+  // Reemplaza la caja guiada de la v175 en la fuerza del habitual: "Peso" y "Repeticiones" con − y +, "La vez pasada", "Llevás N min", Listo, Profe y Más.
+  // Listo es "acabo de hacerla": anota y arranca el descanso. El círculo de la lista es "la anoto": anota y no arranca nada. Las dos escriben en el mismo registro (F.hecho).
+  // El descanso va en la misma barra: la cuenta en amarillo (sin pausa), −15 s, +15 s y Terminar descanso. No entran: grupos, tramos y circuito (siguen con la caja de la v175) ni el socio nuevo.
+  const barraOn = (S, st) => {
+    if (SEG !== 'guiame' || arranca() || S.retomar || S.pausa || !st || st[0] !== 'f') return false;
+    const f = fx(+st.slice(1)); return !f.grp && f.esq !== 'drop' && f.esq !== 'restpause' && f.esq !== 'cluster';
+  };
+  // Cada serie viene cargada con lo que hizo la vez pasada en esa misma serie; sin registro, con lo del profe (F.ind0 lo guarda). Una vez por ejercicio.
+  function barPre(i){
+    const S = SALA; if (!S || arranca()) return; const F = S.F[i]; if (!F) return; const key = F.swap ? F.swap.n : 1; if (F.pre === key) return; F.pre = key;
+    F.ind0 = { kg:F.kg, kgs:F.kgs ? F.kgs.slice() : null, reps:F.reps.slice() };
+    if (F.swap) return; const f = fx(i);
+    F.sets.forEach((ok, j) => { if (ok) return; const v = vezDe(f, F, j); if (!v) return;
+      if (v.kg) { if (!F.kgs) F.kgs = Array(F.sets.length).fill(F.kg || 0); F.kgs[j] = v.kg; }
+      if (v.reps != null) F.reps[j] = v.reps; });
+    if (F.kgs) F.kg = F.kgs[0];
+  }
+  const llevasMin = S => { const m = Math.floor(((S.tEj || 0) + (S.tDesc || 0) + (S.tTrans || 0)) / 60); return 'Llevás ' + m + ' min'; };
+  function barraHtml(S, st){
+    const i = +st.slice(1), F = S.F[i], f = fx(i); barPre(i);
+    const n = F.sets.length, j = F.sets.indexOf(false), desc = S.rest > 0 && j >= 0, jj = j >= 0 ? j : n - 1, tiempo = !!f.seg && j >= 0, tgo = tiempo && sGoEs(i, j);
+    const kg = kgInd(F, jj), conPeso = !!kg || F.pideKg || !!f.pideKg;
+    const campo = (tit, v, uni, atr, paso, lbl) => '<div class="bcamp"><span class="bcl">' + tit + '</span><div class="bst"><button data-bar="' + atr + ':-' + paso + '" aria-label="Menos ' + lbl + '">−</button><b>' + v + '<small>' + uni + '</small></b><button data-bar="' + atr + ':' + paso + '" aria-label="Más ' + lbl + '">+</button></div></div>';
+    const campos = j < 0 ? '<p class="cjl">Las ' + n + ' series están anotadas.</p>' : tgo ? '<div class="bcuenta" role="timer">' + trMmss(sFalta()) + '<small> de ' + S.sGo.dur + ' s</small></div>'
+      : '<div class="bcampos' + (conPeso ? '' : ' uno') + '">' + (conPeso ? campo('Peso', kg ? fmtKg(kg) : '—', 'kg', 'kg', 5, 'peso') : '') + campo(f.seg ? 'Segundos' : 'Repeticiones', F.reps[jj], f.seg ? 's' : 'rep', 'rp', f.seg ? 5 : 1, f.seg ? 'segundos' : 'repeticiones') + '</div>';
+    const tit = desc ? 'Descanso <em>· sigue: serie ' + (j + 1) + ' de ' + n + '</em>' : f.n + (j >= 0 ? ' <em>· serie ' + (j + 1) + ' de ' + n + '</em>' : '');
+    const cambiar = j === 0 && !desc && !S.sGo;   // "Cambiar" solo en la serie 1 de cada ejercicio; desde la 2, en Más
+    const U = S.ult, h = U && U.F === F && F.hecho && F.hecho[U.j], v = desc ? null : vezDe(f, F, jj);
+    const izq = desc && h ? '<span><i class="bok" aria-hidden="true">✓</i> Serie ' + (U.j + 1) + ': <b>' + hechoTxt(h) + '</b> <button class="bcor" data-bar="corr">Corregir</button></span>' : v ? '<span>La vez pasada: <b>' + hechoTxt(v) + '</b></span>' : '<span></span>';
+    const main = j < 0 ? 'Seguir' : desc ? '' : tiempo && !tgo ? 'Empezar' : 'Listo';
+    if (main !== CJ_MAIN) { CJ_MAIN = main; if (main) CJ_LOCK = Date.now() + 900; }   // el botón cambió de sentido: 0,9 s sin responder (doble toque)
+    const rst = desc ? '<div class="bsal"><button class="opt" data-rst="-15" aria-label="15 segundos menos">−15 s</button><button class="opt" data-rst="15" aria-label="15 segundos más">+15 s</button><button class="bterm" data-cj="saltar">Terminar descanso</button></div>' : '';
+    const b1 = main ? '<button class="cjb1' + (Date.now() < CJ_LOCK ? ' cjarm' : '') + '" data-cj="main">' + main + '</button>' : '<div class="bcron" role="timer" aria-label="Descanso">' + trMmss(S.rest) + '</div>';
+    return '<div class="btop"><span class="btit">' + tit + '</span>' + (cambiar ? '<button class="bcamb" data-bar="camb">Cambiar</button>' : '') + '<button class="cjic" data-cj="chica" aria-label="Achicar la sesión">' + ICO_ABAJO + '</button></div>' +
+      campos + '<div class="bmeta">' + izq + '<span>' + llevasMin(S) + '</span></div>' + pfLinea() + rst +
+      '<div class="cjbtns bbtns">' + b1 + '<button class="cjb2' + (PF ? ' pf-' + PF.est : '') + '" data-cj="profe" aria-label="' + (PF ? 'Llamar a mi profe. ' + pfTxt() : 'Llamar a mi profe') + '">' + ICO_PROFE + '<span>Profe</span>' + (PF ? '<i class="pfdot" aria-hidden="true"></i>' : '') + '</button>' +
+      '<button class="cjb2" data-cj="menu" aria-label="Más opciones de la sesión">' + ICO_MAS + '<span>Más</span></button></div>';
+  }
+  // La pastilla: ejercicio, serie y "Llevás N min"
+  function barPill(S){
+    const i = +steps()[S.step].slice(1), F = S.F[i], f = fx(i), j = F.sets.indexOf(false), n = F.sets.length;
+    const l1 = S.rest > 0 && j >= 0 ? 'Descanso ' + trMmss(S.rest) + ' <em>· sigue: serie ' + (j + 1) + ' de ' + n + '</em>' : f.n + (j >= 0 ? ' <em>· serie ' + (j + 1) + ' de ' + n + '</em>' : ' <em>· hecho</em>');
+    return '<span class="cjpd" aria-hidden="true"></span><span class="cjpt bp"><b>' + l1 + '</b><small>' + llevasMin(S) + '</small></span><span class="cjpa">Abrir</span>';
+  }
+  // "Cambiar": otro ejercicio de la rutina de hoy, en dos toques (Cambiar y el ejercicio). El que se deja queda en la lista. Solo por hoy.
+  function barCambiar(){
+    const S = SALA, i = curF(); if (i < 0) return;
+    const L = S.F.map((F, x) => x).filter(x => x !== i && !S.F[x].done && !S.F[x].salteado);
+    $('#salaSheetIn').innerHTML = '<span class="h2">Elegí otro de tu rutina</span><span class="small muted">' + fx(i).n + ' queda para después, en tu lista.</span>' +
+      (L.length ? L.map(x => { const g = fx(x), vz = vezHoy(g, S.F[x]); return '<button class="scmb" data-bcam="' + x + '"><b>' + g.n + ' · ' + dosisHoy(g, S.F[x]) + '</b>' + (vz ? '<span>La vez pasada: ' + vz + '</span>' : '') + '</button>'; }).join('') : '<span class="muted">No quedan otros ejercicios en tu rutina de hoy.</span>') +
+      '<button class="scmb" data-bcamno="1"><b>Ninguno: reemplazar ' + fx(i).n.toLowerCase() + ' por otra máquina</b></button>';
+    $('#salaSheet').hidden = false;
+  }
+  // "Corregir": la misma edición de la fila de serie de la lista (achica la barra y abre el ejercicio)
+  function barCorregir(){
+    const S = SALA, U = S.ult; if (!U) return; const i = S.F.indexOf(U.F); if (i < 0) return;
+    CAJA.chica = true; HR = i; HPAN = null; HGRID = null; go('hoy'); renderEntHoy(); cajaRender();
+  }
+  $('#caja').addEventListener('click', e => {
+    const S = SALA; if (!S || S.cerrada) return;
+    if (e.target === $('#caja') && barraOn(S, steps()[S.step])) { CAJA.chica = true; return cajaRender(); }   // tocar lo oscuro achica la barra
+    const b = e.target.closest('[data-bar]'); if (!b) return; const [k, d] = b.dataset.bar.split(':'), i = curF(); audUnlock();
+    if (k === 'camb') return barCambiar();
+    if (k === 'corr') return barCorregir();
+    const F = i >= 0 ? S.F[i] : null; if (!F) return; const j = F.sets.indexOf(false); if (j < 0) return; barPre(i);
+    if (k === 'kg') { if (!F.kgs) F.kgs = Array(F.sets.length).fill(F.kg || 0); F.kgs[j] = Math.max(0, (F.kgs[j] || 0) + (+d)); F.kg = F.kgs[0]; }
+    else if (k === 'rp') F.reps[j] = Math.max(1, F.reps[j] + (+d));
+    cajaRender(); renderEntHoy();
+  });
+  $('#salaSheet').addEventListener('click', e => {
+    const S = SALA; if (!S) return;
+    const c = e.target.closest('[data-bcam]'); if (c) { const x = +c.dataset.bcam; S.F[x].go = true; S.step = steps().indexOf('f' + x); $('#salaSheet').hidden = true; renderSala(); renderEntHoy(); return; }
+    if (e.target.closest('[data-bcamno]')) return salaCambiarOcupada();
+  });
 //#bloque 312
   // ===== T18 · Llamar a mi profe (docs/tickets/T18-llamar-a-mi-profe.md) =====
   // Un botón con palabra: en la sesión es el tercer botón de la caja ("Profe"); en Hoy, flotante, con la sesión abierta o la sala (no depende de la entrada: llega con 3 a 27 h de atraso).

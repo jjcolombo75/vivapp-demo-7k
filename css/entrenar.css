@@ -538,3 +538,34 @@ button.cjrp{gap:12px;border:none;background:none;color:var(--txt);font:inherit;f
 #hRut.sinrut > #hEst{display:flex!important;flex-direction:column;align-items:flex-start;gap:8px;font-size:13px}
 #hEst .sacb{padding:0 14px}
 .app .day b{font-size:13px;font-weight:700;line-height:1.15;overflow-wrap:anywhere}.app .hday{padding:0 12px;font-size:14px}
+
+/* T48 · La barra de la serie (habitual): Peso y Repeticiones con − y +, la cuenta del descanso en amarillo */
+.cajain.cjbar{gap:8px;padding-top:10px}
+.btop{display:flex;align-items:center;gap:8px;min-height:40px}
+.btit{flex:1;min-width:0;font-size:17px;font-weight:600;line-height:1.2}
+.btit em,.cajapill .bp em{font-style:normal;color:var(--dat);font-weight:700}
+.bcamb{border:none;background:none;color:var(--lime);font:inherit;font-size:15px;font-weight:800;min-height:44px;padding:0 2px;cursor:pointer}
+.bcampos{display:grid;grid-template-columns:1fr 1fr;gap:14px}.bcampos.uno{grid-template-columns:1fr}
+.bcamp{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0}
+.bcl{font-size:15px;color:#fff}
+.bst{display:grid;grid-template-columns:46px minmax(0,1fr) 46px;align-items:center;width:100%;gap:2px}
+.bcampos.uno .bst{max-width:200px}
+.bst button{height:46px;border:1px solid var(--line2);border-radius:14px;background:none;color:var(--txt);font:inherit;font-size:26px;padding:0;cursor:pointer}
+.bst b{text-align:center;font-size:34px;font-weight:700;font-stretch:85%;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:-.02em}
+.bst b small{font-size:13px;font-weight:600;color:var(--muted);margin-left:3px;letter-spacing:0}
+.bmeta{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:15px;color:var(--muted);min-height:24px;white-space:nowrap}
+.bmeta>span:first-child{display:flex;align-items:center;gap:5px;min-width:0}
+.bmeta b{color:var(--dat);font-weight:600}
+.bok{font-style:normal;color:var(--lime);font-weight:800}
+.bcor{border:none;background:none;color:var(--lime);font:inherit;font-size:15px;font-weight:700;padding:0 6px;min-height:44px;margin:-10px 0;cursor:pointer}
+.bsal{display:flex;gap:10px}
+.bsal .opt{flex:0 0 auto;min-height:52px;padding:0 16px}
+.bterm{flex:1;min-height:52px;border:none;border-radius:14px;background:var(--lime);color:#04131a;font:inherit;font-size:17px;font-weight:800;cursor:pointer}
+.cjbtns.bbtns{grid-template-columns:minmax(0,1fr) 72px 72px}
+.bbtns .cjb1,.bbtns .cjb2,.bbtns .bcron{min-height:56px}
+.bcron{min-height:56px;display:flex;align-items:center;justify-content:center;border-radius:16px;background:var(--panel);color:var(--yel);font-size:46px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.bcuenta{font-size:56px;font-weight:800;line-height:1.1;text-align:center;color:var(--yel);font-variant-numeric:tabular-nums}
+.bcuenta small{font-size:17px;font-weight:600;color:var(--muted)}
+.cajapill .cjpt.bp{display:flex;flex-direction:column;white-space:normal;gap:1px;line-height:1.2}
+.cajapill .cjpt.bp b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cajapill .cjpt.bp small{font-size:13px;color:var(--muted);font-weight:500}
