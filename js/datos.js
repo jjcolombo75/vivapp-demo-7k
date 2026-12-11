@@ -131,7 +131,7 @@
     let tp = $('#todayProfe'); if (!tp) { tp = document.createElement('div'); tp.id = 'todayProfe'; tp.className = 'tdprofe'; $('#todayLine').parentElement.insertAdjacentElement('afterend', tp); }
     tp.hidden = !(RE && RE.profe && !RE.ia); if (!tp.hidden) tp.innerHTML = caraHtml(RE.profe) + '<span>Tu profe <b>' + RE.profe + '</b>' + (RE.firmo === RE.profe && RE.cuando ? ' · te armó la rutina el ' + RE.cuando : '') + '</span>';
     // T44 · Llegada: la cara de quien firmó, aunque no sea el profe asignado (la palanca del Norte, en la primera vista). Sin rutina firmada, nada: el estado lo dice la línea.
-    if (LL && RE && !RE.ia && RE.e === 'firmada' && RE.firmo && RE.firmo !== RE.profe) { tp.hidden = false; tp.innerHTML = caraHtml(RE.firmo) + '<span>Firmada por <b>' + RE.firmo + '</b> el ' + RE.cuando + (RE.vencida ? ' · venció el ' + RE.vence : '') + '</span>'; }
+    if (LL && RE && !RE.ia && RE.e === 'firmada' && RE.firmo && RE.firmo !== RE.profe) { tp.hidden = false; tp.innerHTML = caraHtml(RE.firmo) + '<span>Firmada por <b>' + RE.firmo + '</b>' + (RE.cuando ? ' el ' + RE.cuando : '') + (RE.vencida ? ' · venció' + (RE.vence ? ' el ' + RE.vence : '') : '') + '</span>'; }
     if (TRES && !HECHA && RE && !RE.ia && RE.e === 'firmada' && RE.profe) tp.hidden = true;   // T-R v166: va dentro de la línea de Hoy
     if (HECHA) tp.hidden = true;
     { const tl = $('#todayLine').parentElement; if (LL && !TRES) { if (tp.nextElementSibling !== tl) tl.insertAdjacentElement('beforebegin', tp); } else if (tl.nextElementSibling !== tp) tl.insertAdjacentElement('afterend', tp); }   // T44: en Llegada, la firma arriba

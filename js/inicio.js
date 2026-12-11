@@ -366,16 +366,20 @@
 
 //#bloque 320
   // ===== v38 · Inicio por momentos (claude/ficha-seccion-inicio.md, 2.1 y 3) =====
-  var MOM = 'antes', visHoy = false, sesHecha = false, FIT_NOV = 'medicion', PREM_N = PREM_N || 0, PLAN_AV = !!PLAN_AV, avT = null;
+  var MOM = 'antes', visHoy = false, visWK = null, USO_HOYE = USO_HOYE || false, sesHecha = false, FIT_NOV = 'medicion', PREM_N = PREM_N || 0, PLAN_AV = !!PLAN_AV, avT = null;
   const ICO_PLAY = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg>';
   const ICO_SES = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.5 2"/></svg>';
   const ICO_ENT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 7v10M3 9.5v5M18 7v10M21 9.5v5M6 12h12"/></svg>';
   function syncMomPick(){ $$('#momPick [data-mom]').forEach(x => x.setAttribute('aria-pressed', x.dataset.mom === MOM)); $('.app').dataset.mom = MOM; }
   function setMom(k, quiet){
-    // T38 (53): la visita de hoy NO se suma en la sala ni después de entrenar: la entrada llega de noche (hoyEntreno queda en falso).
+    // T-R v178 (11/12): la entrada de hoy cuenta al instante. En la sala y después de entrenar la letra de hoy está prendida y Tu semana y Tu mes suman la visita; antes de ir, no.
+    // En Uso real no manda el momento sino la entrada anotada (molinete o sesión empezada).
+    const usoOn = typeof USO !== 'undefined' && !!USO.on, sumaHoy = k === 'sala' || k === 'sesion' || k === 'despues';
+    if (!usoOn && visHoy && !sumaHoy) { if (WK === visWK) WK.vis = Math.max(0, WK.vis - 1); visHoy = false; visWK = null; }
     if (k === 'antes' && semCumplida() && !visHoy) { semKey = 'mitad'; WK = semPreset('mitad'); $$('#semPick [data-sem]').forEach(x => x.setAttribute('aria-pressed', x.dataset.sem === 'mitad')); }
     if (k === 'descanso') { if (visHoy) { WK.vis = Math.max(0, WK.vis - 1); visHoy = false; } if (!semCumplida()) { semKey = 'cumplida'; WK = semPreset('cumplida'); $$('#semPick [data-sem]').forEach(x => x.setAttribute('aria-pressed', x.dataset.sem === 'cumplida')); } }
-    hoyEntreno = false; sesHecha = false; MOM = k; syncMomPick();
+    hoyEntreno = usoOn ? !!USO_HOYE : sumaHoy; if (!usoOn && sumaHoy && !(visHoy && WK === visWK)) { WK.vis++; visHoy = true; visWK = WK; }
+    sesHecha = false; MOM = k; syncMomPick();
     if (k !== 'sesion' && k !== 'despues') SALA = null;
     if (k === 'sesion' && !SALA) salaDemo();
     if (!quiet) { renderForma(); renderHoy(); renderToday(); renderAcc(); avisosLater(); }

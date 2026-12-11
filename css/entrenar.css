@@ -569,3 +569,7 @@ button.cjrp{gap:12px;border:none;background:none;color:var(--txt);font:inherit;f
 .cajapill .cjpt.bp{display:flex;flex-direction:column;white-space:normal;gap:1px;line-height:1.2}
 .cajapill .cjpt.bp b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cajapill .cjpt.bp small{font-size:13px;color:var(--muted);font-weight:500}
+/* T-R v178 (7c): "Llamar a un profe" no tapa el texto de una fila: sin estado, es solo el ícono (el nombre sigue para el lector de pantalla) y las filas dejan su lugar a la derecha */
+.profefab:not([class*="pf-"]){width:56px;padding:0;justify-content:center}
+.profefab:not([class*="pf-"]) span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.app:has(#profeFab:not([hidden])) #hEt .hrb2{padding-right:62px}

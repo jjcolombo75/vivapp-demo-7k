@@ -708,9 +708,10 @@
   const letTramo = n => n <= 7 ? 0 : n <= 13 ? 1 : n <= 18 ? 2 : 3;
   const letSerie = () => { const nv = NUEVO != null; return letrasRegla(letSemanas(), nv, nv ? 1 : 26, true, LET.rap); };
   // R1: la letra de la visita de ayer (llegó con la entrada de anoche). Solo si de verdad prendió una: se cuenta sin esa entrada y se compara.
+  // T-R v178: la de hoy usa la misma animación (letAyer, R1): si hoy entró y esa entrada prendió una letra, se enciende delante del socio una vez.
   function letAyer(){
-    if (!entrenoDia.has(1)) return false;
-    const sem = letSemanas(), i = letLun() >= 1 ? sem.length - 1 : sem.length - 2; if (i < 0 || !sem[i].e) return false;
+    if (!hoyEntreno && !entrenoDia.has(1)) return false;
+    const sem = letSemanas(), i = hoyEntreno || letLun() >= 1 ? sem.length - 1 : sem.length - 2; if (i < 0 || !sem[i].e) return false;
     const sin = sem.map((w, k) => k === i ? Object.assign({}, w, { e:w.e - 1 }) : w);
     return letCuenta(sem) > letCuenta(sin);
   }
