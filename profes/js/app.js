@@ -3,7 +3,7 @@
    Todo vive en memoria y se pierde al recargar. Los datos y su forma están en js/datos.js.
    Una regla de armado: al salir o cerrarse la sesión, #main queda vacío. Nada de un profe queda en la pantalla ni en el documento. */
 (function () {
-  var V = '8';   // versión publicada: también en index.html (?v=) y en la fila de T30 de docs/estado.md
+  var V = '9';   // versión publicada: también en index.html (?v=) y en la fila de T30 de docs/estado.md
   var PIN_DEMO = '1234';   // el ingreso (usuario, PIN, tablet compartida) lo resuelve Viva Gestión: el PIN no es un dato del modelo
   var VP = window.VP, DIA = VP.DIA, EJ = VP.EJ, MQ = VP.MAQUINAS, ymd = VP.ymd;
   var T2 = window.VPT2 = { vistas: {}, hojas: {} };   // la tanda 2 (buzón, mis alumnos, ejercicios, avisos) vive en js/tanda2.js y se engancha acá
@@ -87,8 +87,8 @@
     var t = lista(g).toLowerCase(); return t[0].toUpperCase() + t.slice(1);
   }
   function reps(x) { return x.conteo === 'por_tiempo' ? x.segundos + ' s' : x.conteo === 'rango' ? x.repeticiones + '–' + x.repeticionesHasta : x.conteo === 'las_que_salgan' ? 'las que salgan' : String(x.repeticiones); }
-  function carga(x) { var b = EJ[x.ejercicioId]; if (!b.paso) return ''; return x.cargaKg ? num(x.cargaKg) + ' kg' : b.kg0 ? 'carga a probar' : 'sin carga'; }
-  var VARI = [[null, 'Igual'], ['sube', 'Sube en cada serie'], ['baja_ultima', 'Baja en la última']];
+  function carga(x) { var b = EJ[x.ejercicioId]; if (!b.paso) return ''; if (x.variante === 'por_serie' && x.cargasKg && x.cargasKg.length > 1) return x.cargasKg.map(num).join('-') + ' kg'; return x.cargaKg ? num(x.cargaKg) + ' kg' : b.kg0 ? 'carga a probar' : 'sin carga'; }
+  var VARI = [[null, 'Igual'], ['sube', 'Sube en cada serie'], ['baja_ultima', 'Baja en la última'], ['por_serie', 'Serie por serie']];   // T50: serie por serie, un peso por serie (la pirámide)
   function variTxt(x) { return x.variante === 'sube' ? 'sube en cada serie' : x.variante === 'baja_ultima' ? 'baja en la última' : ''; }
   function pres(x) { var c = carga(x), v = variTxt(x); return x.series + ' × ' + reps(x) + (c ? ' · ' + c : '') + (v ? ' · ' + v : ''); }
   function norm(t) { return String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
@@ -181,7 +181,7 @@
     if (pl) ban = '<div class="ban"><span class="ft"><b>' + pl.txt + '</b><span>' + (pl.pausa ? 'Sigue siendo tu alumno. Su rutina no vence mientras dura la pausa y no te aparece en Por hacer.' : 'Ya no es tu alumno: su rutina queda guardada. Lo que tenga abierto en el buzón se cierra con “No sigue en el gimnasio”.') + '</span></span></div>';
     else if (rv) ban = '<div class="ban"><span class="ft"><b>' + (rv.tipo === 'diez_minutos' ? 'Diez minutos con ' + h(s.nombre) : 'Revisión de la semana ' + rv.semana) + '</b><span>Con ' + h(s.nombre) + ' adelante: mirá sus sesiones y sus cargas, y decidí si la rutina cambia.' + (rv.tipo === 'diez_minutos' ? ' Al cerrarla, ve en su app que la revisaste y cuándo.' : '') + '</span></span><button class="btn" data-a="sigue">Sigue igual</button><button class="btn pri" data-a="ajustar">Ajustar la rutina</button></div>';
     else if (firmada && entre(hoy(), r.vigenteHasta) < 7) ban = '<div class="ban"><span class="ft"><b>Su rutina vale hasta el ' + fch(r.vigenteHasta) + '</b><span>' + vence(r.vigenteHasta).txt + '. Lleva ' + Math.round(entre(r.fecha, hoy()) / 7) + ' semanas con la misma.</span></span><button class="btn pri" data-a="nueva">Armar la nueva</button></div>';
-    o += ban + '<div class="cols"><div class="col" data-sc="a1">';
+    o += ban + (T2.alumnoPrueba ? T2.alumnoPrueba(s) : '') + '<div class="cols"><div class="col" data-sc="a1">';
     // Su rutina
     if (!r) o += '<div class="caja vacio grande"><b>Todavía no tiene rutina.</b><span>Arranca en la base de Viva que corresponde a lo que contó; la ajustás y la firmás.</span><button class="btn pri alto" data-a="armar">Armar su rutina</button></div>';
     else {
@@ -195,8 +195,9 @@
     var ses = s.vivapp.sesiones;
     o += '<div class="caja"><span class="lbl">Sus sesiones ' + DEV + '</span>';
     if (!ses.length) o += '<p class="muted">Todavía no registró ninguna.</p>';
-    else o += '<div class="ses">' + ses.slice(0, 6).map(function (x) {
-      return '<div class="se"><span class="sf">' + fch(x.fecha) + '</span><b class="letra ch">' + x.dia + '</b><span class="st">' + (x.modo === 'voy_solo' ? 'Voy solo · entrenó' : x.hechos + ' de ' + x.de + ' ejercicios · ' + x.minutos + ' min') + '</span>' + (x.cierre ? chip(VP.CIERRE[x.cierre], x.cierre === 'al_limite' ? 'aviso' : '') : chip('sin detalle')) + '</div>';
+    else o += '<div class="ses">' + ses.slice(0, 6).map(function (x, i) {   // T50: sin el esfuerzo del cierre (salió el 6/12); con las series, se abre su detalle
+      var t = '<span class="sf">' + fch(x.fecha) + '</span><b class="letra ch">' + x.dia + '</b><span class="st">' + (x.modo === 'voy_solo' ? 'Voy solo · entrenó' : x.hechos + ' de ' + x.de + ' ejercicios' + (x.minutos != null ? ' · ' + x.minutos + ' min' : '')) + '</span>';
+      return x.ej && x.ej.length ? '<button class="se" data-a="sesVer" data-i="' + i + '">' + t + '<span class="ver">Ver series ›</span></button>' : '<div class="se">' + t + '</div>';
     }).join('') + '</div>';
     o += '<span class="fuente">Lo que registró en la app (declarado). Entradas por el molinete en 4 semanas: ' + s.entradas4Semanas + ' (de EVO, hasta ayer).</span></div>';
     // Sus cargas
@@ -221,10 +222,12 @@
   function guardar() { var e = S.ed; if (!e) return; e.t = Date.now(); (BORR[S.persona] = BORR[S.persona] || {})[e.socio] = e; }
   function cambio() { S.ed.cambios++; guardar(); }
   function PC() { return $('#app').classList.contains('pc'); }
+  function TEL() { return $('#app').classList.contains('tel'); }   // T50: la forma de teléfono
+  function sinKgs(x) { delete x.cargasKg; if (x.variante === 'por_serie') x.variante = null; }
   function stp(lbl, c, v, opt) {
     opt = opt || {};
     return '<div class="stp"><span class="lbl">' + lbl + '</span><div class="stpr"><button class="pm" data-a="st" data-c="' + c + '" data-d="-1" aria-label="Menos: ' + (opt.aria || lbl) + '"' + (opt.min ? ' disabled' : '') + '>−</button>' +
-      '<input class="stpv' + (opt.txt ? ' txt' : '') + '" id="in-' + c + '" data-in="' + c + '" value="' + v + '" inputmode="decimal" autocomplete="off" aria-label="' + (opt.aria || lbl) + '"' + (PC() ? '' : ' readonly tabindex="-1"') + '>' +
+      '<input class="stpv' + (opt.txt ? ' txt' : '') + '" id="in-' + c + '" data-in="' + c + '" value="' + v + '" inputmode="decimal" autocomplete="off" aria-label="' + (opt.aria || lbl) + '"' + (PC() || TEL() ? '' : ' readonly tabindex="-1"') + '>' +
       '<button class="pm" data-a="st" data-c="' + c + '" data-d="1" aria-label="Más: ' + (opt.aria || lbl) + '">+</button></div></div>';
   }
   function vistaSocio(r, i) {
@@ -239,7 +242,7 @@
   var CONTEO = [['fijas', 'Fijas'], ['rango', 'Rango'], ['las_que_salgan', 'Las que salgan'], ['por_tiempo', 'Por tiempo']];
   function vArmar() {
     var e = S.ed, s = socio(e.socio), r = e.rut, d = r.dias[e.dia], c = cuida(s), x = d.ejercicios[e.sel], o = '', b = r.origen.tipo === 'base' ? baseDe(r.origen.id) : null, corr = b && mejorBase(s) === b, tiene = !!rutFirmada(s) || !hayBase(s);
-    o += '<div class="v arm"><div class="cab"><button class="btn atras" data-a="aAlumno" aria-label="Volver a ' + h(s.nombre) + '">‹ ' + h(s.nombre) + '</button><span class="ft"><h1>Rutina de ' + h(s.nombre) + '</h1><span>' + h(origenTxt(r)) + (corr ? ' · la que le corresponde' : '') + '</span></span>' +
+    o += '<div class="v arm' + (TEL() && e.det && x ? ' endet' : '') + '"><div class="cab"><button class="btn atras" data-a="aAlumno" aria-label="Volver a ' + h(s.nombre) + '">‹ ' + h(s.nombre) + '</button><span class="ft"><h1>Rutina de ' + h(s.nombre) + '</h1><span>' + h(origenTxt(r)) + (corr ? ' · la que le corresponde' : '') + '</span></span>' +
       '<button class="btn" data-a="origen">' + (tiene ? 'Otro origen' : 'Otra base') + '</button><button class="btn pri" data-a="firmar">Firmar</button></div>';
     o += '<div class="para"><span class="lbl">Para</span><span class="chs">' + chips(s) + '</span><span class="guard">Borrador guardado</span></div><div class="cols">';
     // Lista del día
@@ -253,12 +256,14 @@
         (y.unidoAlSiguiente && i < d.ejercicios.length - 1 ? '<div class="une">superserie: sin descanso entre los dos</div>' : '');
     });
     o += '<button class="ex add" data-a="agregar"><b class="n">+</b><span class="ft"><b>Agregar ejercicio</b></span></button>';
-    o += '<div class="parte' + (d.cardio.activo ? '' : ' off') + '"><button class="sw' + (d.cardio.activo ? ' on' : '') + '" data-a="tog" data-c="car" role="switch" aria-checked="' + d.cardio.activo + '" aria-label="Cardio"><i></i></button><span class="ft"><b>Cardio</b><span>' + (d.cardio.activo ? d.cardio.equipo + ' · ' + d.cardio.minutos + ' min' : 'Sin cardio') + '</span></span>' + (d.cardio.activo ? '<button class="btn chico" data-a="carmaq">Otra</button><button class="pm ch" data-a="st" data-c="carmin" data-d="-1" aria-label="Menos minutos de cardio">−</button><button class="pm ch" data-a="st" data-c="carmin" data-d="1" aria-label="Más minutos de cardio">+</button>' : '') + '</div></div></div>';
+    var dTel = '<div class="tfirma tsolo"><button class="btn pri alto" data-a="firmar">Firmar la rutina</button></div>';
+    o += '<div class="parte' + (d.cardio.activo ? '' : ' off') + '"><button class="sw' + (d.cardio.activo ? ' on' : '') + '" data-a="tog" data-c="car" role="switch" aria-checked="' + d.cardio.activo + '" aria-label="Cardio"><i></i></button><span class="ft"><b>Cardio</b><span>' + (d.cardio.activo ? d.cardio.equipo + ' · ' + d.cardio.minutos + ' min' : 'Sin cardio') + '</span></span>' + (d.cardio.activo ? '<button class="btn chico" data-a="carmaq">Otra</button><button class="pm ch" data-a="st" data-c="carmin" data-d="-1" aria-label="Menos minutos de cardio">−</button><button class="pm ch" data-a="st" data-c="carmin" data-d="1" aria-label="Más minutos de cardio">+</button>' : '') + '</div></div>' + dTel + '</div>';
     // El ejercicio elegido
     o += '<div class="col det" data-sc="det">';
     if (!x) o += '<div class="caja vacio grande"><b>Este día no tiene ejercicios.</b><span>Agregá el primero.</span><button class="btn pri alto" data-a="agregar">Agregar ejercicio</button></div>';
     else {
-      var k = x.ejercicioId, B = EJ[k], m = maqDe(k), mi = T2.miInd ? T2.miInd(k) : null;
+      var k = x.ejercicioId, B = EJ[k], m = maqDe(k), mi = T2.miInd ? T2.miInd(k) : null, ps = x.variante === 'por_serie' && x.cargasKg;
+      o += '<div class="dvolver tsolo"><button class="btn atras" data-a="detX">‹ Día ' + d.clave + '</button><span class="muted">Ejercicio ' + (e.sel + 1) + ' de ' + d.ejercicios.length + '</span></div>';
       o += '<div class="dt"><span class="ft"><h2>' + h(B.n) + '</h2><span>' + h(donde(k)) + ' · ' + h(ubi(k)) + '</span></span><button class="btn" data-a="cambiar">Cambiar</button></div>';
       if (fuera(k)) o += '<div class="avi pel">' + h(m.nombre) + ' (' + m.codigo + ') está fuera de servicio desde el ' + fch(m.fueraDesde) + '. Cambiá el ejercicio o dejalo para cuando vuelva.</div>';
       if (tocaZona(k, c)) o += '<div class="avi">Carga el ' + c.zona + ', que ' + h(s.nombre) + ' pidió cuidar.</div>';
@@ -267,20 +272,40 @@
       if (x.conteo === 'rango') o += stp('Desde', 'rep', x.repeticiones, { min: x.repeticiones <= 1, aria: 'Repeticiones, desde' }) + stp('Hasta', 'rep2', x.repeticionesHasta, { aria: 'Repeticiones, hasta' });
       else if (x.conteo === 'por_tiempo') o += stp('Segundos', 'rep', x.segundos, { min: x.segundos <= 5, aria: 'Segundos por serie' });
       else if (x.conteo === 'fijas') o += stp('Repeticiones', 'rep', x.repeticiones, { min: x.repeticiones <= 1 });
-      if (B.paso) o += stp('Carga · kg', 'kg', x.cargaKg ? num(x.cargaKg) : (B.kg0 ? 'A probar' : 'Sin carga'), { txt: !x.cargaKg, min: !x.cargaKg, aria: 'Carga, en kilos' });
+      if (B.paso && !ps) o += stp('Carga · kg', 'kg', x.cargaKg ? num(x.cargaKg) : (B.kg0 ? 'A probar' : 'Sin carga'), { txt: !x.cargaKg, min: !x.cargaKg, aria: 'Carga, en kilos' });
       o += stp('Descanso · s', 'desc', x.descansoSeg, { min: x.descansoSeg <= 0, aria: 'Descanso, en segundos' }) + '</div>';
-      if (B.paso && x.series > 1) o += '<span class="lbl">La carga, de una serie a otra</span><div class="seg vari" role="group" aria-label="La carga, de una serie a otra">' + VARI.map(function (q) { var on = (x.variante || null) === q[0]; return '<button class="' + (on ? 'on' : '') + '" data-a="vari" data-v="' + (q[0] || '') + '" aria-pressed="' + on + '">' + q[1] + '</button>'; }).join('') + '</div>';
+      if (B.paso && x.series > 1) o += '<span class="lbl">La carga, de una serie a otra</span><div class="seg vari" role="group" aria-label="La carga, de una serie a otra">' + VARI.map(function (q) { var on = (x.variante || null) === q[0]; return '<button class="' + (on ? 'on' : '') + '" data-a="vari" data-v="' + (q[0] || '') + '" aria-pressed="' + on + '">' + q[1] + '</button>'; }).join('') + '</div>' +
+        (ps ? '<div class="stps kgss">' + x.cargasKg.map(function (v, j) { return stp('Serie ' + (j + 1) + ' · kg', 'kgs' + j, num(v), { min: v <= 0, aria: 'Peso de la serie ' + (j + 1) + ', en kilos' }); }).join('') + '</div>' : '') +
+        '<span class="fuente">Drop set, repeticiones en reserva, tempo y circuito: por ahora, en la indicación del ejercicio.</span>';
       o += '<div class="togs"><button class="tg' + (x.enVersionCorta ? ' on' : '') + '" data-a="tog" data-c="enVersionCorta" role="switch" aria-checked="' + x.enVersionCorta + '"><span class="sw' + (x.enVersionCorta ? ' on' : '') + '"><i></i></span>En la versión corta</button>' +
         (e.sel < d.ejercicios.length - 1 ? '<button class="tg' + (x.unidoAlSiguiente ? ' on' : '') + '" data-a="tog" data-c="unidoAlSiguiente" role="switch" aria-checked="' + x.unidoAlSiguiente + '"><span class="sw' + (x.unidoAlSiguiente ? ' on' : '') + '"><i></i></span>Unir con el de abajo</button>' : '') + '</div>';
       if (e.notaEd) o += '<div class="ind ed"><label class="lbl" for="notaTxt">Indicación para ' + h(s.nombre) + '</label><textarea id="notaTxt" rows="3" maxlength="160">' + h(e.notaTxt) + '</textarea><div class="indb"><button class="btn" data-a="notaX">Cancelar</button>' + (x.indicacion ? '<button class="btn" data-a="notaBase">Volver a la de la base</button>' : '') + '<button class="btn pri" data-a="notaOk">Guardar</button></div></div>';
       else o += '<div class="ind"><div class="indb"><span class="lbl fir">Indicación · ' + (x.indicacion ? 'Prof. ' + h(nom(persona(x.indicacionPor))) : mi ? 'la tuya de siempre' : 'Base Vivapp, sin validar') + '</span><button class="btn chico" data-a="notaEd">Cambiarla</button></div><p>' + h(x.indicacion || mi || B.ind || 'La base todavía no tiene una indicación para este ejercicio.') + '</p></div>';
       o += '<div class="acc"><button class="btn" data-a="mover" data-d="-1"' + (e.sel === 0 ? ' disabled' : '') + '>Subir</button><button class="btn" data-a="mover" data-d="1"' + (e.sel >= d.ejercicios.length - 1 ? ' disabled' : '') + '>Bajar</button><button class="btn pel" data-a="quitar">Quitar</button></div>';
+      o += '<button class="btn pri alto tvolver tsolo" data-a="detX">Listo · volver al Día ' + d.clave + '</button>';
     }
     o += '</div>';
     // Solo en la computadora: cómo la ve el socio, siempre a la vista
     o += '<div class="col ter" data-sc="ter"><span class="lbl">Así la ve ' + h(s.nombre) + ' en Vivapp</span>' + vistaSocio(r, e.dia) + '<div class="resu">' + r.dias.map(function (dd) { return '<div><b>' + dd.clave + '</b><span>' + nomDia(dd) + '</span><span>' + minDia(dd) + ' min</span></div>'; }).join('') + '</div></div>';
     return o + '</div></div>';
   }
+
+  // ---------- T50 · el detalle de una sesión: cada serie, con su peso, sus repeticiones y la hora del Listo (lo que registró el socio) ----------
+  function hSes() {
+    var s = socio(S.socio), x = s.vivapp.sesiones[S.hoja.i], r = rutDe(s), ind = {}, o;
+    if (r) r.dias.forEach(function (d) { d.ejercicios.forEach(function (y) { ind[y.ejercicioId] = y; }); });
+    o = '<div class="hc gr"><div class="hh"><h2>Sesión del ' + fch(x.fecha) + ' · Día ' + h(x.dia) + '</h2><button class="btn" data-a="hojaX">Cerrar</button></div><div class="opcs" data-sc="ses">';
+    o += '<div class="sesr">' + [['Empezó', x.ini || '—'], ['Terminó', x.fin || '—'], ['Duró', x.minutos != null ? x.minutos + ' min' : '—'], ['Ejercicios', x.hechos + ' de ' + x.de]].map(function (q) { return '<span><span class="lbl">' + q[0] + '</span><b>' + q[1] + '</b></span>'; }).join('') + '</div>';
+    (x.ej || []).forEach(function (e) {
+      var y = ind[e.id], seg = e.series.some(function (q) { return typeof q[2] === 'number'; });
+      o += '<div class="caja sesd"><span class="ft"><b>' + h(e.n) + '</b><span>' + e.series.length + (y ? ' de ' + y.series : '') + (e.series.length === 1 ? ' serie hecha' : ' series hechas') + (y ? ' · indicado: ' + h(pres(y)) : '') + '</span></span>' +
+        '<table class="sert"><thead><tr><th>Serie</th><th>Peso</th><th>' + (seg ? 'Tiempo' : 'Repeticiones') + '</th><th>Hora del Listo</th></tr></thead><tbody>' + e.series.map(function (q, j) {
+          return '<tr><td>' + (j + 1) + '</td><td>' + (q[0] != null && q[0] > 0 ? num(q[0]) + ' kg' : '—') + '</td><td>' + (typeof q[2] === 'number' ? q[2] + ' s' : typeof q[1] === 'number' ? q[1] : '—') + '</td><td>' + (q[3] || '—') + '</td></tr>';
+        }).join('') + '</tbody></table></div>';
+    });
+    return o + '<p class="fuente">Lo registró ' + h(s.nombre) + ' en su app, serie por serie (declarado). La hora es la del toque en Listo.</p></div></div>';
+  }
+  T2.hojas.ses = hSes;
 
   // ---------- Hojas inferiores: elegir ejercicio, origen, firmar ----------
   function listaEj() {   // por grupo o, si escribió algo, por nombre y otros nombres en todos los grupos (tanda 3)
@@ -364,13 +389,15 @@
   function cerrar(sola) { S.persona = null; S.ed = null; S.hoja = null; S.socio = null; S.pinDe = null; S.pin = ''; S.cerro = !!sola; S.vista = 'hacer'; $('#toast').hidden = true; render(); }
 
   // ---------- Pintar ----------
-  function render() {
+  var pintando = false;
+  function render() { pintando = true; try { render0(); } finally { pintando = false; } }
+  function render0() {
     var sc = {}, m = $('#main'), hj = $('#hoja');
     var fab = $('#demoFab'); if (S.persona && !document.body.classList.contains('enmarco')) { if (fab.parentNode !== $('#menu')) $('#menu').insertBefore(fab, $('#reloj')); } else if (fab.parentNode !== document.body) document.body.insertBefore(fab, $('#demo'));   // tanda 3: con sesión, Demo va en el menú y no tapa nada
     Array.prototype.forEach.call(document.querySelectorAll('[data-sc]'), function (n) { sc[n.dataset.sc] = n.scrollTop; });
     $('#aviso').hidden = true;
-    if (!S.persona) { m.innerHTML = ''; hj.innerHTML = ''; hj.hidden = true; $('#menu').hidden = true; $('#quien').textContent = ''; $('#espera').hidden = false; $('#espera').innerHTML = vEspera(); if (T2.despues) T2.despues(); return; }
-    $('#espera').hidden = true; $('#espera').innerHTML = ''; $('#menu').hidden = false;
+    if (!S.persona) { m.innerHTML = ''; hj.innerHTML = ''; hj.hidden = true; $('#menu').hidden = true; $('#barra').hidden = true; $('#quien').textContent = ''; $('#espera').hidden = false; $('#espera').innerHTML = vEspera(); if (T2.despues) T2.despues(); return; }
+    $('#espera').hidden = true; $('#espera').innerHTML = ''; $('#menu').hidden = false; $('#barra').hidden = !$('#app').classList.contains('tel');
     var p = persona(S.persona); $('#quien').innerHTML = '<span class="av">' + ini(p) + '</span><b>' + h(nom(p)) + '</b>';
     m.innerHTML = S.vista === 'alumno' ? vAlumno() : S.vista === 'armar' ? vArmar() : T2.vistas[S.vista] ? T2.vistas[S.vista]() : vHacer();
     if (S.hoja) { hj.innerHTML = S.hoja.t === 'ej' ? hEj() : S.hoja.t === 'origen' ? hOrigen() : S.hoja.t === 'firma' ? hFirma() : T2.hojas[S.hoja.t](); hj.hidden = false; } else { hj.innerHTML = ''; hj.hidden = true; }
@@ -390,7 +417,12 @@
     if (c === 'actmin') d.activacion.minutos = lim(v, 3, 15);
     else if (c === 'carmin') d.cardio.minutos = lim(v, 5, 45);
     else if (!x) return;
-    else if (c === 'sr') x.series = lim(Math.round(v), 1, 8);
+    else if (c === 'sr') { x.series = lim(Math.round(v), 1, 8); if (x.cargasKg) x.cargasKg = Array.from({ length: x.series }, function (q, j) { return x.cargasKg[Math.min(j, x.cargasKg.length - 1)]; }); }
+    else if (/^kgs\d$/.test(c)) {   // arrastra: las series siguientes que tenían el mismo peso cambian con esta (50 · 50 · 50 · 50 → 50 · 60 · 60 · 60)
+      var j = +c.slice(3), k = x.cargasKg, viejo = k[j], nuevo = v > 0 ? Math.min(400, Math.round(v * 2) / 2) : 0;
+      k[j] = nuevo; for (var q = j + 1; q < k.length && k[q] === viejo; q++) k[q] = nuevo;
+      x.cargaKg = k[0] || null;
+    }
     else if (c === 'rep' && x.conteo === 'por_tiempo') x.segundos = lim(Math.round(v), 5, 300);
     else if (c === 'rep') { x.repeticiones = lim(Math.round(v), 1, 50); if (x.conteo === 'rango' && x.repeticionesHasta <= x.repeticiones) x.repeticionesHasta = x.repeticiones + 1; }
     else if (c === 'rep2') x.repeticionesHasta = lim(Math.round(v), x.repeticiones + 1, 60);
@@ -443,19 +475,20 @@
       else if (v[0] === 'cero') r = { titulo: 'Rutina', origen: { tipo: 'cero' }, dias: [VP.dia('A', [])] };
       else if (v[0] === 'base') r = rutDeBase(baseDe(v[1]));
       else if (v[0] === 'mia') { p = D.plantillas.filter(function (q) { return q.id === v[1]; })[0]; r = { titulo: p.titulo, origen: { tipo: 'plantilla', id: p.id, de: p.titulo }, dias: clon(p.dias) }; }
-      else { a = socio(v[1]); r = clon(rutFirmada(a)); r.origen = { tipo: 'copia', de: a.nombre }; r.dias.forEach(function (dd) { dd.ejercicios.forEach(function (x) { x.cargaKg = null; }); }); }
+      else { a = socio(v[1]); r = clon(rutFirmada(a)); r.origen = { tipo: 'copia', de: a.nombre }; r.dias.forEach(function (dd) { dd.ejercicios.forEach(function (x) { x.cargaKg = null; sinKgs(x); }); }); }
       if (BORR[S.persona]) delete BORR[S.persona][s.socioEvoId];
       nuevoEd(s, r, m); S.hoja = null;
     },
     sigue: function () { var s = socio(S.socio), rv = revDe(s); rv.estado = 'cerrada'; rv.resultado = 'sigue_igual'; rv.personaId = S.persona; rv.cerradoEn = Date.now(); S.motivo = null; toast('Revisión cerrada: la rutina de ' + s.nombre + ' sigue igual.'); },
-    dia: function (d) { S.ed.dia = +d.i; S.ed.sel = 0; S.ed.notaEd = false; },
-    sel: function (d) { S.ed.sel = +d.i; S.ed.notaEd = false; },
+    dia: function (d) { S.ed.dia = +d.i; S.ed.sel = 0; S.ed.notaEd = false; S.ed.det = false; },
+    sel: function (d) { S.ed.sel = +d.i; S.ed.notaEd = false; S.ed.det = TEL(); },
     addDia: function () { var r = S.ed.rut; r.dias.push(VP.dia('ABCDEF'[r.dias.length], [])); S.ed.dia = r.dias.length - 1; S.ed.sel = 0; cambio(); },
     delDia: function () { var r = S.ed.rut; r.dias.splice(S.ed.dia, 1); r.dias.forEach(function (d, i) { d.clave = 'ABCDEF'[i]; }); S.ed.dia = Math.min(S.ed.dia, r.dias.length - 1); S.ed.sel = 0; cambio(); },
     st: function (d) {
       var x = X(), c = d.c, s = +d.d, B = x && EJ[x.ejercicioId];
       if (c === 'actmin') poner(c, Dd().activacion.minutos + s);
       else if (c === 'carmin') poner(c, Dd().cardio.minutos + s * 5);
+      else if (/^kgs\d$/.test(c)) poner(c, (x.cargasKg[+c.slice(3)] || 0) + s * B.paso);
       else if (c === 'kg') poner(c, x.cargaKg ? x.cargaKg + s * B.paso : (s > 0 ? (B.kg0 || B.paso) : 0));
       else if (c === 'desc') poner(c, x.descansoSeg + s * 15);
       else if (c === 'rep') poner(c, x.conteo === 'por_tiempo' ? x.segundos + s * 5 : x.repeticiones + s);
@@ -468,18 +501,24 @@
       if (d.v === 'rango') x.repeticionesHasta = x.repeticiones + 2;
       cambio();
     },
-    vari: function (d) { X().variante = d.v || null; cambio(); },
+    vari: function (d) {   // T50: serie por serie arranca con el peso del ejercicio en todas; al salir, queda el de la primera
+      var x = X(), B = EJ[x.ejercicioId], k0; x.variante = d.v || null;
+      if (x.variante === 'por_serie') { k0 = x.cargaKg || B.kg0 || B.paso; x.cargasKg = Array.from({ length: x.series }, function () { return k0; }); x.cargaKg = k0; } else delete x.cargasKg;
+      cambio();
+    },
+    detX: function () { S.ed.det = false; S.ed.notaEd = false; },
+    sesVer: function (d) { S.hoja = { t: 'ses', i: +d.i }; },
     tog: function (d) { var x = X(), dd = Dd(); if (d.c === 'act') dd.activacion.activa = !dd.activacion.activa; else if (d.c === 'car') dd.cardio.activo = !dd.cardio.activo; else x[d.c] = !x[d.c]; cambio(); },
     carmaq: function () { var m = ['Cinta', 'Bici', 'Elíptico', 'Remo'], c = Dd().cardio; c.equipo = m[(m.indexOf(c.equipo) + 1) % m.length]; cambio(); },
     mover: function (d) { var ex = Dd().ejercicios, i = S.ed.sel, j = i + (+d.d); if (j < 0 || j >= ex.length) return true; var t = ex[i]; ex[i] = ex[j]; ex[j] = t; S.ed.sel = j; ex[ex.length - 1].unidoAlSiguiente = false; cambio(); },
-    quitar: function () { var ex = Dd().ejercicios; ex.splice(S.ed.sel, 1); S.ed.sel = Math.max(0, Math.min(S.ed.sel, ex.length - 1)); if (ex.length) ex[ex.length - 1].unidoAlSiguiente = false; S.ed.notaEd = false; cambio(); },
+    quitar: function () { var ex = Dd().ejercicios; S.ed.det = false; ex.splice(S.ed.sel, 1); S.ed.sel = Math.max(0, Math.min(S.ed.sel, ex.length - 1)); if (ex.length) ex[ex.length - 1].unidoAlSiguiente = false; S.ed.notaEd = false; cambio(); },
     cambiar: function () { S.hoja = { t: 'ej', modo: 'cambiar', g: EJ[X().ejercicioId].g }; },
     agregar: function () { var tiene = Dd().ejercicios.map(function (x) { return EJ[x.ejercicioId].g; }), g = VP.GRUPOS.filter(function (q) { return tiene.indexOf(q) < 0; })[0] || VP.GRUPOS[0]; S.hoja = { t: 'ej', modo: 'agregar', g: g }; },
     grupo: function (d) { S.hoja.g = d.v; S.hoja.q = ''; },
     elegir: function (d) {
       var ex = Dd().ejercicios, v;
       if (S.hoja.modo === 'cambiar') { v = X(); ex[S.ed.sel] = VP.ej(d.k, { series: v.series, enVersionCorta: v.enVersionCorta, unidoAlSiguiente: v.unidoAlSiguiente }); }
-      else { ex.push(VP.ej(d.k)); S.ed.sel = ex.length - 1; }
+      else { ex.push(VP.ej(d.k)); S.ed.sel = ex.length - 1; S.ed.det = TEL(); }   // T50: en el teléfono, se abre el ejercicio recién agregado
       S.hoja = null; S.ed.notaEd = false; cambio();
     },
     notaEd: function () { var x = X(); S.ed.notaEd = true; S.ed.notaTxt = x.indicacion || (T2.miInd && T2.miInd(x.ejercicioId)) || EJ[x.ejercicioId].ind; },
@@ -495,7 +534,7 @@
       if (T2.miInd) r.dias.forEach(function (d) { d.ejercicios.forEach(function (x) { var mi = T2.miInd(x.ejercicioId); if (!x.indicacion && mi) { x.indicacion = mi; x.indicacionPor = S.persona; } }); });   // mi indicación de siempre viaja firmada
       D.rutinas.forEach(function (x) { if (x.socioEvoId === s.socioEvoId && x.estado !== 'reemplazada') x.estado = 'reemplazada'; });
       D.rutinas.push({ id: 'rut_n' + (++nid), socioEvoId: s.socioEvoId, sedeId: s.sedeId, personaId: S.persona, fecha: hoy(), vigenteHasta: mas(hoy(), H.sem * 7), estado: 'firmada', creadoPor: S.persona, creadoEn: e.t0, firmadaEn: ahora, titulo: r.titulo, origen: r.origen, dias: r.dias, nota: (H.nota || '').trim() ? { texto: H.nota.trim(), personaId: S.persona, fecha: hoy() } : null });
-      if (H.mia) D.plantillas.push({ id: 'pla_n' + (++nid), personaId: S.persona, titulo: r.titulo, creadoEn: ahora, dias: clon(r.dias).map(function (d) { d.ejercicios.forEach(function (x) { x.cargaKg = null; }); return d; }) });
+      if (H.mia) D.plantillas.push({ id: 'pla_n' + (++nid), personaId: S.persona, titulo: r.titulo, creadoEn: ahora, dias: clon(r.dias).map(function (d) { d.ejercicios.forEach(function (x) { x.cargaKg = null; sinKgs(x); }); return d; }) });
       if (!asig(s)) D.asignaciones.push({ id: 'asi_n' + (++nid), socioEvoId: s.socioEvoId, sedeId: s.sedeId, personaId: S.persona, desde: hoy(), hasta: null, origen: 'alta_tomada', creadoPor: S.persona, creadoEn: ahora });
       pedidosDe(s).forEach(function (p) { if (p.estado !== 'cerrado' && p.tipo === 'cambio_rutina') { p.estado = 'cerrado'; p.cerradoEn = ahora; p.cierre = 'cambie_la_rutina'; p.personaId = S.persona; } });
       var rv = revDe(s); if (rv) { rv.estado = 'cerrada'; rv.resultado = 'rutina_ajustada'; rv.personaId = S.persona; rv.cerradoEn = ahora; }
@@ -521,8 +560,8 @@
   document.addEventListener('change', function (ev) {   // en la computadora los valores también se escriben
     var t = ev.target; if (!t.dataset || !t.dataset.in || !S.ed) return;
     var v = parseFloat(String(t.value).replace(',', '.'));
-    if (isNaN(v)) v = 0; if (t.dataset.in !== 'kg' && v <= 0 && t.dataset.in !== 'desc') { render(); return; }
-    poner(t.dataset.in, v); render();
+    if (isNaN(v)) v = 0; if (!/^kg/.test(t.dataset.in) && v <= 0 && t.dataset.in !== 'desc') { if (pintando) setTimeout(render, 0); else render(); return; }
+    poner(t.dataset.in, v); if (pintando) setTimeout(render, 0); else render();   // T50: si el cambio llega al borrar el campo (blur durante el pintado), se pinta después
   });
   document.addEventListener('keydown', function (ev) {
     if (!S.persona && S.pinDe) {
@@ -568,7 +607,7 @@
   function pintarDemo() {
     function seg(a, vs, act) { return '<div class="seg">' + vs.map(function (v) { return '<button class="' + (act === v[0] ? 'on' : '') + '" data-a="' + a + '" data-v="' + v[0] + '" aria-pressed="' + (act === v[0]) + '">' + v[1] + '</button>'; }).join('') + '</div>'; }
     var p = DEMO.prueba, o = '<div class="hh"><h2>Demo · versión ' + V + '</h2><button class="btn" data-a="demo">Cerrar</button></div>';
-    o += '<span class="lbl">Forma</span>' + seg('dForma', [['auto', 'Según la ventana'], ['tablet', 'Tablet 1024 × 768'], ['pc', 'Computadora']], DEMO.forma);
+    o += '<span class="lbl">Forma</span>' + seg('dForma', [['auto', 'Según la ventana'], ['tel', 'Teléfono 390 × 844'], ['tablet', 'Tablet 1024 × 768'], ['pc', 'Computadora']], DEMO.forma);
     o += '<span class="lbl">Tema (los dos de Viva Gestión)</span>' + seg('dTema', [['oscuro', 'Oscuro'], ['claro', 'Claro']], DEMO.tema);
     o += '<span class="lbl">La sesión se cierra sola a</span>' + seg('dCierre', [['180', '3 minutos'], ['20', '20 segundos']], String(DEMO.cierre));
     o += '<span class="lbl">Prueba de los 5 minutos</span><p>' + (p ? (p.t0 ? 'Corriendo: ' + reloj(Date.now() - p.t0) + '. Para al firmar.' : 'Lista. El reloj arranca cuando el profe abre a Valentina desde Por hacer y para cuando firma.') : 'Deja la demo como recién abierta, con Valentina (alta de ayer) sin rutina.') + '</p><div class="fl"><button class="btn pri" data-a="dPrueba">' + (p ? 'Cancelar la prueba' : 'Preparar la prueba') + '</button><button class="tg' + (DEMO.reloj ? ' on' : '') + '" data-a="dReloj" role="switch" aria-checked="' + DEMO.reloj + '"><span class="sw' + (DEMO.reloj ? ' on' : '') + '"><i></i></span>Reloj a la vista</button></div>';
@@ -577,12 +616,18 @@
     o += '<span class="lbl">Qué es simulado</span><ul><li>El ingreso: en Viva lo resuelve Viva Gestión (usuario, PIN y tablet compartida). Acá, una lista inventada y un PIN de demo.</li><li>El menú: en Viva Gestión, Rutinas es una pestaña más entre las suyas.</li><li>Socios, asignaciones, rutinas, pedidos y máquinas: inventados, con la forma que pasó Viva Gestión.</li><li>Lo marcado "de Vivapp": hoy no hay canal entre Vivapp y Viva Gestión.</li><li>La base de Viva, los ejercicios y las indicaciones: los escribió el prototipo; ningún profe los validó.</li></ul>';
     $('#demo').innerHTML = o;
   }
+  function barra(tel) {   // T50: en el teléfono, los cuatro lugares van abajo, al alcance del pulgar (la barra de Viva Gestión)
+    var b = $('#barra'), m = $('#menu'), esp = m.querySelector('.esp');
+    Array.prototype.forEach.call(document.querySelectorAll('.mi'), function (n) { if (tel && n.parentNode !== b) b.appendChild(n); else if (!tel && n.parentNode !== m) m.insertBefore(n, esp); });
+    b.hidden = !tel || m.hidden;
+  }
   function forma() {
-    var w = innerWidth, hh = innerHeight, f = DEMO.forma, app = $('#app'), marco = f === 'tablet' && (w > 1060 || hh > 800), pc = (f === 'pc' && w >= 1100) || (f === 'auto' && w >= 1180);
-    app.classList.toggle('pc', pc); app.classList.toggle('tab', !pc);
+    var w = innerWidth, hh = innerHeight, f = DEMO.forma, app = $('#app'), tel = f === 'tel' || (f === 'auto' && w < 700), marco = (f === 'tablet' && (w > 1060 || hh > 800)) || (f === 'tel' && (w > 430 || hh > 932)), pc = !tel && ((f === 'pc' && w >= 1100) || (f === 'auto' && w >= 1180));
+    app.classList.toggle('pc', pc); app.classList.toggle('tel', tel); document.body.classList.toggle('btel', tel && !marco); app.classList.toggle('tab', !pc && !tel);
     document.body.classList.toggle('enmarco', marco);
     document.documentElement.classList.toggle('claro', DEMO.tema === 'claro');
-    app.style.zoom = marco ? Math.min(1, (w - 40) / 1044, (hh - 40) / 788).toFixed(4) : '';
+    app.style.zoom = marco ? (tel ? Math.min(1, (hh - 40) / 864) : Math.min(1, (w - 40) / 1044, (hh - 40) / 788)).toFixed(4) : '';
+    barra(tel);
   }
   var AD = {
     demo: function () { var d = $('#demo'); d.hidden = !d.hidden; if (!d.hidden) pintarDemo(); return true; },

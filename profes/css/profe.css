@@ -312,3 +312,124 @@ button.se:last-child{border-bottom:none}
 .cval{flex:1;min-width:0;height:52px;border:1px solid var(--exito);border-radius:8px;background:var(--fondo);font-size:24px;font-weight:800;color:var(--texto);font-variant-numeric:tabular-nums}
 .cval.hueco{border:1px dashed var(--borde);color:var(--tenue);font-weight:500}
 .ant{color:var(--aviso)}
+
+/* T50 · el teléfono del profe (390 × 844): una columna por pantalla, la barra de Viva Gestión abajo, lo principal al alcance del pulgar. No es la tablet achicada */
+.barra,.tsolo{display:none}
+.app.tel{flex-direction:column}
+.enmarco .app.tel{width:390px;height:844px;border-radius:40px;border-width:12px}
+.tel .menu{width:auto;flex-direction:row;align-items:center;gap:6px;padding:6px 10px;padding-top:max(6px,env(safe-area-inset-top));border-right:none;border-bottom:1px solid var(--borde);overflow:visible;text-align:left}
+.tel .menu .logo{height:18px;margin-right:4px}
+.tel .msede,.tel .menu>.lbl{display:none}
+.tel .menu .btn,.tel .menu #demoFab,.tel .menu>button:not(.mi){min-height:44px;width:auto;padding:0 10px;font-size:13px}
+.tel .quien1 .av{width:36px;height:36px;font-size:13px}
+.tel .reloj{font-size:15px}
+.tel .barra:not([hidden]){display:grid;grid-template-columns:repeat(4,1fr);flex:none;background:var(--panel);border-top:1px solid var(--borde);padding:4px 4px max(4px,env(safe-area-inset-bottom));order:3}
+.tel .barra .mi{min-height:56px;font-size:12px;text-align:center;padding:4px 2px;box-shadow:none}
+.tel .barra .mi.on{box-shadow:inset 0 3px 0 var(--acento)}
+.tel .barra .punto{position:absolute;top:4px;right:6px;margin:0}
+.tel main{flex:1;min-height:0}
+.tel .tsolo{display:flex}
+.tel .v{padding:12px 12px 16px;gap:12px;overflow-y:auto}
+.tel .v>*{flex-shrink:0}
+.tel .cols{display:flex;flex-direction:column;gap:12px;flex:none}
+.tel .v.hacer{flex-direction:column;gap:12px}
+.tel .col{overflow:visible;padding-bottom:0;flex:none}
+.tel h1{font-size:24px}
+.tel .tit{flex-wrap:wrap;gap:2px 10px}
+.tel .cab{flex-wrap:wrap;gap:8px}
+.tel .cab .ft{flex:1 1 180px;min-width:0}
+.tel .resp{max-width:none;flex:1 1 100%;align-items:flex-start}
+.tel .resp .lbl,.tel .resp .chs{justify-content:flex-start}
+.tel .ban{flex-wrap:wrap}
+.tel .ban .ft{flex:1 1 100%}
+.tel .rh{flex-wrap:wrap}
+.tel .rh .ft{flex:1 1 100%}
+.tel .exl{padding-left:0}
+.tel .fila{flex-wrap:wrap;min-height:72px}
+.tel .fila .ft{flex:1;min-width:0}
+.tel .fila .btn{min-width:0}
+.tel .seg button{white-space:normal;line-height:1.15;padding:4px 6px;font-size:13px}
+.tel .se{min-height:52px}
+/* Armar: la lista del día y, al tocar un ejercicio, su pantalla */
+.tel .v.arm{overflow:hidden;padding-bottom:0}
+.tel .arm .cols{flex:1;min-height:0}
+.tel .arm .izq{flex:1;min-height:0;overflow:hidden}
+.tel .arm .det,.tel .arm .para,.tel .cab [data-a=firmar],.tel .guard{display:none}
+.tel .arm.endet .cab,.tel .arm.endet .izq{display:none}
+.tel .arm.endet .det{display:flex;flex:1;min-height:0;overflow-y:auto;padding-bottom:12px}
+.tel .arm.endet .det>*{flex-shrink:0}
+.tel .dias{overflow-x:auto}
+.tel .dbtn{min-width:56px;flex:none}
+.tel .dh{flex-wrap:wrap}
+.tel .tfirma{flex:none;padding:8px 0 12px;background:var(--fondo)}
+.tel .tfirma .btn,.tel .tvolver{width:100%}
+.tel .tvolver{position:sticky;bottom:0;z-index:2;justify-content:center;box-shadow:0 -12px 16px var(--fondo)}
+.dvolver{align-items:center;gap:10px} .dvolver .muted{font-size:14px}
+.tel .dt{flex-wrap:wrap}
+.tel .dt .ft{flex:1;min-width:0}
+.tel .stps{grid-template-columns:1fr 1fr}
+.tel .stpr .pm{width:44px}
+.tel .stpv{font-size:22px}
+.tel .seg.vari{display:grid;grid-template-columns:1fr 1fr}
+.tel .seg.vari button{border-bottom:1px solid var(--borde)}
+.tel .togs{grid-template-columns:1fr}
+.tel .acc .btn{min-height:48px}
+/* Hojas: la pantalla entera, el botón principal abajo */
+.tel .hoja{align-items:stretch}
+.tel .hc,.tel .hc.gr{width:100%;height:100%;max-height:100%;border-radius:0;border:none;padding:12px 12px max(12px,env(safe-area-inset-bottom))}
+.tel .hh{flex-wrap:wrap}
+.tel .hh h2{font-size:19px;flex:1 1 160px}
+.tel .ejl{grid-template-columns:1fr}
+.tel .seg.gru{overflow-x:auto}
+.tel .seg.gru button{flex:none;min-width:84px}
+.tel .fg{grid-template-columns:1fr}
+.tel .hf{flex-direction:column;align-items:stretch;gap:8px}
+.tel .hf .btn{width:100%}
+.tel .ftit input{font-size:16px}
+/* Entrar */
+.tel .espera{justify-content:flex-start;padding:84px 16px 20px;overflow-y:auto;gap:14px}
+.tel .esph{top:16px;left:16px;right:16px}
+.tel .esph .logo{height:24px}
+.tel .espera h1{font-size:24px}
+.tel .quien{grid-template-columns:1fr;width:100%}
+.tel .quien button{min-height:64px;font-size:17px}
+.tel .pad{grid-template-columns:repeat(3,1fr);width:100%;max-width:340px}
+.tel .pad button{height:64px}
+/* Avisos y panel de demo */
+.tel .toast,.tel #aviso{bottom:84px;width:calc(100% - 24px);max-width:none;box-sizing:border-box}
+.tel .demo,.demo.tel{left:8px;top:8px;width:calc(100% - 16px)}
+/* El detalle de una sesión */
+.ver{font-size:14px;color:var(--acento);white-space:nowrap}
+.sesr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;flex:none}
+.sesr>span{display:flex;flex-direction:column;gap:2px;background:var(--fondo);border:1px solid var(--borde);border-radius:10px;padding:8px 10px}
+.sesr b{font-size:17px;font-variant-numeric:tabular-nums}
+.tel .sesr{grid-template-columns:1fr 1fr}
+.sesd{flex:none;gap:8px}
+.sert{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+.sert th{font-size:12px;font-weight:600;color:var(--tenue);text-align:left;padding:4px 6px 6px 0;border-bottom:1px solid var(--borde)}
+.sert td{padding:8px 6px 8px 0;border-bottom:1px solid var(--borde)}
+.sert tr:last-child td{border-bottom:none}
+/* La prueba con Juanjo (Uso real), en su ficha */
+.prueba{border-style:dashed;flex:none}
+.pf{display:flex;align-items:center;gap:12px;padding:6px 0}
+.pf .ft{flex:1;min-width:0}
+.tel .pf{flex-wrap:wrap} .tel .pf .btn{width:100%}
+#uTxtF{min-height:64px}
+.kgss{margin-top:2px}
+.tel .stpv{background:var(--fondo);border-color:var(--borde)}
+.tel .stpv:focus{border-color:var(--acento);outline:none}
+.tel .stpv.txt{font-size:12px}
+.tel .menu #opBtn{position:static;width:auto;flex:none;z-index:auto;margin:0;padding:0 10px}
+.tel .quien1 b{display:none}
+.tel .v .col{flex:none!important;width:100%}
+.tel .hc,.tel .hc.gr{box-sizing:border-box}
+.tel .seg.gru{display:grid;grid-template-columns:repeat(3,1fr);overflow:visible}
+.tel .seg.gru button{min-width:0;border-bottom:1px solid var(--borde)}
+.tel .v.arm .izq{flex:1 1 0!important;min-height:0}
+.tel .v.arm.endet .det{flex:1 1 0!important;min-height:0}
+.tel .hoja{z-index:60}
+.btel #demoFab{left:12px;bottom:max(12px,env(safe-area-inset-bottom));top:auto}
+.btel>#opBtn{right:12px;bottom:max(12px,env(safe-area-inset-bottom))}
+.tel .espera{padding-bottom:76px}
+.tel .tvolver{align-items:center}
+.tel .quien button{min-height:56px}

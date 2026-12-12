@@ -100,7 +100,6 @@
   // Enumerados: clave en snake_case y un mapa para mostrarla, como en Viva Gestión.
   var OBJETIVO = { sentirme_bien: 'Sentirme bien', estar_en_forma: 'Estar en forma', ganar_musculo: 'Ganar músculo', verme_mejor: 'Verme mejor', mejorar_rendimiento: 'Mejorar mi rendimiento' };
   var EXPERIENCIA = { arranco: 'Recién arranca', retomo: 'Retoma', habitual: 'Entrena hace un tiempo', avanzado: 'Entrena hace años' };
-  var CIERRE = { liviana: 'Liviana', justa: 'Justa', al_limite: 'Al límite' };
   var VIA = { recepcion: 'recepción', app: 'la app' };
 
   // El ejercicio dentro de la rutina: la estructura que Viva Gestión espera de Vivapp (§ 8 de su respuesta).
@@ -136,13 +135,13 @@
   });
 
   // Sesiones que el socio registró en Entrenar (Vivapp, declarado). Guiada: cuánto completó, cómo terminó y sus cargas. Voy solo: solo que entrenó.
-  function sesiones(T0, dias, n, cada, cortas, solos, cierres) {
+  function sesiones(T0, dias, n, cada, cortas, solos) {
     var out = [], i, cargas = {};
     Object.keys(cortas).forEach(function (k) { cargas[K[k] || k] = cortas[k]; });
     for (i = 0; i < n; i++) {
-      var d = dias[i % dias.length], solo = solos.indexOf(i) >= 0, s = { fecha: ymd(T0 - Math.round((n - i) * cada) * DIA), dia: d.clave, modo: solo ? 'voy_solo' : 'guiada', hechos: null, de: null, minutos: null, cierre: null, cargasKg: null };
+      var d = dias[i % dias.length], solo = solos.indexOf(i) >= 0, s = { fecha: ymd(T0 - Math.round((n - i) * cada) * DIA), dia: d.clave, modo: solo ? 'voy_solo' : 'guiada', hechos: null, de: null, minutos: null, cargasKg: null };
       if (!solo) {
-        s.de = d.ejercicios.length; s.hechos = i % 4 === 3 ? Math.max(1, s.de - 1) : s.de; s.minutos = 44 + (i * 7) % 15; s.cierre = cierres[i % cierres.length]; s.cargasKg = {};
+        s.de = d.ejercicios.length; s.hechos = i % 4 === 3 ? Math.max(1, s.de - 1) : s.de; s.minutos = 44 + (i * 7) % 15; s.cargasKg = {};
         d.ejercicios.forEach(function (x) { var c = cargas[x.ejercicioId]; if (c) { var paso = EJ[x.ejercicioId].paso || 2.5, veces = Math.floor(i / dias.length); s.cargasKg[x.ejercicioId] = Math.min(c[1], c[0] + paso * Math.floor(veces * c[2])); } });
       }
       out.push(s);
@@ -227,7 +226,7 @@
     asignar(470112, LUCAS, 0, 'voluntario'); por(470112).vivapp.betaDesde = f(0);
     asignar(465540, LUCAS, 20, 'voluntario'); por(465540).vivapp.betaDesde = f(-20); por(465540).sueleVenir = 'lun, mié y vie, de 7 a 8';
     var rGus = rutina(465540, LUCAS, 19, 8, 'Torso y piernas', { tipo: 'profe' }, [dia('A', [['pressbanco', { cargaKg: 20 }], ['remo', { cargaKg: 50 }], ['press', { cargaKg: 12 }], 'plancha'], [0, 1, 2, 3]), dia('B', [['prensa', { cargaKg: 140 }], ['femoral', { cargaKg: 35 }], ['hip', { cargaKg: 60 }], 'crunch'], [0, 1, 2, 3]), dia('C', [['smith', { cargaKg: 50 }], ['jalon', { cargaKg: 50 }], 'laterales', 'deadbug'], [0, 1, 2, 3])]);
-    por(465540).vivapp.sesiones = sesiones(T0, rGus.dias, 6, 2.7, { pressbanco: [20, 22, 0.5], prensa: [140, 150, 0.5], smith: [50, 55, 0.5] }, [], ['justa', 'liviana']);
+    por(465540).vivapp.sesiones = sesiones(T0, rGus.dias, 6, 2.7, { pressbanco: [20, 22, 0.5], prensa: [140, 150, 0.5], smith: [50, 55, 0.5] }, []);
     asignar(506611, LUCAS, 190, 'alta_tomada'); rutina(506611, LUCAS, 52, 8, 'Retomo', { tipo: 'base', id: 'ret3-gen', fase: 1 }, base('ret3-gen').d());
     por(506611).estadoPlan = 'pausa'; por(506611).planDesde = f(-6); por(506611).planHasta = f(24);
     A.push({ id: 'asi' + (++na), socioEvoId: 508300, sedeId: 'SAR', personaId: LUCAS, desde: f(-175), hasta: f(-4), origen: 'alta_tomada', creadoPor: LUCAS, creadoEn: T0 - 175 * DIA });   // la baja cierra la asignación
@@ -239,11 +238,11 @@
     // Cuándo suele venir: lo calcula Viva Gestión con las entradas de días anteriores (molinete, con 3 a 27 h de atraso). null si todavía no alcanza
     [[498120, 'lun, mié y vie, de 18 a 20'], [511320, 'mar y jue, de 8 a 9'], [509877, 'lun a vie, de 20 a 22'], [487655, 'lun, mar, jue y sáb, de 7 a 8'], [495001, 'mar y vie, de 10 a 11'], [512020, 'lun y mié, de 17 a 18']].forEach(function (p) { por(p[0]).sueleVenir = p[1]; });
     [[512044, -1, '10:12'], [512047, -1, '19:40'], [512012, -2, '18:05']].forEach(function (p) { por(p[0]).ultimaEntrada = { fecha: f(p[1]), hora: p[2] }; });
-    por(498120).vivapp.sesiones = sesiones(T0, rPaula.dias, 9, 2, { sentadilla: [14, 16, 0.5], puente: [5, 10, 0.5], remo: [37.5, 42.5, 1], jalon: [42.5, 45, 0.5], pecho: [27.5, 30, 0.5], curlmaq: [17.5, 20, 0.5], press: [8, 10, 0.5], curl: [8, 10, 0.5] }, [4], ['justa', 'justa', 'liviana', 'al_limite']);
-    por(511320).vivapp.sesiones = sesiones(T0, rCarla.dias, 8, 3.2, { prensa: [40, 60, 1], pecho: [15, 20, 1], remoapoyo: [20, 25, 1], jalon: [22.5, 27.5, 1], pressmaq: [10, 12.5, 1], femoral: [20, 25, 1] }, [2, 6], ['justa', 'liviana', 'justa']);
-    por(509877).vivapp.sesiones = sesiones(T0, rJulian.dias, 12, 4.3, { prensa: [60, 100, 1], pecho: [25, 40, 1], jalon: [30, 45, 1], remoapoyo: [30, 40, 1], extension: [25, 35, 1], hip: [30, 50, 1] }, [], ['justa', 'al_limite', 'justa', 'justa']);
-    por(487655).vivapp.sesiones = sesiones(T0, rDiego.dias, 10, 2.6, { pressbanco: [14, 18, 0.5], remo: [45, 50, 0.5], prensa: [120, 140, 1], pecho: [40, 45, 0.5], smith: [40, 50, 0.5] }, [1, 2, 5, 6, 8], ['justa']);
-    por(495001).vivapp.sesiones = sesiones(T0, rHugo.dias, 6, 5, { smith: [20, 30, 1], prensa: [60, 80, 1] }, [0, 3], ['liviana', 'justa']);
+    por(498120).vivapp.sesiones = sesiones(T0, rPaula.dias, 9, 2, { sentadilla: [14, 16, 0.5], puente: [5, 10, 0.5], remo: [37.5, 42.5, 1], jalon: [42.5, 45, 0.5], pecho: [27.5, 30, 0.5], curlmaq: [17.5, 20, 0.5], press: [8, 10, 0.5], curl: [8, 10, 0.5] }, [4]);
+    por(511320).vivapp.sesiones = sesiones(T0, rCarla.dias, 8, 3.2, { prensa: [40, 60, 1], pecho: [15, 20, 1], remoapoyo: [20, 25, 1], jalon: [22.5, 27.5, 1], pressmaq: [10, 12.5, 1], femoral: [20, 25, 1] }, [2, 6]);
+    por(509877).vivapp.sesiones = sesiones(T0, rJulian.dias, 12, 4.3, { prensa: [60, 100, 1], pecho: [25, 40, 1], jalon: [30, 45, 1], remoapoyo: [30, 40, 1], extension: [25, 35, 1], hip: [30, 50, 1] }, []);
+    por(487655).vivapp.sesiones = sesiones(T0, rDiego.dias, 10, 2.6, { pressbanco: [14, 18, 0.5], remo: [45, 50, 0.5], prensa: [120, 140, 1], pecho: [40, 45, 0.5], smith: [40, 50, 0.5] }, [1, 2, 5, 6, 8]);
+    por(495001).vivapp.sesiones = sesiones(T0, rHugo.dias, 6, 5, { smith: [20, 30, 1], prensa: [60, 80, 1] }, [0, 3]);
     MAQUINAS['SAR-13'].fueraDesde = T0 - 3 * DIA;
 
     return {
@@ -273,5 +272,5 @@
     };
   }
 
-  window.VP = { DIA: DIA, SEDE: SEDE, PERSONAS: PERSONAS, MAQUINAS: MAQUINAS, GRUPOS: GRUPOS, EJ: EJ, LIB: LIB, BIB: BIB, sumar: sumar, s: s, BASE: BASE, OBJETIVO: OBJETIVO, EXPERIENCIA: EXPERIENCIA, CIERRE: CIERRE, VIA: VIA, ymd: ymd, ej: ej, dia: dia, crear: crear };
+  window.VP = { DIA: DIA, SEDE: SEDE, PERSONAS: PERSONAS, MAQUINAS: MAQUINAS, GRUPOS: GRUPOS, EJ: EJ, LIB: LIB, BIB: BIB, sumar: sumar, s: s, BASE: BASE, OBJETIVO: OBJETIVO, EXPERIENCIA: EXPERIENCIA, VIA: VIA, ymd: ymd, ej: ej, dia: dia, crear: crear };
 })();

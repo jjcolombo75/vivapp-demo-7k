@@ -42,12 +42,13 @@
       const ex = d.ex.map(x => {
         const k = 'r_' + x.id, tiempo = x.con === 'por_tiempo', reps = tiempo ? x.seg : x.con === 'rango' ? x.repH : x.rep, kg = x.kg != null ? x.kg : null;
         const tip = x.base || x.ind || '', cl = (x.claves || []).filter(Boolean);
-        lib[k] = { n:x.n, grupo:x.g, mus:(MUS_G[x.g] || []).slice(), sec:[], tip:tip, sug:'', sets:Array.from({ length:Math.max(1, x.sr) }, () => ['—', kg != null ? String(kg) : '', String(reps || '')]), cues:[cl[0] || tip, cl[1] || cl[0] || tip] };
+        lib[k] = { n:x.n, grupo:x.g, mus:(MUS_G[x.g] || []).slice(), sec:[], tip:tip, sug:'', sets:Array.from({ length:Math.max(1, x.sr) }, (_, j) => ['—', x.kgS && x.kgS[j] != null ? String(x.kgS[j]) : kg != null ? String(kg) : '', String(reps || '')]), cues:[cl[0] || tip, cl[1] || cl[0] || tip] };
         const v = { desc:x.desc };
         if (tiempo) Object.assign(v, { obj:'tiempo', seg:true });
         else if (x.con === 'rango') Object.assign(v, { obj:'rango', rango:[x.rep, x.repH] });
         else if (x.con === 'las_que_salgan') Object.assign(v, { obj:'amrap' });
-        if (x.vari === 'sube' && kg != null && x.paso) Object.assign(v, { esq:'asc', kgs:Array.from({ length:x.sr }, (_, j) => kg + j * x.paso) });
+        if (x.kgS && x.kgS.length) v.kgs = Array.from({ length:x.sr }, (_, j) => x.kgS[Math.min(j, x.kgS.length - 1)]);   // T50: el peso de cada serie, como lo indicó el profe (la pirámide)
+        else if (x.vari === 'sube' && kg != null && x.paso) Object.assign(v, { esq:'asc', kgs:Array.from({ length:x.sr }, (_, j) => kg + j * x.paso) });
         else if (x.vari === 'baja_ultima' && kg != null && x.paso) v.kgs = Array.from({ length:x.sr }, (_, j) => j === x.sr - 1 ? Math.max(0, kg - x.paso) : kg);
         else if (x.vari) v.nota = x.vari === 'sube' ? 'Subí el peso en cada serie.' : 'En la última serie, bajá el peso.';
         if (kg == null && x.kg0) v.pideKg = true;   // "carga a probar": la caja la pide en la primera serie
@@ -171,8 +172,11 @@
       perfil:OB.hecho ? { objetivos:(r.obj || OBJ).map(k => OBJ_P[k]).filter(Boolean), experiencia:r.exp || 'retomo', diasPorSemana:META_SEM } : null, onboardingEn:USO.obEn || null,
       entradas:(USO.ent || []).slice(),
       sesiones:(USO.ses || []).map(s => { const c = {}; (s.ej || []).forEach(e => { const kg = Math.max.apply(null, e.series.map(x => x.kg || 0)); if (e.k && e.k.indexOf('r_') === 0 && kg > 0) c[e.k.slice(2)] = kg; });
-        return { fecha:s.fecha, dia:s.dk, modo:s.modo === 'solo' ? 'voy_solo' : 'guiada', hechos:s.modo === 'solo' ? null : (s.ej || []).length, de:s.modo === 'solo' ? null : s.de || (s.ej || []).length, minutos:s.min || null, cierre:s.cierre || null, cargasKg:s.modo === 'solo' ? null : c }; }) };
+        return { fecha:s.fecha, dia:s.dk, modo:s.modo === 'solo' ? 'voy_solo' : 'guiada', hechos:s.modo === 'solo' ? null : (s.ej || []).length, de:s.modo === 'solo' ? null : s.de || (s.ej || []).length, minutos:s.min || null, cargasKg:s.modo === 'solo' ? null : c,
+          // T50: cada ejercicio con sus series [kg, repeticiones, segundos, hora del Listo] y la hora de inicio y de fin (corto, para que el enlace entre en WhatsApp)
+          ini:usoHM(s.ini), fin:usoHM(s.fin), ej:s.modo === 'solo' ? null : (s.ej || []).filter(e => e.k && e.k.indexOf('r_') === 0).map(e => ({ id:e.k.slice(2), n:e.n, series:(e.series || []).map(x => [typeof x.kg === 'number' ? x.kg : null, typeof x.reps === 'number' ? x.reps : null, typeof x.seg === 'number' && x.seg > 0 ? x.seg : null, usoHM(x.hora)]) })) }; }) };
   }
+  const usoHM = t => typeof t === 'number' && isFinite(t) ? new Date(t).toTimeString().slice(0, 5) : null;
   const usoBase = () => location.origin + location.pathname.replace(/index\.html$/, '');
 
   // ---- La bitácora: "Anotar", flotante, solo con el modo encendido. Guarda sola la pantalla y el momento ----

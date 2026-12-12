@@ -70,7 +70,7 @@
         return { k: d.clave, n: nomDia(d), act: { on: !!(d.activacion && d.activacion.activa), min: d.activacion ? d.activacion.minutos : 0 }, car: { on: !!(d.cardio && d.cardio.activo), eq: d.cardio ? d.cardio.equipo : '', min: d.cardio ? d.cardio.minutos : 0 },
           ex: d.ejercicios.map(function (x) {
             var b = EJ[x.ejercicioId], l = LIB[x.ejercicioId] || {}, ip = x.indicacionPor ? a.persona(x.indicacionPor) : null;
-            return { id: x.ejercicioId, n: b.n, g: b.g, sr: x.series, con: x.conteo, rep: x.repeticiones, repH: x.repeticionesHasta, seg: x.segundos, kg: x.cargaKg, paso: b.paso || 0, kg0: !!b.kg0,
+            return { id: x.ejercicioId, n: b.n, g: b.g, sr: x.series, con: x.conteo, rep: x.repeticiones, repH: x.repeticionesHasta, seg: x.segundos, kg: x.cargaKg, kgS: x.variante === 'por_serie' && x.cargasKg ? x.cargasKg.slice() : null, paso: b.paso || 0, kg0: !!b.kg0,
               vari: x.variante || null, desc: x.descansoSeg, corta: !!x.enVersionCorta, unido: !!x.unidoAlSiguiente, ind: x.indicacion || null, indPor: ip ? ip.nombre : null,
               base: b.ind || '', claves: (l.c || []).slice(0, 2), donde: a.donde(x.ejercicioId) };
           }) };
@@ -86,7 +86,7 @@
     var r = firmarOk(d, b);
     if (esJ) {
       tomar(); var P = paquete();
-      if (P) copiar(enlace(P), function () { a.toast('Firmada. Uso real: el enlace de la rutina quedó copiado para pegar en tu app.'); }, function () { a.toast('Firmada. Uso real: copiala desde el panel de demo.'); });
+      if (P) copiar(enlace(P), function () { a.toast('Firmada. Mandásela a Juanjo: “Mandarle la rutina”, acá abajo.'); }, function () { a.toast('Firmada. Mandásela a Juanjo: “Mandarle la rutina”, acá abajo.'); });
     }
     return r;
   };
@@ -98,6 +98,8 @@
     guardarLS(); poner(); a.render();
     return 'Listo: ' + o.sesiones.length + (o.sesiones.length === 1 ? ' sesión' : ' sesiones') + ' y ' + (o.entradas || []).length + (o.entradas && o.entradas.length === 1 ? ' entrada' : ' entradas') + ' de Juanjo.';
   }
+  // T50: la dirección del profe que prueba con Juanjo (?uso=1) enciende Uso real la primera vez; nunca pisa una elección hecha
+  if (/[?&]uso=1\b/.test(location.search) && U.on === undefined) { U.on = true; guardarLS(); }
   // En la copia instalable, abrir el enlace lo toma solo
   if (/#vivapp=/.test(location.hash)) { var o0 = decodificar(location.hash); if (o0 && o0.t === 'socio') { U.on = true; PEGA.msg = recibir(o0); } history.replaceState(null, '', location.pathname); }
 
@@ -145,6 +147,35 @@
     b.dataset.ok = '1'; b.textContent = 'Tocá de nuevo para borrar'; setTimeout(function () { if (b.isConnected) { b.dataset.ok = ''; b.textContent = 'Borrar lo guardado en este iPad'; } }, 4000);
     return false;
   }
+  // ---------- T50 · En la ficha de Juanjo, con Uso real: mandarle la rutina y pegar lo que manda su app (sin pasar por el panel de demo) ----------
+  // Es de la prueba, no del producto: en Viva Gestión la rutina y las sesiones viajan solas. En el teléfono, el enlace de Juanjo abre en el navegador,
+  // no en la app instalada: por eso se pega.
+  var PF = { abierto: false, msg: '' };
+  T2.alumnoPrueba = function (s) {
+    if (!U.on || s.socioEvoId !== JID) return '';
+    var r = a.rutFirmada(s), so = U.socio, ult = so && so.sesiones && so.sesiones.length ? so.sesiones.slice().sort(function (x, y) { return x.fecha < y.fecha ? 1 : -1; })[0] : null;
+    var o = '<div class="caja prueba"><span class="lbl">Prueba con Juanjo · sin servidor</span>';
+    o += '<div class="pf"><span class="ft"><b>Su rutina, para su app</b><span>' + (r ? 'Firmada por ' + h(a.nom(a.persona(r.personaId))) + ' el ' + a.fch(r.fecha) + '. Le llega como un enlace por WhatsApp.' : 'Todavía no le firmaste una rutina.') + '</span></span>' + (r ? '<button class="btn pri" data-a="uMandar">Mandarle la rutina</button>' : '') + '</div>';
+    o += '<div class="pf"><span class="ft"><b>Lo que hizo, desde su app</b><span>' + (so ? so.sesiones.length + (so.sesiones.length === 1 ? ' sesión' : ' sesiones') + (ult ? ', la última el ' + a.fch(ult.fecha) : '') + (so.copiado ? ' · te lo mandó el ' + a.fch(so.copiado.slice(0, 10)) + ' a las ' + so.copiado.slice(11, 16) : '') : 'Todavía nada. Cuando Juanjo te mande su enlace, copialo y tocá Pegar.') + '</span></span><button class="btn" data-a="uPegarF">Pegar lo que te mandó</button></div>';
+    if (PF.abierto) o += '<textarea id="uTxtF" rows="3" aria-label="El enlace que te mandó Juanjo" placeholder="Pegá acá el enlace que te mandó Juanjo"></textarea><button class="btn pri" data-a="uTomarF">Tomar</button>';
+    if (PF.msg) o += '<p role="status" class="fuente">' + h(PF.msg) + '</p>';
+    return o + '</div>';
+  };
+  a.A.uMandar = function () {
+    var P = paquete(); if (!P) return true;
+    var u = enlace(P), t = 'Juanjo: tu rutina de Viva, firmada por ' + P.firmo + '. Abrila con este enlace: ' + u;
+    PF.msg = '';
+    if (navigator.share) navigator.share({ text: t }).then(function () { PF.msg = 'Enviada.'; a.render(); }, function () {});
+    else copiar(u, function () { PF.msg = 'Copiada: pegala en WhatsApp para Juanjo.'; a.render(); }, function () { PF.msg = 'No se pudo copiar.'; a.render(); });
+    return true;
+  };
+  a.A.uPegarF = function () {
+    PF.msg = ''; var t = null;
+    try { if (navigator.clipboard && navigator.clipboard.readText) t = navigator.clipboard.readText(); } catch (e) { t = null; }
+    if (t && t.then) t.then(function (x) { var o = decodificar(x); if (o) { PF.msg = recibir(o); PF.abierto = false; } else { PF.abierto = true; PF.msg = 'Lo copiado no es el enlace de su app. Pegalo acá.'; } a.render(); }, function () { PF.abierto = true; a.render(); });
+    else PF.abierto = true;
+  };
+  a.A.uTomarF = function () { var o = decodificar(($('#uTxtF') || {}).value); PF.msg = o ? recibir(o) : 'Eso no es el enlace de su app.'; if (o) PF.abierto = false; };
   window.VPuso = { U: function () { return U; }, paquete: paquete, codificar: codificar, decodificar: decodificar, recibir: recibir };   // para las pruebas
 
   poner(); a.render();
