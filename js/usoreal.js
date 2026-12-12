@@ -6,7 +6,7 @@
    Bloques de la función principal (cargar.js): 012 corre antes que todo lo que lee la fecha (la fecha del encabezado sale en el 015); 996, después del escenario inicial (995). */
 //#bloque 012
   // T40 · Uso real: si está encendido, la app vive en la fecha de hoy. Un enlace con una rutina (#vivapp=…) lo enciende.
-  var USO_LS = 'vivapp.uso', USO_RUT = null, USO_ENTRA = null, USO_PEND = null;
+  var USO_LS = 'vivapp.uso', USO_RUT = null, USO_ENTRA = null, USO_PEND = null, USO_LS_ERR = false;
   var USO = (() => { try { return JSON.parse(localStorage.getItem(USO_LS)) || {}; } catch (e) { return {}; } })();
   function usoDec(t){
     const m = /vivapp=([A-Za-z0-9_-]+)/.exec(String(t || '')); if (!m) return null;
@@ -14,7 +14,7 @@
     try { return JSON.parse(decodeURIComponent(escape(atob(b)))); } catch (e) { return null; }
   }
   function usoEnc(o){ return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
-  function usoGuardarLS(){ try { localStorage.setItem(USO_LS, JSON.stringify(USO)); } catch (e) {} }
+  function usoGuardarLS(){ try { localStorage.setItem(USO_LS, JSON.stringify(USO)); USO_LS_ERR = false; } catch (e) { USO_LS_ERR = true; } }   // T-R v179: si el teléfono no pudo guardar, el panel lo dice
   if (/vivapp=/.test(location.hash || '')) {   // abierto desde el enlace de la app del profe (en Safari; la copia instalada lo recibe pegando)
     const o = usoDec(location.hash); try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
     if (o && o.t === 'rutina') { USO.on = true; USO_ENTRA = o; usoGuardarLS(); }
@@ -131,10 +131,10 @@
 
   // T-R v178 (item 2): empezar una sesión sin haber tocado "Pasé el molinete" anota la entrada de hoy sola y lo avisa en una línea. Atajo de la maqueta: en el producto la entrada llega de EVO.
   function usoPintar(){ [renderForma, renderHoy, renderAcc, renderToday, renderEntHoy, renderMuralHome, renderProg, renderSemana, renderAvisos, dmSync].forEach(f => { try { f(); } catch (e) {} }); }
-  function usoEntrada(){ const h = usoHoy(); USO.ent = USO.ent || []; if (USO.ent.includes(h)) return false; USO.ent.push(h); USO.ent.sort(); usoGuardarLS(); usoEntradas(); return true; }
+  function usoEntrada(por){ const h = usoHoy(); USO.ent = USO.ent || []; if (USO.ent.includes(h)) return false; USO.ent.push(h); USO.ent.sort(); usoGuardarLS(); usoEntradas(); usoLog('entrada', { dia:h, por:por || 'molinete' }); return true; }
   const salaStart0 = salaStart;
   salaStart = function(){
-    const nueva = USO.on && usoEntrada(); salaStart0.apply(this, arguments);
+    const nueva = USO.on && usoEntrada('sesion'); salaStart0.apply(this, arguments);
     if (nueva) { usoPintar(); toast('Anotamos tu entrada de hoy'); }
   };
   // ---- Guardar y aplicar ----
@@ -239,6 +239,7 @@
         '<button class="btn sm ghost" type="button" data-uso="profe">Copiar para el profe</button></div>' +
         '<div class="dmrow"><span class="dmk">Bitácora: ' + nb + (nb === 1 ? ' nota' : ' notas') + ' (botón "Anotar", abajo a la derecha)</span>' +
         '<button class="btn sm ghost" type="button" data-uso="bit">Copiar la bitácora</button></div>' +
+        '<div class="dmrow"><span class="dmk">' + usoLogTxt() + '</span></div>' +
         '<button class="btn sm ghost" type="button" data-uso="todo">Copiar todo lo de la prueba</button>' +
         '<button class="btn sm ghost" type="button" data-uso="borrar">Borrar lo guardado en este teléfono</button>' +
         '<span class="dmayu">Sigue simulado: los profes en la sala, Tu ritmo en letras y lo que no sale de tus sesiones ni de tus entradas.</span>';
@@ -250,7 +251,7 @@
   $('#usoBox').addEventListener('click', e => {
     const b = e.target.closest('[data-uso]'); if (!b || b.disabled) return; const v = b.dataset.uso;
     if (v === 'on' || v === 'off') { if ((v === 'on') === !!USO.on) return; USO.on = v === 'on'; usoGuardarLS(); location.reload(); return; }   // la fecha y el escenario se ponen al abrir
-    if (v === 'mol') { usoEntrada(); usoPintar(); USO_MSG = 'Anotada tu entrada de hoy.'; usoPanel(); return; }
+    if (v === 'mol') { usoEntrada('molinete'); usoPintar(); USO_MSG = 'Anotada tu entrada de hoy.'; usoPanel(); return; }
     if (v === 'pegar') { USO_MSG = '';
       try { navigator.clipboard.readText().then(t => { const o = usoDec(t); if (o) { USO_MSG = usoRecibir(o); USO_PEGAR = false; } else { USO_PEGAR = true; USO_MSG = 'En el portapapeles no hay una rutina. Pegala acá.'; } usoPanel(); }, () => { USO_PEGAR = true; usoPanel(); }); }
       catch (_) { USO_PEGAR = true; usoPanel(); }
@@ -259,12 +260,125 @@
     if (v === 'dia1') { primerDia(); return; }
     if (v === 'profe') { usoCopiar(usoBase() + 'profes/#vivapp=' + usoEnc(usoParaProfe()), b, 'Copiado: pegalo en la app del profe'); return; }
     if (v === 'bit') { usoCopiar(usoBitacora(), b, 'Copiada: pegala en el chat de T40'); return; }
-    if (v === 'todo') { usoGuardar(); usoCopiar(JSON.stringify({ copiado:usoHoy() + 'T' + ahora().toTimeString().slice(0, 5), uso:USO, bitacora:usoBitacora() }, null, 1), b, 'Copiado: pegalo en el chat de T40'); return; }
+    if (v === 'todo') { usoGuardar(); usoCopiar(usoTodo(), b, 'Copiado: pegalo en el chat de T40'); return; }
     if (v === 'borrar') { if (b.dataset.ok !== '1') { b.dataset.ok = '1'; b.textContent = 'Tocá de nuevo: se borra todo lo tuyo'; setTimeout(() => { if (b.isConnected) { b.dataset.ok = ''; b.textContent = 'Borrar lo guardado en este teléfono'; } }, 4000); return; }
       try { localStorage.removeItem(USO_LS); } catch (_) {} location.reload(); return; }
   });
   $('#demoFab').addEventListener('click', usoPanel);
-  window.vivaUso = { USO:() => USO, recibir:usoRecibir, paraProfe:usoParaProfe, bitacora:usoBitacora, enc:usoEnc, dec:usoDec };   // para tools/probar_t40.py
+  window.vivaUso = { USO:() => USO, recibir:usoRecibir, paraProfe:usoParaProfe, bitacora:usoBitacora, enc:usoEnc, dec:usoDec, todo:usoTodo, log:() => USO.log || [] };   // para tools/probar_t40.py
   // Al abrir: con el modo encendido, lo guardado se aplica sobre el escenario de Juanjo (bloque 995)
   if (USO.on) { usoAplicar(); if (USO_ENTRA) { USO_MSG = usoRecibir(USO_ENTRA); toast(USO_MSG); } }
   usoPanel();
+
+//#bloque 997
+  // ===== T-R v179 · El registro crudo (ítems 12 y 13 de "La letra de hoy"; decisiones.md 11/12) =====
+  // USO.log: una lista que SOLO SE AGREGA y nunca se corrige. Cada renglón: { t: hora exacta (ms), e: qué pasó, ...datos }.
+  // Es lo que pasó, no lo que dice el resumen: si el resumen falla, el dato sigue acá, y de acá se rehacen minutos, series y descansos.
+  // No guarda nada de lo que escribe el socio (ni de un campo de texto ni de la bitácora). Qué medir se decide después (DIS · Medición del beta).
+  // Se engancha envolviendo las funciones de la sesión (como lo hace el resto de este archivo): entrenar.js, comun.js e inicio.js no se tocan.
+  // Con Uso real apagado no hace nada. Todo gancho va con try/catch: el registro nunca rompe la app.
+  function usoLog(e, d, t){
+    if (!USO.on) return;
+    try { const r = { t:t || Date.now(), e:e }; if (d) Object.keys(d).forEach(k => { if (d[k] !== undefined) r[k] = d[k]; });
+      (USO.log = USO.log || []).push(r); usoGuardarLS(); } catch (_) {}
+  }
+  function usoLogTxt(){
+    const L = USO.log || [], kb = Math.round(JSON.stringify(L).length / 1024), d = L.length ? usoDM(usoYmd(new Date(L[0].t))) : '';
+    return 'Registro crudo (USO.log): ' + L.length + (L.length === 1 ? ' renglón' : ' renglones') + (d ? ', desde el ' + d : '') + ', ' + kb + ' KB en este teléfono.' +
+      (USO_LS_ERR ? ' <b>El teléfono no pudo guardar más: copiá todo y borrá.</b>' : (kb > 1500 ? ' Se está llenando: copiá todo y borrá.' : ''));
+  }
+  // "Copiar todo lo de la prueba": lo guardado (sin el registro) y el registro aparte, un renglón por línea (un chat no se traga 800 renglones con sangría)
+  function usoTodo(){
+    const U = Object.assign({}, USO), L = U.log || []; delete U.log;
+    const cab = JSON.stringify({ copiado:usoHoy() + 'T' + ahora().toTimeString().slice(0, 5), uso:U, bitacora:usoBitacora() }, null, 1);
+    return cab.slice(0, cab.lastIndexOf('}')).replace(/\s+$/, '') + ',\n "log": [\n' + L.map(r => '  ' + JSON.stringify(r)).join(',\n') + '\n ]\n}';
+  }
+  const usoTxt = s => String(s || '').replace(/\s+/g, ' ').trim().slice(0, 30);
+  // Lo que la persona tenía en la barra de la serie (la que está por hacer): ejercicio, serie, peso y repeticiones. Igual que lo que anota Listo (hechoAnotar).
+  function usoBarra(){
+    try { const S = SALA; if (!S || S.cerrada || MOM !== 'sesion') return null;
+      const i = curF(); if (i < 0) return null; const F = S.F[i], f = fx(i), j = F.sets.indexOf(false); if (j < 0) return null;
+      return { F:F, j:j, ej:f.n, kg:kgInd(F, j) || (F.pideKg ? kgVengo(F) : null), reps:F.ind0 ? F.reps[j] : repsInd(f, F, j) };
+    } catch (_) { return null; }
+  }
+  // ---- Cada toque en un control, con su nombre (id y data-*; el texto del botón) y lo que había en pantalla. Nunca el valor de un campo de texto ----
+  const USO_CTL = 'button,a,input,select,textarea,summary,label,[role="button"],[role="tab"],[role="switch"],[role="checkbox"],[role="radio"],[data-go],[data-cj],[data-bar],.opt,.chk,.day,.hday,.choice,.sede,.hrw,.sheet,#caja';
+  function usoTap(el){
+    if (!el || !el.closest) return null;
+    const c = el.closest(USO_CTL); if (!c) return null;
+    if ((c.classList.contains('sheet') || c.id === 'caja') && el !== c) return null;   // el fondo de una hoja o de la barra cuenta; un toque en blanco adentro, no
+    const d = []; Array.prototype.forEach.call(c.attributes, a => { if (a.name.indexOf('data-') === 0 && a.value.length <= 40) d.push(a.name.slice(5) + (a.value ? '=' + a.value : '')); });
+    const o = { c:(c.id ? '#' + c.id : '') + (c.id && d.length ? ' ' : '') + d.join(' ') }, campo = /^(INPUT|TEXTAREA|SELECT)$/.test(c.tagName);
+    if (campo) { if (!o.c) o.c = c.tagName.toLowerCase() + ':' + (usoTxt(c.getAttribute('aria-label')) || c.type || ''); }
+    else if (!c.classList.contains('sheet') && c.id !== 'caja') { const x = usoTxt(c.getAttribute('aria-label') || c.innerText || c.textContent); if (x) o.x = x; if (!o.c) o.c = c.tagName.toLowerCase(); }
+    else if (!o.c) o.c = c.id ? '' : '.sheet';
+    o.p = curScr; o.m = MOM; const b = usoBarra(); if (b) o.s = { ej:b.ej, j:b.j + 1, kg:b.kg, reps:b.reps };
+    if (c.closest('#demoSheet,#demoFab')) o.demo = 1;
+    return o;
+  }
+  // ---- Lo que cambia sin que nadie lo diga: se compara el estado de la sesión antes y después de cada toque, de cada tick del descanso y una vez por segundo ----
+  var USO_SNAP = null, USO_RN = 0, USO_OCULTA = 0; const USO_UID = new WeakMap(); let usoN = 0;
+  const usoId = F => { let u = USO_UID.get(F); if (!u) USO_UID.set(F, u = ++usoN); return u; };
+  const usoPasoN = st => { try { return st === 'act' ? 'Activación' : st === 'car' ? 'Cardio' : st && st[0] === 'f' ? fx(+st.slice(1)).n : st || null; } catch (_) { return st || null; } };
+  function usoSnap(){
+    const S = SALA, o = { ses:false, rest:false, rFin:0, rPausa:false, pausa:false, paso:null, pasoN:null, bar:null, hechos:{}, rn:USO_RN };
+    try { if (S && !S.cerrada) { o.ses = true; o.rest = S.rest > 0; o.rFin = S.rFin || 0; o.rPausa = !!S.rPausa; o.pausa = !!S.pausa; o.paso = steps()[S.step] || null; o.pasoN = usoPasoN(o.paso);
+      const b = usoBarra(); if (b) o.bar = { u:usoId(b.F), j:b.j, ej:b.ej, kg:b.kg, reps:b.reps };
+      S.F.forEach((F, i) => (F.hecho || []).forEach((h, j) => { if (h) o.hechos[usoId(F) + '#' + j] = { ej:fx(i).n, j:j + 1, kg:h.kg, reps:h.reps }; })); } } catch (_) {}
+    return o;
+  }
+  function usoDiff(){
+    if (!USO.on) return;
+    try { const A = USO_SNAP, B = usoSnap(); USO_SNAP = B; if (!A || !A.ses || !B.ses) return;
+      if (A.rest && (!B.rest || B.rn !== A.rn)) usoLog('descanso_fin', { por:!A.rPausa && Date.now() >= A.rFin - 400 ? 'tiempo' : 'toque', prevista:A.rFin, n:A.rn });
+      if (!A.pausa && B.pausa) usoLog('sesion_pausa', { p:curScr }); if (A.pausa && !B.pausa) usoLog('sesion_sigue', { p:curScr });
+      if (B.rest && B.rn === A.rn) { if (!A.rPausa && B.rPausa) usoLog('descanso_pausa', { quedan:SALA.rest }); if (A.rPausa && !B.rPausa) usoLog('descanso_sigue', { quedan:SALA.rest }); }
+      if (A.paso !== B.paso) usoLog('paso', { de:A.pasoN, a:B.pasoN });
+      const a = A.bar, b = B.bar;
+      if (a && b && a.u === b.u && a.j === b.j) { if (a.kg !== b.kg) usoLog('cambio_peso', { ej:b.ej, j:b.j + 1, de:a.kg, a:b.kg }); if (a.reps !== b.reps) usoLog('cambio_reps', { ej:b.ej, j:b.j + 1, de:a.reps, a:b.reps }); }
+      Object.keys(B.hechos).forEach(k => { const x = A.hechos[k], y = B.hechos[k]; if (x && (x.kg !== y.kg || x.reps !== y.reps)) usoLog('serie_corregida', { ej:y.ej, j:y.j, kg:[x.kg, y.kg], reps:[x.reps, y.reps] }); });
+      Object.keys(A.hechos).forEach(k => { if (!B.hechos[k]) usoLog('serie_desmarcada', { ej:A.hechos[k].ej, j:A.hechos[k].j }); });
+    } catch (_) {}
+  }
+  // ---- Los ganchos de la sesión ----
+  const hecho1 = hechoAnotar, restNuevo1 = restNuevo, restAjuste1 = restAjuste, restTick1 = restTick, salaStart1 = salaStart, salaCerrar1 = salaCerrar, go1 = go;
+  hechoAnotar = function(i, j, origen){
+    const r = hecho1.apply(this, arguments);
+    if (USO.on) try { const F = SALA.F[i], f = fx(i), h = F.hecho[j]; usoLog('listo', { ej:f.n, k:f.k, j:j + 1, de:F.sets.length, kg:h.kg, reps:h.reps, seg:h.seg, origen:h.origen, hora:h.hora, ind:h.ind }, h.hora); } catch (_) {}
+    return r; };
+  restNuevo = function(seg){
+    const r = restNuevo1.apply(this, arguments);
+    if (USO.on) try { USO_RN++; usoLog('descanso_inicio', { seg:seg, fin:SALA.rFin, n:USO_RN }); } catch (_) {}
+    return r; };
+  restAjuste = function(d){
+    const S = SALA, activo = !!S && S.rest > 0, r = restAjuste1.apply(this, arguments);
+    if (USO.on && activo) try { usoLog('descanso_ajuste', { d:d, quedan:SALA.rest, fin:SALA.rFin }); } catch (_) {}
+    return r; };
+  restTick = function(){ const r = restTick1.apply(this, arguments); if (USO.on) usoDiff(); return r; };
+  salaStart = function(){
+    const r = salaStart1.apply(this, arguments);
+    if (USO.on) try { const S = SALA, R = rutinas[actual], d = R && R.dias[R.next]; if (S) { usoLog('sesion_inicio', { dia:d ? d.n : null, ej:S.F.length, act:S.P.act.on !== false, car:S.P.car.on !== false, ini:S.tIni }, S.tIni); USO_SNAP = usoSnap(); } } catch (_) {}
+    return r; };
+  salaCerrar = function(){
+    const S = SALA; usoDiff();
+    const r = salaCerrar1.apply(this, arguments);
+    if (USO.on && S) try { usoLog('sesion_fin', { ini:S.tIni, fin:S.tFin, min:typeof PROG_MIN === 'number' ? PROG_MIN : null, pausa_ms:S.pzTot || 0, series:S.F.reduce((a, F) => a + (F.hecho || []).filter(Boolean).length, 0), act:!!S.actDone, car:S.carReal || 0, afuera:!!S.carAfuera }); USO_SNAP = usoSnap(); } catch (_) {}
+    return r; };
+  // ---- Ítem 13: toda la app. Pantallas, hojas, toques y la app que se abre, se oculta, vuelve y se cierra ----
+  go = function(id){
+    const ant = curScr, r = go1.apply(this, arguments);
+    if (USO.on) usoLog('pantalla', { id:curScr, de:ant, m:MOM });
+    return r; };
+  document.addEventListener('click', e => { if (!USO.on) return; try { const o = usoTap(e.target); if (o) usoLog('toque', o); } catch (_) {} setTimeout(usoDiff, 0); }, true);
+  new MutationObserver(ms => { if (!USO.on) return;
+    ms.forEach(m => { try { const el = m.target; if (!el.classList || !(el.classList.contains('sheet') || /(Sheet|Overlay)$/.test(el.id))) return;
+      const estaba = m.oldValue === null, esta = !el.hidden; if (estaba === esta) return;
+      usoLog('hoja', { id:el.id || '.sheet', abre:esta, h:esta ? usoTxt((el.querySelector('.h2,h2,h3') || {}).textContent) || undefined : undefined, p:curScr }); } catch (_) {} });
+  }).observe(document.body, { subtree:true, attributes:true, attributeFilter:['hidden'], attributeOldValue:true });
+  document.addEventListener('visibilitychange', () => { if (!USO.on) return;
+    if (document.hidden) { USO_OCULTA = Date.now(); usoLog('app_oculta', { p:curScr, m:MOM }); }
+    else { usoLog('app_vuelve', { p:curScr, m:MOM, fuera_ms:USO_OCULTA ? Date.now() - USO_OCULTA : undefined }); setTimeout(usoDiff, 0); } });
+  addEventListener('pagehide', () => usoLog('app_cierra', { p:curScr, m:MOM }));
+  setInterval(usoDiff, 1000);
+  USO_SNAP = usoSnap();
+  usoLog('app_abre', { v:window.VK_V, p:curScr, m:MOM, ses:(USO.ses || []).length });
