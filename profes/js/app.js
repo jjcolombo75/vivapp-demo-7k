@@ -3,7 +3,7 @@
    Todo vive en memoria y se pierde al recargar. Los datos y su forma están en js/datos.js.
    Una regla de armado: al salir o cerrarse la sesión, #main queda vacío. Nada de un profe queda en la pantalla ni en el documento. */
 (function () {
-  var V = '9';   // versión publicada: también en index.html (?v=) y en la fila de T30 de docs/estado.md
+  var V = '11';   // versión publicada: también en index.html (?v=) y en la fila de T30 de docs/estado.md
   var PIN_DEMO = '1234';   // el ingreso (usuario, PIN, tablet compartida) lo resuelve Viva Gestión: el PIN no es un dato del modelo
   var VP = window.VP, DIA = VP.DIA, EJ = VP.EJ, MQ = VP.MAQUINAS, ymd = VP.ymd;
   var T2 = window.VPT2 = { vistas: {}, hojas: {} };   // la tanda 2 (buzón, mis alumnos, ejercicios, avisos) vive en js/tanda2.js y se engancha acá
@@ -12,8 +12,8 @@
   function clon(o) { return JSON.parse(JSON.stringify(o)); }
   function num(n) { return String(n).replace('.', ','); }
   function lista(a) { return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' y ' + a[a.length - 1]; }
-  function ini(o) { return (o.nombre[0] + o.apellido[0]).toUpperCase(); }
-  function nom(o) { return o.nombre + ' ' + o.apellido; }
+  function ini(o) { return (o.nombre[0] + (o.apellido ? o.apellido[0] : '')).toUpperCase(); }   // T-R v182: el socio de prueba puede llamarse con un apodo, sin apellido
+  function nom(o) { return o.nombre + (o.apellido ? ' ' + o.apellido : ''); }
 
   // ---------- Fechas. Días: texto "AAAA-MM-DD" (así llegan de viva-datos). Momentos: milisegundos. ----------
   var DS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'], DL = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'], ME = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];

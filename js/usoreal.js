@@ -8,6 +8,12 @@
   // T40 · Uso real: si está encendido, la app vive en la fecha de hoy. Un enlace con una rutina (#vivapp=…) lo enciende.
   var USO_LS = 'vivapp.uso', USO_RUT = null, USO_ENTRA = null, USO_PEND = null, USO_LS_ERR = false;
   var USO = (() => { try { return JSON.parse(localStorage.getItem(USO_LS)) || {}; } catch (e) { return {}; } })();
+  // T-R v182 (ítem 1, el profe referente): el socio de prueba se llama como quiera quien prueba. Por defecto, Juanjo. Solo en Uso real; vive en este teléfono (USO.nom).
+  function socNom(){ return (USO.on && USO.nom) || 'Juanjo'; }
+  function socIni(){ return socNom().charAt(0).toUpperCase(); }
+  function socNomC(){ return socNom() === 'Juanjo' ? 'Juanjo Colombo' : socNom(); }
+  function socMail(){ return socNom() === 'Juanjo' ? 'juanjo' : (socNom().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '') || 'socio'); }
+  function usoNomLimpio(t){ return String(t || '').replace(/[<>&"'`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 20); }
   function usoDec(t){
     const m = /vivapp=([A-Za-z0-9_-]+)/.exec(String(t || '')); if (!m) return null;
     let b = m[1].replace(/-/g, '+').replace(/_/g, '/'); while (b.length % 4) b += '=';
@@ -169,7 +175,7 @@
   // ---- Lo que vuelve al profe: sus sesiones, sus entradas y lo que contó en el onboarding ----
   function usoParaProfe(){
     usoGuardar(); const r = OB.res || {};
-    return { t:'socio', v:1, socio:401233, copiado:usoHoy() + 'T' + ahora().toTimeString().slice(0, 5),
+    return { t:'socio', v:1, socio:401233, nom:socNom(), copiado:usoHoy() + 'T' + ahora().toTimeString().slice(0, 5),
       perfil:OB.hecho ? { objetivos:(r.obj || OBJ).map(k => OBJ_P[k]).filter(Boolean), experiencia:r.exp || 'retomo', diasPorSemana:META_SEM } : null, onboardingEn:USO.obEn || null,
       entradas:(USO.ent || []).slice(),
       sesiones:(USO.ses || []).map(s => { const c = {}; (s.ej || []).forEach(e => { const kg = Math.max.apply(null, e.series.map(x => x.kg || 0)); if (e.k && e.k.indexOf('r_') === 0 && kg > 0) c[e.k.slice(2)] = kg; });
@@ -220,9 +226,10 @@
     const sh = document.createElement('div'); sh.className = 'sheet'; sh.id = 'usoSheet'; sh.hidden = true; sh.style.zIndex = 30; sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-labelledby', 'usoT');
     sh.innerHTML = '<div class="sheetin" id="usoIn"></div>'; $('#arrSheet').parentNode.appendChild(sh);
     document.addEventListener('click', e => { if (!USO.on || !e.target.closest('[data-usoanot]')) return; const s2 = $('#salaSheet'); if (s2) s2.hidden = true; usoAnotarAbrir(); });   // T-R v178 (6): "Anotar" desde Más, en la sesión
-    sh.addEventListener('click', e => { if (e.target === sh || e.target.closest('[data-usox]')) { sh.hidden = true; USO_PEND = null; return; } const c = e.target.closest('[data-usocal]'); if (c) usoAnotar(c.dataset.usocal); });
+    sh.addEventListener('click', e => { if (USO_NOM_PIDE) { if (e.target.closest('[data-usonom]')) usoNombreGuardar(); return; } if (e.target === sh || e.target.closest('[data-usox]')) { sh.hidden = true; USO_PEND = null; return; } const c = e.target.closest('[data-usocal]'); if (c) usoAnotar(c.dataset.usocal); });
     // Nunca en medio de una serie: con la sesión abierta, el botón no está
-    setInterval(() => { b.hidden = !USO.on || MOM === 'sesion' || curScr === 'login' || !$('#demoSheet').hidden;
+    setInterval(() => { b.hidden = !USO.on || MOM === 'sesion' || curScr === 'login' || !$('#demoSheet').hidden || !$('#arrSheet').hidden || USO_NOM_PIDE;   // T-R v182 (4): ni sobre la hoja de arranque ni sobre la pregunta del nombre
+     
       const df = $('#demoFab'), oc = USO.on && MOM === 'sesion'; if (df && df.dataset.oc !== String(oc)) { df.dataset.oc = String(oc); df.style.display = oc ? 'none' : ''; } }, 400);   // T-R v178 (7b): en la sesión, ni Anotar flotante (está en Más) ni Demo tapan la barra
   })();
 
@@ -230,9 +237,10 @@
   var USO_MSG = '', USO_PEGAR = false;
   function usoPanel(){
     const h = usoHoy(), R = USO.rut, ent = USO.ent || [], hoyE = ent.includes(h), cont = ent.filter(f => f < h).sort(), nb = (USO.bit || []).length, ns = (USO.ses || []).length;
-    let o = '<span class="dmh">Uso real · Juanjo en el gimnasio (T40)</span><span class="dmayu">Encendido, este teléfono recuerda lo tuyo al cerrar y abrir, y la app vive en la fecha de hoy. Es andamio de la prueba: nada sale del teléfono salvo lo que copiás.</span>' +
+    let o = '<span class="dmh">Uso real · ' + socNom() + ' en el gimnasio (T40)</span><span class="dmayu">Encendido, este teléfono recuerda lo tuyo al cerrar y abrir, y la app vive en la fecha de hoy. Es andamio de la prueba: nada sale del teléfono salvo lo que copiás.</span>' +
       '<div class="opts g2"><button class="opt" type="button" data-uso="off" aria-pressed="' + !USO.on + '">Apagado</button><button class="opt" type="button" data-uso="on" aria-pressed="' + !!USO.on + '">Encendido</button></div>';
     if (USO.on) {
+      o += '<div class="dmrow"><span class="dmk">Tu nombre en la prueba: <b>' + socNom() + '</b></span><button class="btn sm ghost" type="button" data-uso="nom">Cambiar</button></div>';
       o += '<div class="dmrow"><span class="dmk">Entrada: ' + (hoyE ? '<b>la de hoy está anotada</b>' : cont.length ? 'la última contada, el ' + usoDM(cont[cont.length - 1]) : 'ninguna todavía') + '</span>' +
         '<button class="btn sm" type="button" data-uso="mol"' + (hoyE ? ' disabled' : '') + '>Pasé el molinete</button></div>' +
         '<div class="dmrow"><span class="dmk">Rutina: ' + (R ? '<b>' + R.titulo + '</b>, firmada por ' + R.firmo + (usoDM(R.fecha) ? ' el ' + usoDM(R.fecha) : '') + (usoDM(R.hasta) ? ' · vale hasta el ' + usoDM(R.hasta) : '') : 'todavía no recibiste una') + '</span>' +
@@ -262,6 +270,7 @@
       catch (_) { USO_PEGAR = true; usoPanel(); }
       return; }
     if (v === 'tomar') { const o = usoDec(($('#usoPega') || {}).value); USO_MSG = o ? usoRecibir(o) : 'No es un enlace de la app del profe.'; if (o) USO_PEGAR = false; usoPanel(); return; }
+    if (v === 'nom') { usoNombrePedir(); return; }
     if (v === 'dia1') { primerDia(); return; }
     if (v === 'profe') { usoCopiar(usoBase() + 'profes/#vivapp=' + usoEnc(usoParaProfe()), b, 'Copiado: pegalo en la app del profe'); return; }
     if (v === 'bit') { usoCopiar(usoBitacora(), b, 'Copiada: pegala en el chat de T40'); return; }
@@ -271,8 +280,32 @@
   });
   $('#demoFab').addEventListener('click', usoPanel);
   window.vivaUso = { USO:() => USO, recibir:usoRecibir, paraProfe:usoParaProfe, bitacora:usoBitacora, enc:usoEnc, dec:usoDec, todo:usoTodo, log:() => USO.log || [] };   // para tools/probar_t40.py
+  // ---- T-R v182 (ítem 1) · "¿Cómo te llamamos?": la primera vez, y desde el panel. El nombre no entra al registro crudo (es texto que escribe la persona) ----
+  var USO_NOM_PIDE = false;
+  function usoNombrePedir(){
+    const pre = USO.nom || (USO_ENTRA && usoNomLimpio(USO_ENTRA.nom)) || 'Juanjo'; USO_NOM_PIDE = true;
+    $('#usoIn').innerHTML = '<span class="h2" id="usoT">¿Cómo te llamamos?</span><span class="small muted">Un apodo, solo para esta prueba. Queda en este teléfono. No pongas el nombre de un socio tuyo.</span>' +
+      '<input class="usotx" id="usoNomIn" type="text" maxlength="20" autocomplete="off" autocapitalize="words" aria-label="Tu apodo" value="' + pre + '">' +
+      '<button class="btn" type="button" data-usonom>Listo</button>';
+    $('#usoSheet').hidden = false; setTimeout(() => { const i = $('#usoNomIn'); if (i) { i.focus(); i.select(); } }, 50);
+    $('#usoNomIn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); usoNombreGuardar(); } });
+  }
+  function usoNombreGuardar(){
+    USO.nom = usoNomLimpio(($('#usoNomIn') || {}).value) || 'Juanjo'; USO_NOM_PIDE = false; usoGuardarLS(); $('#usoSheet').hidden = true;
+    usoNombrePoner(); usoPanel(); toast('Listo, ' + USO.nom);
+  }
+  // Donde el socio de prueba tiene nombre: el saludo, Tu cuenta, Social ("vos"), la inicial y la insignia
+  function usoNombrePoner(){
+    if (!USO.on) return; const n = socNom(), otro = n !== 'Juanjo';
+    try { const t = $('#inicio .title'); if (t) t.textContent = 'Hola, ' + n; } catch (_) {}
+    try { const c = $('#cuNom'); if (c) c.textContent = socNomC(); const m = $('#cuMail'); if (m) m.textContent = socMail() + '@correo.ejemplo'; const p = $('#perfNom'); if (p) p.textContent = otro ? n + ' · Sarmiento' : 'Juanjo, 51 · Sarmiento'; } catch (_) {}
+    try { if (typeof SH_PER === 'object' && SH_PER.Juanjo) SH_PER.Juanjo[0] = socIni(); } catch (_) {}
+    try { if (otro) { const i = AV_ORD.indexOf('jj'); if (i >= 0) AV_ORD.splice(i, 1); if (AV_K === 'jj') { CTA_AV = 'ini'; } } cuentaRender(); } catch (_) {}
+  }
   // Al abrir: con el modo encendido, lo guardado se aplica sobre el escenario de Juanjo (bloque 995)
   if (USO.on) { usoAplicar(); if (USO_ENTRA) { USO_MSG = usoRecibir(USO_ENTRA); toast(USO_MSG); } }
+  usoNombrePoner();
+  if (USO.on && !USO.nom) setTimeout(usoNombrePedir, 400);
   usoPanel();
 
 //#bloque 997

@@ -433,3 +433,7 @@ button.se:last-child{border-bottom:none}
 .tel .espera{padding-bottom:76px}
 .tel .tvolver{align-items:center}
 .tel .quien button{min-height:56px}
+/* T-R v182 · la pregunta "¿Cómo te llamamos?" del socio de prueba (Uso real) */
+#uNomIn{width:100%;min-height:52px;box-sizing:border-box;background:var(--fondo);border:1px solid var(--borde);border-radius:8px;padding:0 12px;font-size:16px;color:var(--texto)}
+#uNomIn:focus{border-color:var(--acento);outline:none}
+#uNom .btn{min-height:52px}

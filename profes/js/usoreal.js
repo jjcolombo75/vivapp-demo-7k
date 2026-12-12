@@ -8,6 +8,10 @@
   var LS = 'vivapp.profe.uso', JID = 401233, $ = a.$, h = a.h;
   var U = (function () { try { return JSON.parse(localStorage.getItem(LS)) || {}; } catch (e) { return {}; } })();
   var PEGA = { abierto: false, msg: '' };
+  // T-R v182 (ítem 1, el profe referente): el socio de prueba se llama como quiera quien prueba. Por defecto, Juanjo Colombo. Vive en este equipo (U.nom).
+  function NOM() { return (U.on && U.nom) || 'Juanjo'; }
+  function limpio(t) { return String(t || '').replace(/[<>&"'`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 20); }
+  function poneNombre() { var s = a.socio(JID); if (!s) return; var n = NOM(); s.nombre = n; s.apellido = n === 'Juanjo' ? 'Colombo' : ''; }
   function guardarLS() { try { localStorage.setItem(LS, JSON.stringify(U)); } catch (e) {} }
   function J() { return a.socio(JID); }
   function D() { return T2.D; }
@@ -25,6 +29,7 @@
   function poner() {
     if (!U.on) return;
     var d = D(), s = J(), B = window.VPdemo().BORR;
+    poneNombre();
     if (U.rutinas) d.rutinas = d.rutinas.filter(function (r) { return r.socioEvoId !== JID; }).concat(a.clon(U.rutinas));
     if (U.asignaciones) d.asignaciones = d.asignaciones.filter(function (x) { return x.socioEvoId !== JID; }).concat(a.clon(U.asignaciones));
     Object.keys(U.borr || {}).forEach(function (p) { (B[p] = B[p] || {})[JID] = a.clon(U.borr[p]); });
@@ -64,13 +69,14 @@
   function paquete() {
     var s = J(), r = a.rutFirmada(s); if (!r) return null;
     var p = a.persona(r.personaId), pn = r.nota ? a.persona(r.nota.personaId) : null;
-    return { t: 'rutina', v: 1, socio: JID, id: r.id, firmo: p ? p.nombre : '', firmoAp: p ? p.apellido : '', fecha: r.fecha, hasta: r.vigenteHasta, firmadaEn: r.firmadaEn, titulo: r.titulo, origen: r.origen,
+    var est = []; try { est = a.estuvoPaquete ? a.estuvoPaquete(s) : []; } catch (_) {}
+    return { t: 'rutina', v: 1, nom: NOM(), estuvo: est, socio: JID, id: r.id, firmo: p ? p.nombre : '', firmoAp: p ? p.apellido : '', fecha: r.fecha, hasta: r.vigenteHasta, firmadaEn: r.firmadaEn, titulo: r.titulo, origen: r.origen,
       nota: r.nota ? { texto: r.nota.texto, por: pn ? pn.nombre : '', fecha: r.nota.fecha } : null,
       dias: r.dias.map(function (d) {
         return { k: d.clave, n: nomDia(d), act: { on: !!(d.activacion && d.activacion.activa), min: d.activacion ? d.activacion.minutos : 0 }, car: { on: !!(d.cardio && d.cardio.activo), eq: d.cardio ? d.cardio.equipo : '', min: d.cardio ? d.cardio.minutos : 0 },
           ex: d.ejercicios.map(function (x) {
             var b = EJ[x.ejercicioId], l = LIB[x.ejercicioId] || {}, ip = x.indicacionPor ? a.persona(x.indicacionPor) : null;
-            return { id: x.ejercicioId, n: b.n, g: b.g, sr: x.series, con: x.conteo, rep: x.repeticiones, repH: x.repeticionesHasta, seg: x.segundos, kg: x.cargaKg, kgS: x.variante === 'por_serie' && x.cargasKg ? x.cargasKg.slice() : null, paso: b.paso || 0, kg0: !!b.kg0,
+            return { id: x.ejercicioId, n: b.n, g: b.g, sr: x.series, con: x.conteo, rep: x.repeticiones, repH: x.repeticionesHasta, seg: x.segundos, kg: x.cargaKg, kgS: x.variante === 'por_serie' && x.cargasKg ? x.cargasKg.slice() : null, paso: b.paso || 0, elem: b.elem || null, lado: !!b.lado, kg0: !!b.kg0,
               vari: x.variante || null, desc: x.descansoSeg, corta: !!x.enVersionCorta, unido: !!x.unidoAlSiguiente, ind: x.indicacion || null, indPor: ip ? ip.nombre : null,
               base: b.ind || '', claves: (l.c || []).slice(0, 2), donde: a.donde(x.ejercicioId) };
           }) };
@@ -86,17 +92,17 @@
     var r = firmarOk(d, b);
     if (esJ) {
       tomar(); var P = paquete();
-      if (P) copiar(enlace(P), function () { a.toast('Firmada. Mandásela a Juanjo: “Mandarle la rutina”, acá abajo.'); }, function () { a.toast('Firmada. Mandásela a Juanjo: “Mandarle la rutina”, acá abajo.'); });
+      if (P) copiar(enlace(P), function () { a.toast('Firmada. El enlace quedó copiado: pegalo en la app del socio.'); }, function () { a.toast('Firmada. Tocá “Mandarle la rutina”, acá abajo, para llevarla a la app del socio.'); });
     }
     return r;
   };
 
   // ---------- Lo del socio: su app copia un enlace con lo que hizo ----------
   function recibir(o) {
-    if (!o || o.t !== 'socio' || o.socio !== JID) return 'Eso no es lo de la app de Juanjo. Copialo de nuevo desde su app: Demo · Uso real · Copiar para el profe.';
+    if (!o || o.t !== 'socio' || o.socio !== JID) return 'Eso no es lo de la app de ' + NOM() + '. Copialo de nuevo desde su app: Demo · Herramientas · Uso real · Copiar para el profe.';
     U.socio = { perfil: o.perfil || null, onboardingEn: o.onboardingEn || null, entradas: o.entradas || [], sesiones: o.sesiones || [], copiado: o.copiado || null };
     guardarLS(); poner(); a.render();
-    return 'Listo: ' + o.sesiones.length + (o.sesiones.length === 1 ? ' sesión' : ' sesiones') + ' y ' + (o.entradas || []).length + (o.entradas && o.entradas.length === 1 ? ' entrada' : ' entradas') + ' de Juanjo.';
+    return 'Listo: ' + o.sesiones.length + (o.sesiones.length === 1 ? ' sesión' : ' sesiones') + ' y ' + (o.entradas || []).length + (o.entradas && o.entradas.length === 1 ? ' entrada' : ' entradas') + ' de ' + NOM() + '.';
   }
   // T50: la dirección del profe que prueba con Juanjo (?uso=1) enciende Uso real la primera vez; nunca pisa una elección hecha
   if (/[?&]uso=1\b/.test(location.search) && U.on === undefined) { U.on = true; guardarLS(); }
@@ -107,22 +113,24 @@
   var demo0 = T2.demo;
   T2.demo = function () {
     var o = demo0 ? demo0() : '', s = J(), r = a.rutFirmada(s), so = U.socio;
-    o += '<span class="lbl">Uso real · Juanjo, socio de prueba (T40)</span>';
-    o += '<p>Encendido, este iPad recuerda lo de Juanjo Colombo (su rutina, quién la firmó, su borrador y lo que traiga de su app) al cerrar y abrir. Lo demás de la demo sigue inventado.</p>';
+    o += '<span class="lbl">Uso real · ' + h(NOM()) + ', socio de prueba (T40)</span>';
+    o += '<p>Encendido, este equipo recuerda lo de ' + h(s ? a.nom(s) : NOM()) + ' (su rutina, quién la firmó, su borrador y lo que traiga de su app) al cerrar y abrir. Lo demás de la demo sigue inventado.</p>';
     o += '<div class="fl"><button class="tg' + (U.on ? ' on' : '') + '" data-a="uOn" role="switch" aria-checked="' + !!U.on + '"><span class="sw' + (U.on ? ' on' : '') + '"><i></i></span>Uso real</button></div>';
     if (U.on) {
-      o += '<span class="lbl">Su rutina, para su app</span><p>' + (r ? 'Firmada por ' + h(a.nom(a.persona(r.personaId))) + ' el ' + a.fch(r.fecha) + '. Al firmarla se copia sola; si no, desde acá.' : 'Todavía no hay una rutina firmada de Juanjo.') + '</p>';
+      o += '<span class="lbl">Tu nombre en la prueba</span><div class="fl"><b>' + h(NOM()) + '</b><button class="btn" data-a="uNom">Cambiar</button></div>';
+      o += '<span class="lbl">Su rutina, para su app</span><p>' + (r ? 'Firmada por ' + h(a.nom(a.persona(r.personaId))) + ' el ' + a.fch(r.fecha) + '. Al firmarla se copia sola; si no, desde acá.' : 'Todavía no hay una rutina firmada de ' + h(NOM()) + '.') + '</p>';
       if (r) o += '<div class="fl"><button class="btn pri" data-a="uCopiar">Copiar para la app del socio</button></div>';
       o += '<span class="lbl">Lo de su app</span><p>' + (so ? (so.sesiones.length + (so.sesiones.length === 1 ? ' sesión' : ' sesiones') + ' y ' + so.entradas.length + (so.entradas.length === 1 ? ' entrada' : ' entradas') + (so.copiado ? ', copiadas el ' + a.fch(so.copiado.slice(0, 10)) : '') + '.') : 'Todavía nada.') + ' En su app: Demo · Uso real · Copiar para el profe.</p>';
       o += '<div class="fl"><button class="btn" data-a="uPegar">Pegar lo del socio</button></div>';
       if (PEGA.abierto) o += '<textarea id="uTxt" rows="3" aria-label="El enlace que copió su app" placeholder="Pegá acá el enlace que copió su app"></textarea><div class="fl"><button class="btn pri" data-a="uTomar">Tomar</button></div>';
       if (PEGA.msg) o += '<p role="status">' + h(PEGA.msg) + '</p>';
-      o += '<span class="lbl">Borrar</span><div class="fl"><button class="btn" data-a="uBorrar">Borrar lo guardado en este iPad</button></div>';
+      o += '<span class="lbl">Borrar</span><div class="fl"><button class="btn" data-a="uBorrar">Borrar lo guardado en este equipo</button></div>';
     }
     return o;
   };
   var AD = a.AD;
-  AD.uOn = function () { U.on = !U.on; PEGA = { abierto: false, msg: '' }; if (U.on) { tomar(); } guardarLS(); a.pintarDemo(); };
+  AD.uOn = function () { U.on = !U.on; PEGA = { abierto: false, msg: '' }; if (U.on) { tomar(); } guardarLS(); poneNombre(); a.pintarDemo(); };
+  AD.uNom = function () { pedirNombre(); return true; };
   AD.uCopiar = function (d, b) {
     var P = paquete(); if (!P) return true;
     copiar(enlace(P), function () { b.textContent = 'Copiado'; }, function () { b.textContent = 'No se pudo copiar'; });
@@ -144,7 +152,7 @@
   };
   function confirmar(b) {   // dos toques: el primero pide confirmación en el mismo botón (sin ventanas del navegador)
     if (b.dataset.ok === '1') return true;
-    b.dataset.ok = '1'; b.textContent = 'Tocá de nuevo para borrar'; setTimeout(function () { if (b.isConnected) { b.dataset.ok = ''; b.textContent = 'Borrar lo guardado en este iPad'; } }, 4000);
+    b.dataset.ok = '1'; b.textContent = 'Tocá de nuevo para borrar'; setTimeout(function () { if (b.isConnected) { b.dataset.ok = ''; b.textContent = 'Borrar lo guardado en este equipo'; } }, 4000);
     return false;
   }
   // ---------- T50 · En la ficha de Juanjo, con Uso real: mandarle la rutina y pegar lo que manda su app (sin pasar por el panel de demo) ----------
@@ -154,19 +162,20 @@
   T2.alumnoPrueba = function (s) {
     if (!U.on || s.socioEvoId !== JID) return '';
     var r = a.rutFirmada(s), so = U.socio, ult = so && so.sesiones && so.sesiones.length ? so.sesiones.slice().sort(function (x, y) { return x.fecha < y.fecha ? 1 : -1; })[0] : null;
-    var o = '<div class="caja prueba"><span class="lbl">Prueba con Juanjo · sin servidor</span>';
+    var n = h(NOM()), o = '<div class="caja prueba"><span class="lbl">Prueba con ' + n + ' · sin servidor</span><p class="fuente">Si la app del socio está en este mismo teléfono, el enlace queda copiado: pegalo allá, en Demo · Herramientas · Uso real · Recibir rutina · Pegar.</p>';
     o += '<div class="pf"><span class="ft"><b>Su rutina, para su app</b><span>' + (r ? 'Firmada por ' + h(a.nom(a.persona(r.personaId))) + ' el ' + a.fch(r.fecha) + '. Le llega como un enlace por WhatsApp.' : 'Todavía no le firmaste una rutina.') + '</span></span>' + (r ? '<button class="btn pri" data-a="uMandar">Mandarle la rutina</button>' : '') + '</div>';
-    o += '<div class="pf"><span class="ft"><b>Lo que hizo, desde su app</b><span>' + (so ? so.sesiones.length + (so.sesiones.length === 1 ? ' sesión' : ' sesiones') + (ult ? ', la última el ' + a.fch(ult.fecha) : '') + (so.copiado ? ' · te lo mandó el ' + a.fch(so.copiado.slice(0, 10)) + ' a las ' + so.copiado.slice(11, 16) : '') : 'Todavía nada. Cuando Juanjo te mande su enlace, copialo y tocá Pegar.') + '</span></span><button class="btn" data-a="uPegarF">Pegar lo que te mandó</button></div>';
-    if (PF.abierto) o += '<textarea id="uTxtF" rows="3" aria-label="El enlace que te mandó Juanjo" placeholder="Pegá acá el enlace que te mandó Juanjo"></textarea><button class="btn pri" data-a="uTomarF">Tomar</button>';
+    o += '<div class="pf"><span class="ft"><b>Lo que hizo, desde su app</b><span>' + (so ? so.sesiones.length + (so.sesiones.length === 1 ? ' sesión' : ' sesiones') + (ult ? ', la última el ' + a.fch(ult.fecha) : '') + (so.copiado ? ' · te lo mandó el ' + a.fch(so.copiado.slice(0, 10)) + ' a las ' + so.copiado.slice(11, 16) : '') : 'Todavía nada. Cuando ' + n + ' te mande su enlace, copialo y tocá Pegar.') + '</span></span><button class="btn" data-a="uPegarF">Pegar lo que te mandó</button></div>';
+    if (PF.abierto) o += '<textarea id="uTxtF" rows="3" aria-label="El enlace que te mandó ' + n + '" placeholder="Pegá acá el enlace que te mandó ' + n + '"></textarea><button class="btn pri" data-a="uTomarF">Tomar</button>';
     if (PF.msg) o += '<p role="status" class="fuente">' + h(PF.msg) + '</p>';
     return o + '</div>';
   };
   a.A.uMandar = function () {
     var P = paquete(); if (!P) return true;
-    var u = enlace(P), t = 'Juanjo: tu rutina de Viva, firmada por ' + P.firmo + '. Abrila con este enlace: ' + u;
+    var u = enlace(P), t = NOM() + ': tu rutina de Viva, firmada por ' + P.firmo + '. Abrila con este enlace: ' + u;
     PF.msg = '';
+    // T-R v182 (ítem 2): el enlace queda copiado siempre (mismo teléfono: se pega en la app del socio) y, si el teléfono lo ofrece, se abre además el menú de compartir
+    copiar(u, function () { PF.msg = 'Copiada: pegala en la app del socio (en este teléfono) o en WhatsApp.'; a.render(); }, function () { PF.msg = 'No se pudo copiar.'; a.render(); });
     if (navigator.share) navigator.share({ text: t }).then(function () { PF.msg = 'Enviada.'; a.render(); }, function () {});
-    else copiar(u, function () { PF.msg = 'Copiada: pegala en WhatsApp para Juanjo.'; a.render(); }, function () { PF.msg = 'No se pudo copiar.'; a.render(); });
     return true;
   };
   a.A.uPegarF = function () {
@@ -176,6 +185,23 @@
     else PF.abierto = true;
   };
   a.A.uTomarF = function () { var o = decodificar(($('#uTxtF') || {}).value); PF.msg = o ? recibir(o) : 'Eso no es el enlace de su app.'; if (o) PF.abierto = false; };
+  // ---------- T-R v182 (ítem 1) · "¿Cómo te llamamos?": la primera vez que alguien entra con Uso real, y desde el panel. Sin respuesta no se cierra ----------
+  var PIDE = false;
+  function pedirNombre() {
+    var el = document.getElementById('uNom');
+    if (!el) { el = document.createElement('div'); el.id = 'uNom'; el.className = 'hoja'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'uNomT'); document.getElementById('hoja').parentNode.appendChild(el);
+      el.addEventListener('click', function (ev) { if (ev.target.closest('[data-unom]')) guardarNombre(); });
+      el.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); guardarNombre(); } }); }
+    PIDE = true;
+    el.innerHTML = '<div class="hc"><div class="hh"><h2 id="uNomT">¿Cómo te llamamos?</h2></div><p class="fuente">Un apodo, solo para esta prueba. Queda en este equipo. No pongas el nombre de un socio tuyo.</p>' +
+      '<input id="uNomIn" type="text" maxlength="20" autocomplete="off" autocapitalize="words" aria-label="Tu apodo" value="' + h(U.nom || 'Juanjo') + '"><button class="btn pri" data-unom>Listo</button></div>';
+    el.hidden = false; setTimeout(function () { var i = document.getElementById('uNomIn'); if (i) { i.focus(); i.select(); } }, 50);
+  }
+  function guardarNombre() {
+    U.nom = limpio((document.getElementById('uNomIn') || {}).value) || 'Juanjo'; PIDE = false; guardarLS(); poneNombre();
+    document.getElementById('uNom').hidden = true; a.toast('Listo, ' + U.nom); a.render();
+  }
+  setInterval(function () { if (U.on && !U.nom && !PIDE && T2.S && T2.S.persona) pedirNombre(); }, 400);
   window.VPuso = { U: function () { return U; }, paquete: paquete, codificar: codificar, decodificar: decodificar, recibir: recibir };   // para las pruebas
 
   poner(); a.render();
@@ -214,6 +240,7 @@
     { t: 'Una sola, al final', q: [q1('usaria', 'Si mañana estuviera en la sala, ¿la usarías?', ['Sí', 'Solo si me obligan', 'No'])] }
   ];
   var ENC = null;   // paso abierto de la encuesta, o null
+  function nomSocioPrueba() { var s = a.socio(JID); return s ? a.nom(s) : 'Juanjo Colombo'; }
   function respondido(i) {
     var P = PASOS[i], e = O.enc;
     if (P.sus) return P.sus.some(function (j) { return e['sus' + (j + 1)]; });
@@ -248,6 +275,7 @@
     ['mensaje', 'Contestar un mensaje del buzón', 'Entrá con Lucas o con Carolina, abrí el Buzón, elegí un mensaje y contestalo con una opción.'],
     ['llamado', 'Tomar un llamado de la sala', 'Tocá "Empezar": en unos segundos te llega un llamado de un socio. Tomalo con "Voy".']
   ];
+  Object.defineProperty(TAREAS[0], 1, { get: function () { return 'Armarle la rutina a ' + nomSocioPrueba(); } });   // T-R v182: con apodo, la tarea dice el apodo
   function revisar() {
     var D = T2.D, nuevo = false, hoy = a.hoy();
     if (!D) return;

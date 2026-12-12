@@ -675,13 +675,13 @@
     if (!T31_OK) return;
     const av = CTA_AV === 'av', p = !!PLAN_AV, c = AVS[AV_K][0];
     $$('.cuentac').forEach(b => {
-      b.innerHTML = av ? avSvg(AV_K, 30) : '<span>J</span>'; b.classList.toggle('jj', av && AV_K === 'jj');
+      b.innerHTML = av ? avSvg(AV_K, 30) : '<span>' + socIni() + '</span>'; b.classList.toggle('jj', av && AV_K === 'jj');
       b.classList.toggle('av', av); b.style.setProperty('--avc', av ? c : 'var(--line2)'); b.classList.toggle('dot', p);
       b.setAttribute('aria-label', 'Tu cuenta: plan, datos y permisos' + (p ? '. Hay algo para mirar' : ''));
     });
     const pk = $('#avPick');
     if (pk) pk.innerHTML = AV_ORD.map(k => '<button class="avopt" type="button" data-av="' + k + '" style="--avc:' + AVS[k][0] + '" aria-pressed="' + (av && k === AV_K) + '" aria-label="' + (k === 'jj' ? 'Tu insignia JJ' : 'Avatar ' + k) + '">' + avSvg(k, k === 'jj' ? 30 : 24) + '</button>').join('') +
-      '<button class="avopt" type="button" data-av="ini" aria-pressed="' + !av + '" aria-label="Tu inicial"><span>J</span></button>';
+      '<button class="avopt" type="button" data-av="ini" aria-pressed="' + !av + '" aria-label="Tu inicial"><span>' + socIni() + '</span></button>';
     $$('#ctaPick [data-cta]').forEach(x => x.setAttribute('aria-pressed', x.dataset.cta === CTA_AV));
   }
   $('#avPick').addEventListener('click', e => {
@@ -744,9 +744,9 @@
       const ex = ARR.ex != null && P.fue[ARR.ex] ? P.fue[ARR.ex].n : '';
       const sw = (id, txt, on) => '<button class="arrsw" type="button" role="switch" aria-checked="' + on + '" data-arrsw="' + id + '"><span>' + txt + '</span><i aria-hidden="true"></i></button>';
       if (sinRut) h = '<span class="h2" id="arrT">Todavía no tenés rutina</span>' + hoySinRut() + '<button class="btn ghost sm" data-arrx type="button">Ahora no</button>';
-      else h = '<div class="arrdia"><span class="h2" id="arrT">' + d.n + '</span><button class="link lime" type="button" data-arrcamb aria-expanded="' + !!ARR.camb + '">Cambiar</button></div>' +
+      else h = '<div class="arrdia"><span class="h2" id="arrT">' + d.n + '</span>' + (R.dias.length > 1 ? '<button class="link lime" type="button" data-arrcamb aria-expanded="' + !!ARR.camb + '">Cambiar</button>' : '') + '</div>' +
         '<span class="small muted">' + P.fue.length + ' ejercicios · ' + tot + ' min, estimada</span>' +
-        (ARR.camb ? '<div class="arrdias" role="group" aria-label="Elegí el día">' + R.dias.map((x, i) => '<button class="hday' + (i === ARR.dia ? ' cur' : '') + '" type="button" data-arrdia="' + i + '" aria-pressed="' + (i === ARR.dia) + '" aria-label="' + x.n + '">' + diaChip(x) + '</button>').join('') + '</div>' : '') +
+        (ARR.camb && R.dias.length > 1 ? '<div class="arrdias" role="group" aria-label="Elegí el día">' + R.dias.map((x, i) => '<button class="hday' + (i === ARR.dia ? ' cur' : '') + '" type="button" data-arrdia="' + i + '" aria-pressed="' + (i === ARR.dia) + '" aria-label="' + x.n + '">' + diaChip(x) + '</button>').join('') + '</div>' : '') +
         (hayCorta ? '<div class="opts g2 arrdur"><button class="opt" type="button" data-arrcorto="0" aria-pressed="' + !CORTO + '">Completa · ~' + tot + ' min</button><button class="opt" type="button" data-arrcorto="1" aria-pressed="' + CORTO + '">Corta</button></div>' : '') +
         (ex ? '<span class="arrdesde">Empezás por ' + ex + '</span>' : '') +
         molHtml() + salaAhoraHtml() +

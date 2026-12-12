@@ -125,7 +125,7 @@
       x.fillStyle = '#e7ecf3'; fitFont(x, semanasEntre(d.a.d, d.b.d).toUpperCase(), 130, D, 900); x.fillText(semanasEntre(d.a.d, d.b.d).toUpperCase(), W / 2, 1440);
       x.fillStyle = '#c9d1dc'; x.font = '500 50px ' + B; x.fillText('de constancia', W / 2, 1515);
     }
-    x.fillStyle = '#8b95a6'; x.font = '500 42px ' + B; x.fillText(d.noSede ? 'Juanjo' : 'Juanjo · Sede ' + miSede, W / 2, d.type === 'ach' ? 1520 : 1620);
+    x.fillStyle = '#8b95a6'; x.font = '500 42px ' + B; x.fillText(d.noSede ? socNom() : socNom() + ' · Sede ' + miSede, W / 2, d.type === 'ach' ? 1520 : 1620);
     x.fillStyle = '#07b0f2'; fitFont(x, 'WELCOME TO THE CLUB', 104, D, 920); x.fillText('WELCOME TO THE CLUB', W / 2, 1770);
     x.fillStyle = '#e7ecf3'; x.font = '700 44px ' + B; x.fillText('@vivafithouse', W / 2, 1845);
   }

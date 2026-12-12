@@ -216,7 +216,7 @@
     if (p.k === 'foto') return '<article class="mvp">' + mvCab(p.n, p.c, p.sub) + mvFoto(p.f, p.dato, mvMes(p.det)) +
       '<div class="mvacts">' + mvFit(p.id, p.n) + (p.amiga ? '<button class="clap" data-mvduo="' + p.n + '" aria-pressed="' + !!MV.duo[p.n] + '">' + (MV.duo[p.n] ? 'Dupla propuesta' : 'Desafiar') + '</button>' : '') + '</div>' +
       '<span class="mvtxt"><b>' + p.n + '</b> ' + p.txt + '</span></article>';
-    if (p.k === 'mio') return '<article class="mvp">' + mvCab('Juanjo', MV_YO, 'Vos · ahora · ' + mvVisTxt[p.vis]) + mvFoto(['#07b0f2','#f400a0'], p.dato, p.det) +
+    if (p.k === 'mio') return '<article class="mvp">' + mvCab(socNom(), MV_YO, 'Vos · ahora · ' + mvVisTxt[p.vis]) + mvFoto(['#07b0f2','#f400a0'], p.dato, p.det) +
       '<span class="mvtxt muted">Todavía sin Fits. Cuántos recibís lo ves solo vos.</span></article>';
     if (p.k === 'aviso') { const e = MV_VIENE.find(x => x.id === p.ev), on = !!MV.anot[e.id];
       return '<article class="mvp">' + mvCab(p.n, p.c, p.sub) + mvPos('c', '<span class="mvk">' + e.k + ' · ' + e.donde + '</span>' +
@@ -491,7 +491,7 @@
   function scAnf(){
     if (!SC.anf || SC.e === 'solo' || SC.anfR === 'no') return '';
     if (SC.anfR === 'si') return '<div class="card" style="gap:10px">' + sbProfe('Tu profe') + '<span style="line-height:1.45">✓ Le dijiste que sí. Prof. Lucas te escribe antes del próximo primer jueves.</span></div>';
-    return '<div class="card" style="gap:12px">' + sbProfe('Tu profe te invita') + '<span style="line-height:1.45">Juanjo, hace meses que venís firme. ¿Me ayudás a recibir a los nuevos en el primer jueves? Es entrenar con ellos esa hora.</span>' +
+    return '<div class="card" style="gap:12px">' + sbProfe('Tu profe te invita') + '<span style="line-height:1.45">' + socNom() + ', hace meses que venís firme. ¿Me ayudás a recibir a los nuevos en el primer jueves? Es entrenar con ellos esa hora.</span>' +
       '<div class="grid2" style="gap:10px"><button class="btn ghost sm" data-scanf="no">Ahora no</button><button class="btn sm" data-scanf="si">Acepto</button></div></div>';
   }
   const scQuiero = () => '<div class="list"><div class="mvfila"><span class="stack" style="gap:2px;flex:1;min-width:0"><span style="font-weight:700">Quiero sumarme a un grupo</span>' +
@@ -2407,7 +2407,7 @@
     const h = shHoy(), w = shWk(h), out = [], nueva = SH.perfil !== 'banda';
     const on = (k, m) => m != null && m > (k in SH.visto ? SH.visto[k] : -1e9);
     if (nueva && SH.dia === 1 && !SH.ins) out.push({ key:'elegir', elegir:true, nom:'Tu insignia', rol:'elegila' });
-    else out.push({ key:'yo', ins:shPer(nueva ? 'Sofi' : 'Juanjo', 44), nom:nueva ? 'Sofi' : 'Juanjo', rol:'vos', m:nueva ? shPropias().concat(SH.prop).reduce((a, p) => Math.max(a, p.m), null) : SH.prop.reduce((a, p) => Math.max(a, p.m), null) });
+    else out.push({ key:'yo', ins:shPer(nueva ? 'Sofi' : 'Juanjo', 44), nom:nueva ? 'Sofi' : socNom(), rol:'vos', m:nueva ? shPropias().concat(SH.prop).reduce((a, p) => Math.max(a, p.m), null) : SH.prop.reduce((a, p) => Math.max(a, p.m), null) });
     if (SH.perfil === 'duo' && !shMen()) out.push({ key:'duo', ins:shDuo(44), nom:'Sofi y Cami', rol:'tu dúo', m:shHoy() });
     if (!nueva) {
       const dd = shBan('dd'), rv = shBan(SH_RIV0), ev = b => { const e = shEv(b); return e.length ? e[e.length - 1].m : null; };

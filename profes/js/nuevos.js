@@ -169,6 +169,11 @@
         }).join('') + '</div>' : '<p class="muted">Todavía nadie anotó que estuvo con ' + h(s.nombre) + '.</p>') +
         (cs.length ? '<span class="lbl sec">Le escribieron</span><div class="ses">' + cs.map(function (c) { return '<div class="se"><span class="sf">' + dia(c.en) + '</span><span class="st">' + h(nombreP(c.por)) + ' · por ' + c.via + '</span></div>'; }).join('') + '</div>' : '') + '</div>';
     }
+    if (!nv) {   // T51: "Estuve con" vale para todos los socios; sale de un acto del profe, con su nombre y la fecha
+      var e2 = (N().estuvo[id] || []).slice().sort(function (x, y) { return y.en - x.en; });
+      o += '<div class="caja"><span class="lbl">Estuve con ' + h(s.nombre) + '</span><div class="nacc"><button class="btn pri" data-a="nuEstuve" data-id="' + id + '" data-ficha="1">Estuve con ' + h(s.nombre) + '</button></div>' +
+        (e2.length ? '<div class="ses">' + e2.slice(0, 3).map(function (e) { return '<div class="se"><span class="sf">' + dia(e.en) + '</span><span class="st">' + h(nombreP(e.por)) + ' · ' + hora(e.en) + '</span></div>'; }).join('') + '</div>' : '<p class="muted">Todavía nadie anotó que estuvo con ' + h(s.nombre) + '.</p>') + '</div>';
+    }
     o += '<div class="caja"><span class="lbl">Cómo registra ' + a.DEV + '</span><div class="seg" role="group" aria-label="Cómo registra">' + segR('solo_listo', 'Solo Listo') + segR('anota', 'Anota él') + segR('avanzado', 'Avanzado') + '</div>' +
       '<span class="fuente">' + ({ solo_listo: 'Toca Listo y la app anota que lo hizo; la carga la pone un profe.', anota: 'Anota sus kilos y repeticiones.', avanzado: 'Anota y la app le deja todos los controles.' }[rg.v]) + (rg.por ? ' Lo cambió ' + h(nombreP(rg.por)) + ' · ' + dia(rg.en) + '.' : ' Todavía nadie lo cambió.') + ' Lo cambia cualquier profe de la sede, y se puede volver atrás.</span></div>';
     return o;
@@ -220,6 +225,8 @@
   // ---------- Acciones ----------
   function cargarSocio(id, o) { var c = C(); c.c = { id: +id, dia: o.dia == null ? null : o.dia, rev: !!o.rev, volver: o.volver }; S().socio = +id; S().vista = 'cargas'; guardarDonde(); }
   function guardarDonde() { var c = C().c; if (yo() && c) N().donde[yo()] = { id: c.id, dia: c.dia, rev: c.rev, volver: c.volver }; }
+  // T51: lo que viaja en el enlace de la rutina: quién estuvo con el socio y cuántos días atrás (un acto de un profe, con su nombre)
+  a.estuvoPaquete = function (s) { var hoy = a.hoy(); return (N().estuvo[s.socioEvoId] || []).slice(-5).map(function (e) { return { por: nombreP(e.por), da: Math.max(0, a.entre(ymd(e.en), hoy)) }; }); };
   A.nuEstuve = function (d) {
     var s = a.socio(d.id), n = N(), l = n.estuvo[s.socioEvoId] = n.estuvo[s.socioEvoId] || [];
     if (!estuvoHoy(s).some(function (e) { return e.por === yo(); })) l.push({ por: yo(), en: Date.now(), como: null, linea: '' });
