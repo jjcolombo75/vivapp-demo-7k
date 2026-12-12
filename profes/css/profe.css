@@ -365,6 +365,11 @@ button.se:last-child{border-bottom:none}
 .tel .arm.endet .cab,.tel .arm.endet .izq{display:none}
 .tel .arm.endet .det{display:flex;flex:1;min-height:0;overflow-y:auto;padding-bottom:12px}
 .tel .arm.endet .det>*{flex-shrink:0}
+/* T-R v13 (M9, la prueba de Papu): en el teléfono el armado se desplaza entero (el encabezado se va al bajar); la lista no vive en una rendija de 280 px */
+.tel .arm:not(.endet){overflow-y:auto}
+.tel .arm:not(.endet) .cols,.tel .arm:not(.endet) .izq,.tel .arm:not(.endet) .lst{flex:none;overflow:visible;max-height:none;min-height:auto}
+.tel .arm.endet .det{padding-bottom:96px}   /* M9: "Listo · volver al Día" no tapa los campos de la pirámide */
+.tel .stp:has(.stpv.txt){grid-column:1/-1}   /* M1: "A probar" entero, no "A proba" */
 .tel .dias{overflow-x:auto}
 .tel .dbtn{min-width:56px;flex:none}
 .tel .dh{flex-wrap:wrap}

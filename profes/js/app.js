@@ -3,7 +3,7 @@
    Todo vive en memoria y se pierde al recargar. Los datos y su forma están en js/datos.js.
    Una regla de armado: al salir o cerrarse la sesión, #main queda vacío. Nada de un profe queda en la pantalla ni en el documento. */
 (function () {
-  var V = '13';   // versión publicada: también en index.html (?v=) y en la fila de T30 de docs/estado.md
+  var V = '14';   // versión publicada: también en index.html (?v=) y en la fila de T30 de docs/estado.md
   var PIN_DEMO = '1234';   // el ingreso (usuario, PIN, tablet compartida) lo resuelve Viva Gestión: el PIN no es un dato del modelo
   var VP = window.VP, DIA = VP.DIA, EJ = VP.EJ, MQ = VP.MAQUINAS, ymd = VP.ymd;
   var T2 = window.VPT2 = { vistas: {}, hojas: {} };   // la tanda 2 (buzón, mis alumnos, ejercicios, avisos) vive en js/tanda2.js y se engancha acá
@@ -69,9 +69,8 @@
     if (anotoHoy(s)) return 'Se anotó hoy · terminó el onboarding en la app a las ' + new Date(s.vivapp.onboardingEn).toTimeString().slice(0, 5);
     return 'Alta del ' + fch(s.fechaAlta);
   }
-  function rutDeUltima(s) {   // desde su última, vencida: los mismos ejercicios, las cargas a probar de nuevo (al volver de una pausa la carga no se sugiere, producto.md)
-    var r = clon(rutFirmada(s)); r.origen = { tipo: 'ultima', de: r.fecha, vencio: r.vigenteHasta };
-    r.dias.forEach(function (d) { d.ejercicios.forEach(function (x) { x.cargaKg = null; }); }); return r;
+  function rutDeUltima(s) {   // desde su última, vencida: los mismos ejercicios y sus cargas como punto de partida, para que el profe las ajuste (T-R v13, la prueba de Papu, M1: antes llegaban vacías)
+    var r = clon(rutFirmada(s)); r.origen = { tipo: 'ultima', de: r.fecha, vencio: r.vigenteHasta }; return r;
   }
   function pedidosDe(s) { return D.pedidos.filter(function (p) { return p.socioEvoId === s.socioEvoId; }); }
   function revDe(s) { return D.revisiones.filter(function (r) { return r.socioEvoId === s.socioEvoId && r.estado === 'pendiente'; })[0]; }
@@ -117,7 +116,7 @@
     var o = r.origen || {}, b;
     if (o.tipo === 'base') { b = baseDe(o.id); var fa = b.fases[(o.fase || 1) - 1]; return 'Base de Viva · ' + b.titulo + ' · ' + b.bajada + ' · fase ' + fa.fase + ', ' + fa.nombre.toLowerCase() + ' (semanas ' + fa.semanas[0] + ' a ' + fa.semanas[1] + ')'; }
     if (o.tipo === 'ia') return 'Hecha con IA cuando se anotó · sin validar';
-    if (o.tipo === 'ultima') return 'Desde su última · firmada el ' + fch(o.de) + ', venció el ' + fch(o.vencio) + ' · cargas a probar de nuevo';
+    if (o.tipo === 'ultima') return 'Desde su última · firmada el ' + fch(o.de) + ', venció el ' + fch(o.vencio) + ' · sus cargas, para ajustar';
     if (o.tipo === 'plantilla') return 'Desde una tuya · ' + o.de;
     if (o.tipo === 'copia') return 'Copiada de la de ' + o.de;
     if (o.tipo === 'cero') return 'De cero';
@@ -227,7 +226,7 @@
   function stp(lbl, c, v, opt) {
     opt = opt || {};
     return '<div class="stp"><span class="lbl">' + lbl + '</span><div class="stpr"><button class="pm" data-a="st" data-c="' + c + '" data-d="-1" aria-label="Menos: ' + (opt.aria || lbl) + '"' + (opt.min ? ' disabled' : '') + '>−</button>' +
-      '<input class="stpv' + (opt.txt ? ' txt' : '') + '" id="in-' + c + '" data-in="' + c + '" value="' + v + '" inputmode="decimal" autocomplete="off" aria-label="' + (opt.aria || lbl) + '"' + (PC() || TEL() ? '' : ' readonly tabindex="-1"') + '>' +
+      '<input class="stpv' + (opt.txt ? ' txt' : '') + '" id="in-' + c + '" data-in="' + c + '" value="' + v + '" inputmode="decimal" autocomplete="off" aria-label="' + (opt.aria || lbl) + '"' + (PC() || TEL() || /^kgs?\d*$/.test(c) ? '' : ' readonly tabindex="-1"') + '>' +
       '<button class="pm" data-a="st" data-c="' + c + '" data-d="1" aria-label="Más: ' + (opt.aria || lbl) + '">+</button></div></div>';
   }
   function vistaSocio(r, i) {
@@ -249,7 +248,7 @@
     o += '<div class="col izq"><div class="dias" role="tablist">' + r.dias.map(function (dd, i) { return '<button class="dbtn' + (i === e.dia ? ' on' : '') + '" role="tab" aria-selected="' + (i === e.dia) + '" data-a="dia" data-i="' + i + '"><b>' + dd.clave + '</b><span>' + dd.ejercicios.length + '</span></button>'; }).join('') +
       (r.dias.length < 6 ? '<button class="dbtn mas" data-a="addDia" aria-label="Agregar un día">+ día</button>' : '') + '</div>';
     o += '<div class="dh"><span class="ft"><b>Día ' + d.clave + ' · ' + nomDia(d) + '</b><span>≈ ' + minDia(d) + ' min' + (nCorta(d) ? ' · versión corta, ' + nCorta(d) + ' ejercicios: ≈ ' + minDia(d, true) + ' min' : ' · sin versión corta') + '</span></span>' + (r.dias.length > 1 ? '<button class="btn chico" data-a="delDia">Quitar día</button>' : '') + '</div><div class="lst" data-sc="lst">';
-    o += '<div class="parte' + (d.activacion.activa ? '' : ' off') + '"><button class="sw' + (d.activacion.activa ? ' on' : '') + '" data-a="tog" data-c="act" role="switch" aria-checked="' + d.activacion.activa + '" aria-label="Activación"><i></i></button><span class="ft"><b>Activación</b><span>' + (d.activacion.activa ? 'Entrada en calor · ' + d.activacion.minutos + ' min' : 'Sin activación') + '</span></span>' + (d.activacion.activa ? '<button class="pm ch" data-a="st" data-c="actmin" data-d="-1" aria-label="Menos minutos de activación">−</button><button class="pm ch" data-a="st" data-c="actmin" data-d="1" aria-label="Más minutos de activación">+</button>' : '') + '</div>';
+    o += '<div class="parte' + (d.activacion.activa ? '' : ' off') + '"><button class="sw' + (d.activacion.activa ? ' on' : '') + '" data-a="tog" data-c="act" role="switch" aria-checked="' + d.activacion.activa + '" aria-label="Activación"><i></i></button><span class="ft"><b>Activación</b><span>' + (d.activacion.activa ? 'Entrada en calor · ' + d.activacion.minutos + ' min' : 'Sin activación') + '</span></span>' + (d.activacion.activa ? '<button class="pm ch" data-a="st" data-c="actmin" data-d="-1" aria-label="Menos minutos de activación">−</button><button class="pm ch" data-a="st" data-c="actmin" data-d="1" aria-label="Más minutos de activación">+</button>' : '') + '</div>' + (d.activacion.activa ? '<p class="fuente">Propuesta, si querés decírsela: movilidad de hombros con banda, escápulas en la pared, bisagra de cadera, plancha. Su app muestra solo los minutos.</p>' : '');   // T-R v13 (decisión 1 del 12/12): la lista de la app pasa a ser una propuesta acá
     d.ejercicios.forEach(function (y, i) {
       var k = y.ejercicioId, tz = tocaZona(k, c), fs = fuera(k);
       o += '<button class="ex' + (i === e.sel ? ' on' : '') + (tz ? ' cui' : '') + '" data-a="sel" data-i="' + i + '"><b class="n">' + (i + 1) + '</b><span class="ft"><b>' + h(EJ[k].n) + '</b><span><em class="pr">' + pres(y) + '</em> · ' + h(donde(k)) + (tz ? ' · carga el ' + c.zona : '') + '</span></span>' + (fs ? chip('fuera de servicio', 'peligro') : '') + (y.enVersionCorta ? chip('corta') : '') + '</button>' +
@@ -351,7 +350,6 @@
     var H = S.hoja, e = S.ed, s = socio(e.socio), r = e.rut, c = cuida(s), av = [], vacio = r.dias.some(function (d) { return !d.ejercicios.length; }), nz = 0, rotas = [];
     r.dias.forEach(function (d) {
       if (!d.ejercicios.length) av.push('El Día ' + d.clave + ' no tiene ejercicios: agregale alguno o quitá el día.');
-      else if (!nCorta(d)) av.push('El Día ' + d.clave + ' no tiene versión corta: ' + h(s.nombre) + ' no la va a poder elegir.');
       else if (minDia(d, true) > 30) av.push('La versión corta del Día ' + d.clave + ' da ≈ ' + minDia(d, true) + ' min: más de 30.');
       d.ejercicios.forEach(function (x) { if (tocaZona(x.ejercicioId, c)) nz++; if (fuera(x.ejercicioId)) rotas.push('Día ' + d.clave + ': ' + EJ[x.ejercicioId].n); });
     });
@@ -646,7 +644,7 @@
   window.VPdemo = function () { return { S: S, D: D, DEMO: DEMO, BORR: BORR }; };   // para las pruebas
   Object.defineProperties(T2, { S: { get: function () { return S; } }, D: { get: function () { return D; } } });
   T2.api = { revDe: revDe, plan: plan, $: $, h: h, chip: chip, nom: nom, ini: ini, clon: clon, socio: socio, persona: persona, profeDe: profeDe, rutFirmada: rutFirmada, rutIA: rutIA, rutDe: rutDe, pedidosDe: pedidosDe, cuida: cuida, edad: edad, semana: semana,
-    fch: fch, hace: hace, haceD: haceD, vence: vence, mas: mas, hoy: hoy, entre: entre, nombre: nombre, donde: donde, ubi: ubi, fuera: fuera, maqDe: maqDe, DEV: DEV, A: A, AD: AD, DEMO: DEMO, render: render, toast: toast, abrirEditor: abrirEditor, pintarDemo: pintarDemo };
+    fch: fch, hace: hace, haceD: haceD, vence: vence, mas: mas, hoy: hoy, entre: entre, nombre: nombre, donde: donde, ubi: ubi, fuera: fuera, maqDe: maqDe, DEV: DEV, A: A, AD: AD, DEMO: DEMO, render: render, toast: toast, abrirEditor: abrirEditor, pintarDemo: pintarDemo, minDia: minDia };
 
   reiniciar(); forma(); addEventListener('resize', function () { var antes = PC(); forma(); if (antes !== PC()) render(); });
   render();

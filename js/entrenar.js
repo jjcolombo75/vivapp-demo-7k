@@ -584,7 +584,7 @@
     cambiosYajustes(P, d.k);  // T15 · cambios de rutina (Avanzado y respuestas de Lucas) y ediciones del día desde Hoy
     return P;
   }
-  const planMin = P => (P.act.on === false ? 0 : P.act.min) + P.fue.length * 8 + (P.car.on === false ? 0 : P.car.min);
+  const planMin = P => P.minFirma || (P.act.on === false ? 0 : P.act.min) + P.fue.length * 8 + (P.car.on === false ? 0 : P.car.min);   // T-R v186: con la duración que firmó el profe, esa
   function salaProg(){ if (!SALA) return [0, 0, 0]; const n = SALA.F.length; return [SALA.actDone ? 1 : 0, n ? SALA.F.filter(f => f.done).length / n : 0, SALA.carDone ? 1 : 0]; }
   // ---- Hoy ----
   let hOpen = -1;
@@ -668,7 +668,7 @@
     $('#hFirma').innerHTML = nada ? '' : RE.ia ? RL.t : RE.e === 'firmada' ? 'Firmada por <span class="hv">' + RE.firmo + '</span>' + (RE.cuando ? ' el ' + RE.cuando : '') + ' · tu profe ve lo que anotás' : 'Rutina de arranque de Viva · tu profe ve lo que anotás';
     $('#hEst').innerHTML = nada ? hoySinRut() : RL.sub; $('#hEst').hidden = !$('#hEst').innerHTML;
     const ab = ULT_AB === 'hoy', det = ab && u ? ultHtml('hoy').replace(/<button class="ultb"[\s\S]*?<\/button>/, '') : '', sub = ab && u ? ultSubio() : '';
-    $('#hUlt').innerHTML = !u || nada ? '' : '<div class="hultr"><span class="hleg">Último: <span class="hd">' + diaCortoDa(u.da) + ' · ' + u.dn + '</span></span><button class="hver" type="button" data-ult="hoy" aria-expanded="' + ab + '">' + (ab ? 'Ocultar' : 'Ver') + '</button></div>' + (ab ? (sub ? '<p class="hleg">' + sub + '</p>' : '') + det : '');
+    $('#hUlt').innerHTML = !u || nada ? '' : '<div class="hultr"><span class="hleg">Último: <span class="hd">' + diaCortoDa(u.da) + ' · ' + u.dn + (estuvoDe(u.da) ? ' · ' + estuvoDe(u.da).por + ' estuvo con vos' : '') + '</span></span><button class="hver" type="button" data-ult="hoy" aria-expanded="' + ab + '">' + (ab ? 'Ocultar' : 'Ver') + '</button></div>' + (ab ? (sub ? '<p class="hleg">' + sub + '</p>' : '') + det : '');
     $('#hUlt').hidden = !$('#hUlt').innerHTML;
     $('#hGuia').hidden = !(exArr() && !nada);
     $('#hCuida').hidden = !CUIDA; if (CUIDA) $('#hCuida').textContent = CUIDA === 'Hombro' && PEOR ? 'Hoy tu hombro descansa: sacamos el remo y el jalón y sumamos 8 minutos de cardio.' : CUIDA === 'Hombro' ? 'Hoy cuidamos tu hombro: cambiamos el jalón por remo con apoyo de pecho y la carga no sube.' : CUIDA === 'Otra' ? 'Hoy cuidamos lo que nos contaste: si algo molesta, pará y avisale a tu profe.' : 'Hoy cuidamos ' + zonaTxt(CUIDA) + ': evitamos los ejercicios que la cargan.';
@@ -945,7 +945,7 @@
       '<p class="sv big">' + SV_BOLT + '<span>' + lect + '</span></p>' + tiemposHtml(S) + cierreExtra(S) +
       (SES ? '<div class="card cmbox" id="ciComo">' + comoHtml(SES) + estuvoHtml(0) + '</div>' : '') +   // T42: Tu semana sale del cierre; queda la sesión recién hecha
       (rec ? '<div class="card cilog"><span style="font-weight:700">Récord en ' + rec.n.toLowerCase() + ': ' + fmtN(rec.v) + ' ' + rec.u + ' ⚡</span><button class="flowshare" id="ciShare"><svg class="bolt-ico" viewBox="0 0 16 24" aria-hidden="true"><path d="M6.93 1.64 L13.48 0.00 L9.62 8.71 L12.82 8.18 L2.52 24.00 L6.24 13.20 L3.05 13.83 Z" fill="currentColor"/></svg> Contalo en tus historias</button></div>' : '') +
-      '<span class="small muted cinoent">Tu sesión quedó registrada. Tu visita se suma cuando llegue tu entrada.</span>' +
+      '<span class="small muted cinoent">Tu sesión quedó registrada. ' + (hoyEntreno ? 'Tu visita de hoy ya está anotada.' : 'Tu visita se suma cuando llegue tu entrada.') + '</span>' +
       (CHK === 'cuidar' && CUIDA && !MOLESTIA && !esMenor() ? '<div class="card ciq"><span style="font-weight:700">¿Querés que tengamos en cuenta tu ' + CUIDA.toLowerCase() + ' las próximas veces?</span><div class="grid2" style="gap:8px"><button class="btn sm" data-cq="si">Sí, tenelo en cuenta</button><button class="btn ghost sm" data-cq="no">No, era por hoy</button></div></div>'
         : (CI_ESF ? '<div class="card ciq"><span style="font-weight:700">¿Cómo estuvo?</span><span class="small muted">' + (rutEstado().profe ? 'Le llega a ' + pN() + ' con tu sesión.' : 'Queda en tu registro.') + '</span><div class="opts g3" id="ciFeel"><button class="opt" data-fl="liviana">Liviana</button><button class="opt" data-fl="justa">Justa</button><button class="opt" data-fl="limite">Al límite</button></div></div>' : '')) +   // T-R v166: sin la pregunta de esfuerzo (D15, 6/12); en el panel, con ella
       '<div class="cinext"><span class="small muted">Tu próxima</span><span style="font-weight:700;font-size:17px">' + nx.n + '</span></div>' +
@@ -1535,7 +1535,7 @@
         '<span class="sadj"><button class="opt" data-rd="' + x.k + ':-15:' + ds + '" aria-label="Menos descanso">−</button><b>' + ds + ' s</b><button class="opt" data-rd="' + x.k + ':15:' + ds + '" aria-label="Más descanso">+</button></span></div>';
     }).join('') + '<span class="small muted">' + (EXP === 'avanzado' && !esMenor() ? 'Series, ejercicios y descansos los cambiás en Hoy; quedan acá con fecha.' : 'Carga y descanso quedan para las próximas veces. Series y ejercicios: tu profe.') + '</span>' +
       '<button class="btn sm" data-start="' + rid + ':' + i + '">Empezar: ' + d.n.toLowerCase() + '</button>' +
-      (r.tipo === 'profe' && rutEstado(rid).profe && rutEstado(rid).e === 'firmada' ? '<button class="btn ghost sm" data-rpide="1">Pedile un cambio a ' + pN() + '</button>' : '') + '</div>';   // T37: solo con profe asignado
+      (r.tipo === 'profe' && rutEstado(rid).profe && rutEstado(rid).e === 'firmada' ? '<button class="btn ghost sm" data-rpide="1">Pedirle un cambio a ' + pN() + '</button>' : '') + '</div>';   // T37: solo con profe asignado
   }
   function rutClick(e){
     const v = e.target.closest('[data-ver]'); if (v) { RUT_VER = RUT_VER === v.dataset.ver ? null : v.dataset.ver; renderRoutines(); return true; }
@@ -1641,7 +1641,8 @@
   function serieLbl(f, F, j){ const ult = j === F.reps.length - 1; let s = (f.gt === 'circuito' ? 'Vuelta ' : 'Serie ') + (j + 1);
     if (f.obj === 'rango') s += ' · ' + f.rango.join('–'); if (f.obj === 'amrap' && (!f.amrapUlt || ult)) s += ' · las que salgan'; if (f.obj === 'rir') s += ' · RIR ' + f.rir;
     if (f.esq === 'drop' && ult) s += ' · drop ' + f.drop.map(fmtKg).join(' → '); if (f.esq === 'restpause' && ult) s += ' · rest-pause 15 s'; if (f.esq === 'cluster') s += ' · cluster, 20 s entre bloques'; return s; }
-  function cardioInt(C){ const i = C.int || 'habla'; return i === 'habla' ? 'Intensidad: podés hablar, pero no cantar.' : 'Velocidad ' + fmtKg(i.vel) + ' · inclinación ' + i.inc + ' %.'; }
+  function cardioInt(C){ if (C.int === false) return '';   // T-R v186: Uso real, el profe solo puso minutos
+    const i = C.int || 'habla'; return i === 'habla' ? 'Intensidad: podés hablar, pero no cantar.' : 'Velocidad ' + fmtKg(i.vel) + ' · inclinación ' + i.inc + ' %.'; }
   function grupoDe(i){ const S = SALA, f = S.P.fue[i]; if (!f || !f.grp) return null; return S.P.fue.map((x, k) => x.grp === f.grp ? k : -1).filter(k => k >= 0 && !S.F[k].salteado); }
   function varHtml(f, fi){
     const S = SALA; if (f.grp) { const g = grupoDe(fi) || [fi], otros = g.filter(x => x !== fi).map(x => fx(x).n.toLowerCase());
@@ -1756,7 +1757,8 @@
     let hayProbar = false;
     h += F.reps.map((r, j) => { const kg = F.kgs ? F.kgs[j] : F.kg, hecha = ses && F.sets[j], un = f.seg ? ' s' : '';
       const num = nuevo ? '<span class="hsn n">' + (j + 1) + '</span>' : '<button class="hsn' + (hecha ? ' on' : '') + '" data-hset="' + i + ':' + j + '" aria-pressed="' + !!hecha + '" aria-label="Serie ' + (j + 1) + (hecha ? ', hecha' : ': marcar como hecha') + '">' + (hecha ? '✓' : j + 1) + '</button>';
-      let kc; if (kg != null && kg > 0) kc = ed ? '<span class="hst"><button data-hk="' + i + ':' + j + ':-5" aria-label="Bajar 5 kg">−</button><b>' + fmtKg(kg) + '</b><button data-hk="' + i + ':' + j + ':5" aria-label="Subir 5 kg">+</button></span>' : '<b class="hst1">' + fmtKg(kg) + '</b>';
+      const pk = pasoDe(f), pkt = fmtKg(pk);   // T-R v186: el mismo salto que la barra (decisiones.md 12/12: manda el grupo si el profe no lo fijó)
+      let kc; if (kg != null && kg > 0) kc = ed ? '<span class="hst"><button data-hk="' + i + ':' + j + ':-' + pk + '" aria-label="Bajar ' + pkt + ' kg">−</button><b>' + fmtKg(kg) + '</b><button data-hk="' + i + ':' + j + ':' + pk + '" aria-label="Subir ' + pkt + ' kg">+</button></span>' : '<b class="hst1">' + fmtKg(kg) + '</b>';
       else if ((F.pideKg || f.pideKg) && ed) { hayProbar = true; kc = '<button class="hprobar" data-hgrid="' + i + ':' + j + '" aria-expanded="' + (HGRID === i + ':' + j) + '">a probar</button>'; }
       else kc = '<span class="hleg hst1">' + (f.seg ? '—' : 'peso corporal') + '</span>';
       const rc = ed && !men ? '<span class="hst"><button data-hrp="' + i + ':' + j + ':-1" aria-label="Menos">−</button><b>' + r + un + '</b><button data-hrp="' + i + ':' + j + ':1" aria-label="Más">+</button></span>' : '<b class="hst1">' + r + un + '</b>';
@@ -2696,7 +2698,7 @@
       return o + '</div>'; }).join('');
     if (ed) h += '<button class="link lime rcadd" data-radd="1">+ Agregar un ejercicio</button><span class="small muted">' + (pro ? 'Es tu rutina: la armaste vos, sin validar por un profe.' : 'Lo que cambies queda marcado con la fecha, sin validar, y ' + pN() + ' lo ve en su app.') + '</span><button class="btn sm" data-red="">Listo</button>';
     else h += '<button class="btn sm" data-start="' + rid + ':' + i + '">Empezar: ' + d.n.toLowerCase() + '</button>' + (L.length || pro ? '<button class="btn ghost sm" data-red="' + rid + ':' + i + '">Cambiar este día</button>' : '') +
-      (!pro && RE.profe ? '<button class="btn ghost sm" data-rpide="1">Pedile un cambio a ' + pN() + '</button>' : '');
+      (!pro && RE.profe ? '<button class="btn ghost sm" data-rpide="1">Pedirle un cambio a ' + pN() + '</button>' : '');
     return h + '</div>';
   };
   // Arriba de la rutina: los cambios sin validar, la validación y "Volver a la de {profe}"

@@ -740,7 +740,7 @@
   // T46 · Tu ritmo en Inicio para todos: lo que sube, lo que falta y, el lunes que se apagan 3, la regla (nada tácito)
   function letLineaTodos(LT){
     const zs = zonas(), nm = zs[LT.ci][1].toUpperCase(), w = nm.replace(/ /g, ''), on = Math.round(LT.lit * w.length / LET_T[LT.ci]), falta = LET_T[LT.ci] - LT.lit; let h = '';
-    if (LT.nueva && on) h += '<span class="fdelta" style="color:var(--dat)">Tu visita de ayer prendió la ' + w[on - 1] + ' ⚡</span>';
+    if (LT.nueva && on) h += '<span class="fdelta" style="color:var(--dat)">Tu visita de ' + (hoyEntreno ? 'hoy' : 'ayer') + ' prendió la ' + w[on - 1] + ' ⚡</span>';
     if (letApago()) h += '<span class="fdelta fneu">Una semana sin visitas apaga 3 letras.</span>';
     return h + '<span class="fdelta fregla">' + (LT.n === 26 ? 'Una visita por semana la mantiene prendida.' : falta > 0 ? falta + (falta === 1 ? ' visita más' : ' visitas más') + ' y completás ' + nm : '1 visita más y pasás a ' + zs[LT.ci + 1][1].toUpperCase()) + '</span>';
   }
@@ -750,7 +750,7 @@
   function letLinea(LT){
     const acu = LET.acu ? letAcu() : null;
     if (INI_NUM && INI_FORMA === 'todos') return letLineaTodos(LT);
-    if (INI_NUM) return (LT.nueva ? '<span class="fdelta" style="color:var(--dat)">Tu visita de ayer prendió una letra ⚡</span>' : '') +
+    if (INI_NUM) return (LT.nueva ? '<span class="fdelta" style="color:var(--dat)">Tu visita de ' + (hoyEntreno ? 'hoy' : 'ayer') + ' prendió una letra ⚡</span>' : '') +
       '<span class="fdelta fregla">' + letRegla(LT) + '</span>' + (acu != null ? '<span class="fdelta" style="color:var(--muted)">' + acu + (acu === 1 ? ' semana' : ' semanas') + ' con tus ' + (LET.tope ? NUM[LET.tope] + ' letras' : 'letras') + '</span>' : '');   // T41 v155
     return (LT.nueva ? '<span class="fdelta" style="color:var(--dat)">' + letNueva(LT) + ': tu visita de ayer</span>' : '') +
       (acu != null ? '<span class="fdelta" style="color:var(--muted)">' + acu + (acu === 1 ? ' semana' : ' semanas') + ' con tus ' + (LET.tope ? NUM[LET.tope] + ' letras' : 'letras') + '</span>' : '');

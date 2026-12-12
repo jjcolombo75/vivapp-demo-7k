@@ -485,3 +485,57 @@
   // C3 · El apodo que trae el enlace: si este teléfono todavía no recibió una rutina, la primera pregunta viene con el apodo del enlace
   if (USO.on && USO_ENTRA && USO_ENTRA.nom && USO.nom === 'Juanjo' && usoNomLimpio(USO_ENTRA.nom) !== 'Juanjo' && (USO.ses || []).length === 0) { USO.nom = ''; usoGuardarLS(); setTimeout(usoNombrePedir, 400); }
   usoSesVolver();
+//#bloque 999
+  // ===== T-R v186 · "La prueba de Papu", ítems 5 a 10 (auditorias/2026-12-12-recorrido-de-papu.md; decisiones.md 12/12, las cuatro de la auditoría) =====
+  // M3 (decisión 1): con la rutina recibida, el socio ve solo lo que escribió el profe: minutos, sin la lista fija de activación ni una intensidad que nadie puso.
+  // La duración y el nombre del día, los que firmó el profe (viajan en el enlace: d.min y d.n).
+  const salaPlan2 = salaPlan;
+  salaPlan = function(){
+    const P = salaPlan2(), R = USO_RUT; if (!R || actual !== 'profe') return P;
+    const d = R.dias[rutinas.profe.next]; if (!d) return P;
+    if (P.act.on !== false) P.act = Object.assign({}, P.act, { items:[] });
+    if (P.car.on !== false) P.car = Object.assign({}, P.car, { int:false });
+    if (d.min > 0 && !CORTO && !CUIDA) P.minFirma = d.min;
+    return P;
+  };
+  const zonasDia0 = zonasDia;
+  zonasDia = function(d){ try { if (USO_RUT && rutinas.profe && rutinas.profe.dias.indexOf(d) >= 0 && d.n) return [d.n]; } catch (_) {} return zonasDia0.apply(this, arguments); };
+  // M2 (decisión 3): en Uso real el llamado no le llega a nadie: sin nombres de profes y con el aviso arriba. La demo queda igual.
+  const USO_PF_AV = 'En esta prueba el llamado no le llega a nadie. Avisale a un profe en persona.';
+  const pfHoja0 = pfHoja;
+  pfHoja = function(){
+    const r = pfHoja0.apply(this, arguments); if (!USO.on) return r;
+    try { const s = $('#salaSheetIn'), t = s.querySelector('.h2');
+      s.querySelectorAll('.caras, .pfsim').forEach(x => x.remove());
+      Array.prototype.forEach.call(s.querySelectorAll('.small.muted'), x => { if (/Le llega a quienes/.test(x.textContent)) x.remove(); });
+      Array.prototype.forEach.call(s.querySelectorAll('.pfemerg span'), x => { x.textContent = x.textContent.replace(' Les llega a los profes de la sala.', ' Avisale a quien tengas cerca.'); });
+      if (t && !s.querySelector('.usopf')) t.insertAdjacentHTML('afterend', '<p class="usopf" role="note">' + USO_PF_AV + '</p>'); } catch (_) {}
+    return r;
+  };
+  // También donde la hoja de arranque y Hoy nombran a los profes de la sala
+  const salaProfes0 = salaProfes;
+  salaProfes = function(){ return USO.on ? [] : salaProfes0.apply(this, arguments); };
+  // M5: "Estuve con" que trae el enlace se guarda con su fecha (antes se leía solo en la carga que abría el enlace)
+  if (USO.on) {
+    if (USO_ENTRA && Array.isArray(USO_ENTRA.estuvo)) { USO.estuvo = USO_ENTRA.estuvo.map(x => ({ por:String(x.por || ''), f:usoYmd(diaAtras(+x.da || 0)) })).filter(x => x.por); usoGuardarLS(); }
+    ESTUVO = (USO.estuvo || []).map(x => ({ por:x.por, da:usoEntre(x.f, usoHoy()) })).filter(x => x.da >= 0);
+    try { renderEntHoy(); } catch (_) {}
+  }
+  // M5: "Lo hice" del cardio de afuera, en la primera vista de Inicio (lo prometía el cierre y quedaba en una caja que no se ve)
+  (() => { const hd = $('#inicio .inihead'); if (!hd) return; const c = document.createElement('div'); c.className = 'card ciq'; c.id = 'usoAfuera'; c.hidden = true;
+    c.innerHTML = '<span style="font-weight:700">El cardio, afuera · por confirmar</span><div class="grid2" style="gap:8px"><button class="btn sm" type="button" data-afsi="1">Lo hice</button></div>';
+    hd.insertAdjacentElement('afterend', c); c.addEventListener('click', e => { comoClick(e); usoAfueraPintar(); }); })();
+  function usoAfueraPintar(){ const c = $('#usoAfuera'); if (!c) return; let p = false; try { p = USO.on && regTodas().some(s => s && s.partes && s.partes.car && s.partes.car.afuera === 'pend'); } catch (_) {} c.hidden = !p; }
+  const renderComo1 = renderComo; renderComo = function(){ const r = renderComo1.apply(this, arguments); usoAfueraPintar(); return r; };
+  usoAfueraPintar();
+  // M8: en Uso real, "Demo" y "Anotar" no flotan sobre la app: van en Tu cuenta, en una caja "Esta prueba". En la sesión, "Anotar" sigue en Más.
+  (() => { const st = document.createElement('style');
+    st.textContent = '.app.usoon .demofab,.app.usoon .usoanot{display:none!important}.usopf{margin:0;padding:10px 12px;border-radius:12px;border:1px dashed var(--line2);line-height:1.4;font-weight:600}';
+    document.head.appendChild(st);
+    const pl = $('#plan .body'); if (!pl) return; const b = document.createElement('div'); b.id = 'usoCta'; b.hidden = !USO.on;
+    b.innerHTML = '<span class="sect">Esta prueba</span><div class="card" style="gap:8px"><span class="small muted">Lo de la prueba queda en este teléfono.</span><button class="btn ghost" type="button" data-usocta="anotar">Anotar algo para la prueba</button><button class="btn ghost" type="button" data-usocta="demo">Herramientas de la prueba</button></div>';
+    const h1 = pl.querySelector('h1'); (h1 ? h1 : pl.firstChild).insertAdjacentElement('afterend', b);
+    b.addEventListener('click', e => { const x = e.target.closest('[data-usocta]'); if (!x) return; if (x.dataset.usocta === 'anotar') usoAnotarAbrir(); else $('#demoFab').click(); }); })();
+  $('.app').classList.toggle('usoon', !!USO.on);
+  const salaAhoraHtml0 = salaAhoraHtml;
+  salaAhoraHtml = function(){ return USO.on ? '<div class="arrsala"><span class="small muted">' + USO_PF_AV + '</span></div>' : salaAhoraHtml0.apply(this, arguments); };

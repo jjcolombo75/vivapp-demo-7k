@@ -104,7 +104,7 @@
     n = a.entre(a.hoy(), r.vigenteHasta);
     return n < 0 ? chip('rutina vencida', 'peligro') : n < 7 ? chip(n === 0 ? 'vence hoy' : 'vence en ' + n + ' días', 'aviso') : chip('rutina al día', 'exito');
   }
-  function venir(s) { return s.sueleVenir ? 'Suele venir ' + s.sueleVenir : s.ultimaEntrada ? 'Vino el ' + a.fch(s.ultimaEntrada.fecha) + ' a las ' + s.ultimaEntrada.hora : 'Todavía no vino'; }
+  function venir(s) { return s.sueleVenir ? 'Suele venir ' + s.sueleVenir : s.ultimaEntrada ? 'Vino el ' + a.fch(s.ultimaEntrada.fecha) + (s.ultimaEntrada.hora ? ' a las ' + s.ultimaEntrada.hora : '') : 'Todavía no vino'; }
   function filaA(s, deQuien) {
     var r = a.rutFirmada(s), pr = a.persona(a.profeDe(s));
     return '<button class="ex" data-a="aluAbrir" data-id="' + s.socioEvoId + '"><span class="av">' + ini(s) + '</span><span class="ft"><b>' + h(nom(s)) + '</b><span>' + (r ? h(a.nombre(r)) + ' · ' : '') + venir(s) + '</span></span>' + (deQuien ? chip(!pr ? 'sin profe' : pr.personaId === yo() ? 'tuyo' : 'de ' + h(pr.nombre)) : '') + estRut(s) + '</button>';

@@ -21,15 +21,23 @@
     if (!U.on) return;
     var d = D(), B = window.VPdemo().BORR, borr = {};
     Object.keys(B).forEach(function (p) { if (B[p] && B[p][JID]) borr[p] = B[p][JID]; });
-    U.rutinas = d.rutinas.filter(function (r) { return r.socioEvoId === JID; });
+    U.rutinas = d.rutinas.filter(function (r) { return r.socioEvoId === JID && SEMILLA.indexOf(r.id) < 0; });
     U.asignaciones = d.asignaciones.filter(function (x) { return x.socioEvoId === JID; });
     U.borr = borr;
     guardarLS();
   }
+  // T-R v13 (M7, la prueba de Papu): la ficha del que prueba no trae la vida de la demo (edad, una rutina de otro profe de mayo, la vuelta después de 13 semanas)
+  var SEMILLA = (function () { var d = D(); return d && d.rutinas ? d.rutinas.filter(function (r) { return r.socioEvoId === JID; }).map(function (r) { return r.id; }) : []; })();
+  function sinHistoria() {
+    var d = D(), s = J(); if (!s) return;
+    s.fechaNacimiento = null; s.ultimaEntrada = null; s.entradaAnterior = null; s.entradas4Semanas = 0;
+    d.rutinas = d.rutinas.filter(function (r) { return !(r.socioEvoId === JID && SEMILLA.indexOf(r.id) >= 0); });
+    d.asignaciones = d.asignaciones.filter(function (x) { return !(x.socioEvoId === JID && x.hasta); });
+  }
   function poner() {
     if (!U.on) return;
     var d = D(), s = J(), B = window.VPdemo().BORR;
-    poneNombre();
+    poneNombre(); sinHistoria();
     if (U.rutinas) d.rutinas = d.rutinas.filter(function (r) { return r.socioEvoId !== JID; }).concat(a.clon(U.rutinas));
     if (U.asignaciones) d.asignaciones = d.asignaciones.filter(function (x) { return x.socioEvoId !== JID; }).concat(a.clon(U.asignaciones));
     Object.keys(U.borr || {}).forEach(function (p) { (B[p] = B[p] || {})[JID] = a.clon(U.borr[p]); });
@@ -73,10 +81,10 @@
     return { t: 'rutina', v: 1, nom: NOM(), estuvo: est, socio: JID, id: r.id, firmo: p ? p.nombre : '', firmoAp: p ? p.apellido : '', fecha: r.fecha, hasta: r.vigenteHasta, firmadaEn: r.firmadaEn, titulo: r.titulo, origen: r.origen,
       nota: r.nota ? { texto: r.nota.texto, por: pn ? pn.nombre : '', fecha: r.nota.fecha } : null,
       dias: r.dias.map(function (d) {
-        return { k: d.clave, n: nomDia(d), act: { on: !!(d.activacion && d.activacion.activa), min: d.activacion ? d.activacion.minutos : 0 }, car: { on: !!(d.cardio && d.cardio.activo), eq: d.cardio ? d.cardio.equipo : '', min: d.cardio ? d.cardio.minutos : 0 },
+        return { k: d.clave, n: nomDia(d), min: a.minDia ? a.minDia(d) : 0, act: { on: !!(d.activacion && d.activacion.activa), min: d.activacion ? d.activacion.minutos : 0 }, car: { on: !!(d.cardio && d.cardio.activo), eq: d.cardio ? d.cardio.equipo : '', min: d.cardio ? d.cardio.minutos : 0 },
           ex: d.ejercicios.map(function (x) {
             var b = EJ[x.ejercicioId], l = LIB[x.ejercicioId] || {}, ip = x.indicacionPor ? a.persona(x.indicacionPor) : null;
-            return { id: x.ejercicioId, n: b.n, g: b.g, sr: x.series, con: x.conteo, rep: x.repeticiones, repH: x.repeticionesHasta, seg: x.segundos, kg: x.cargaKg, kgS: x.variante === 'por_serie' && x.cargasKg ? x.cargasKg.slice() : null, paso: b.paso || 0, elem: b.elem || null, lado: !!b.lado, kg0: !!b.kg0,
+            return { id: x.ejercicioId, n: b.n, g: b.g, sr: x.series, con: x.conteo, rep: x.repeticiones, repH: x.repeticionesHasta, seg: x.segundos, kg: x.cargaKg, kgS: x.variante === 'por_serie' && x.cargasKg ? x.cargasKg.slice() : null, paso: x.pasoKg || 0, elem: b.elem || null, lado: !!b.lado, kg0: !!b.kg0,
               vari: x.variante || null, desc: x.descansoSeg, corta: !!x.enVersionCorta, unido: !!x.unidoAlSiguiente, ind: x.indicacion || null, indPor: ip ? ip.nombre : null,
               base: b.ind || '', claves: (l.c || []).slice(0, 2), donde: a.donde(x.ejercicioId) };
           }) };
@@ -229,9 +237,13 @@
   }
   function pedTomar() { D().pedidos.forEach(function (p) { if (String(p.id).indexOf('ux_') === 0) U.ped[p.id] = { estado: p.estado, tomadoPor: p.tomadoPor, tomadoEn: p.tomadoEn, cerradoEn: p.cerradoEn, cierre: p.cierre, cerradoPor: p.cerradoPor, lineaVivapp: p.lineaVivapp }; }); }
   var tomar0 = tomar; tomar = function () { tomar0(); if (U.on) { pedTomar(); guardarLS(); } };
-  var poner0 = poner; poner = function () { poner0(); pedPoner(); };
+  var poner0 = poner; poner = function () { poner0(); if (U.on) sinHistoria(); pedPoner(); };
   // T-R v13 (C4, la prueba de Papu): al abrir, los pedidos que trajo su app vuelven al Buzón y a la ficha, como las sesiones (antes, el primer poner() corría antes de este gancho)
-  if (U.on) { pedPoner(); a.render(); }
+  if (U.on) { sinHistoria(); pedPoner(); a.render(); }
+  // M6 (la prueba de Papu): en Uso real, la app recuerda al profe que entró en este teléfono; "Salir" lo olvida
+  var tomarM6 = tomar; tomar = function () { tomarM6(); if (U.on && T2.S && T2.S.persona && U.persona !== T2.S.persona) { U.persona = T2.S.persona; guardarLS(); } };
+  var salirM6 = a.A.salir; a.A.salir = function () { if (U.persona) { delete U.persona; guardarLS(); } return salirM6.apply(this, arguments); };
+  if (U.on && U.persona && T2.S && !T2.S.persona && a.persona(U.persona)) { a.A.prof({ id: U.persona }); '1234'.split('').forEach(function (n) { a.A.pin({ n: n }); }); a.render(); }
   // C4 · "Contestar y cerrar" un pedido de su app copia el enlace solo (como Validar): la respuesta le llega cuando lo pega
   var buzCerrar0 = a.A.buzCerrar; a.A.buzCerrar = function () {
     var p = D().pedidos.filter(function (x) { return x.id === T2.S.buz; })[0], r = buzCerrar0.apply(this, arguments);
