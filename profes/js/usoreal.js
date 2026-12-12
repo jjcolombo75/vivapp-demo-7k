@@ -230,6 +230,14 @@
   function pedTomar() { D().pedidos.forEach(function (p) { if (String(p.id).indexOf('ux_') === 0) U.ped[p.id] = { estado: p.estado, tomadoPor: p.tomadoPor, tomadoEn: p.tomadoEn, cerradoEn: p.cerradoEn, cierre: p.cierre, cerradoPor: p.cerradoPor, lineaVivapp: p.lineaVivapp }; }); }
   var tomar0 = tomar; tomar = function () { tomar0(); if (U.on) { pedTomar(); guardarLS(); } };
   var poner0 = poner; poner = function () { poner0(); pedPoner(); };
+  // T-R v13 (C4, la prueba de Papu): al abrir, los pedidos que trajo su app vuelven al Buzón y a la ficha, como las sesiones (antes, el primer poner() corría antes de este gancho)
+  if (U.on) { pedPoner(); a.render(); }
+  // C4 · "Contestar y cerrar" un pedido de su app copia el enlace solo (como Validar): la respuesta le llega cuando lo pega
+  var buzCerrar0 = a.A.buzCerrar; a.A.buzCerrar = function () {
+    var p = D().pedidos.filter(function (x) { return x.id === T2.S.buz; })[0], r = buzCerrar0.apply(this, arguments);
+    if (U.on && p && String(p.id).indexOf('ux_') === 0) { tomar(); mandarSolo('Contestaste.'); }
+    return r;
+  };
   var recibir0 = recibir; recibir = function (o) {
     var r = recibir0(o);
     if (o && o.t === 'socio' && o.socio === JID) { U.socio.cambios = o.cambios || []; U.socio.propia = o.propia || null; U.socio.pedidos = o.pedidos || []; guardarLS(); pedPoner(); a.render(); }
@@ -281,6 +289,20 @@
     var pend = U.on ? camPend() : [], pp = U.on ? propPend() : null, o = '';
     if (pend.length || pp) o = '<div class="caja medio"><b class="punto g">' + (pend.length + (pp ? 1 : 0)) + '</b><span class="ft"><b>' + h(NOM()) + (pp ? ' armó su rutina' : ' cambió su rutina') + '</b><span>' + (pend.length ? pend.length + (pend.length === 1 ? ' cambio sin validar' : ' cambios sin validar') + ', el más viejo del ' + camFecha(pend[0].en) : 'Sin validar, del ' + camFecha(pp.en)) + '</span></span><button class="btn pri" data-a="t52Val">Validar</button><button class="btn" data-a="aluAbrir" data-id="' + JID + '">Ver</button></div>';
     return o + (hacer0 ? hacer0() : '');
+  };
+  // T-R v13 (C2, la prueba de Papu): en Uso real, el que prueba va primero en Por hacer mientras está sin profe (antes, al fondo de "De la sede, sin profe",
+  // a 3,4 pantallas en el teléfono); "Tomar" lo toma y abre el armado de su rutina, sin volver a buscarlo en la lista.
+  function tuPrueba() {
+    var s = J();
+    return U.on && s && !a.profeDe(s) ? '<div class="caja filas" id="uPrimero"><div class="tit"><h2>Tu prueba</h2><span class="muted">Sin profe: tomalo y armale la rutina</span></div><div class="fila"><span class="av">' + a.ini(s) + '</span><span class="ft"><b>' + h(a.nom(s)) + '</b><span>Socio de prueba, en este teléfono</span></span><button class="btn pri" data-a="tomar" data-id="' + JID + '">Tomar</button></div></div>' : '';
+  }
+  (function (f) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', f); else f(); })(function () { var h1 = T2.hacerArriba; T2.hacerArriba = function () { return tuPrueba() + (h1 ? h1() : ''); }; if (U.on) a.render(); });   // arriba de todo: después de que nuevos.js sume lo suyo
+  var tomarA = a.A.tomar;
+  a.A.tomar = function (d) {
+    var r = tomarA.apply(this, arguments);
+    if (U.on && +d.id === JID) { var s = J(); T2.S.socio = JID; T2.S.desde = 'hacer'; T2.S.motivo = 'armar'; a.abrirEditor(s, 'armar'); tomar(); }
+    else setTimeout(function () { var b = document.querySelector('[data-a="abrir"][data-id="' + d.id + '"]'); if (b) { b.scrollIntoView({ block: 'center' }); b.focus({ preventScroll: true }); } }, 60);   // la vista queda en el socio tomado
+    return r;
   };
   window.VPuso.paquete = paquete; window.VPuso.recibir = recibir;   // T52: las pruebas usan los de arriba, con validaciones y pedidos
 })();

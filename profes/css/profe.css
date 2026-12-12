@@ -348,6 +348,13 @@ button.se:last-child{border-bottom:none}
 .tel .fila{flex-wrap:wrap;min-height:72px}
 .tel .fila .ft{flex:1;min-width:0}
 .tel .fila .btn{min-width:0}
+/* T-R v13 (C2, la prueba de Papu): en el teléfono, el texto ocupa el renglón entero; el plazo y el botón van abajo, el botón a la derecha */
+.tel .fila{align-items:flex-start;row-gap:8px}
+.tel .fila .av{flex:0 0 44px}
+.tel .fila .ft{flex:1 1 calc(100% - 56px)}
+.tel .fila>.chip{margin-left:56px;align-self:center}
+.tel .fila .btn{margin-left:auto}
+.tel .fila .ft .chip{align-self:flex-start;margin-top:4px}
 .tel .seg button{white-space:normal;line-height:1.15;padding:4px 6px;font-size:13px}
 .tel .se{min-height:52px}
 /* Armar: la lista del día y, al tocar un ejercicio, su pantalla */

@@ -430,3 +430,58 @@
   setInterval(usoDiff, 1000);
   USO_SNAP = usoSnap();
   usoLog('app_abre', { v:window.VK_V, p:curScr, m:MOM, ses:(USO.ses || []).length });
+//#bloque 998
+  // ===== T-R v185 · "La prueba de Papu" (auditorias/2026-12-12-recorrido-de-papu.md) =====
+  // C1 · La sesión en curso se guarda en este teléfono en cada toque (una clave aparte, chica: vivapp.uso.ses) y vuelve al abrir, donde estaba.
+  // cargar.js lee la misma clave: con una sesión en curso no recarga por versión nueva; la actualización espera al cierre.
+  // Andamio de Uso real: en el producto la sesión en curso vive en la base de Vivapp (para-gestion.md, supuesto). En la demo no se guarda.
+  var USO_SES_LS = 'vivapp.uso.ses', USO_SES_MAX = 3 * 3600e3;   // "si la dejás abierta, se cierra sola a las 3 horas" (Más, en la sesión)
+  function usoSesLeer(){ try { return JSON.parse(localStorage.getItem(USO_SES_LS)); } catch (_) { return null; } }
+  function usoSesBorrar(){ try { localStorage.removeItem(USO_SES_LS); } catch (_) {} }
+  function usoSesGuardar(){
+    if (!USO.on) return;
+    try { const S = SALA;
+      if (!S || S.cerrada || MOM !== 'sesion') { if (localStorage.getItem(USO_SES_LS) && !S) usoSesBorrar(); return; }
+      const R = rutinas[actual];
+      localStorage.setItem(USO_SES_LS, JSON.stringify({ v:1, t:Date.now(), fecha:usoHoy(), rut:USO.rut ? USO.rut.id : null, actual:actual, dia:R ? R.next : 0, cuida:CUIDA, peor:!!PEOR, corto:!!CORTO, seg:SEG, s:S }));
+    } catch (_) {}
+  }
+  const usoHHMM = t => { const d = new Date(t); return d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0'); };
+  function usoSesVolver(){
+    const c = usoSesLeer(); if (!c) return;
+    if (!USO.on || !c.s || c.fecha !== usoHoy() || (c.rut && (!USO.rut || USO.rut.id !== c.rut)) || !rutinas[c.actual]) { usoLog('sesion_descartada', { ini:c.s && c.s.tIni, por:c.fecha !== usoHoy() ? 'otro_dia' : 'otra_rutina' }); usoSesBorrar(); return; }
+    try {
+      actual = c.actual; rutinas[actual].next = Math.min(c.dia || 0, rutinas[actual].dias.length - 1); CUIDA = c.cuida || null; PEOR = !!c.peor; CORTO = !!c.corto; if (c.seg) SEG = c.seg;
+      const S = SALA = c.s; S.cronoOn = false; S.sGo = null; S.sReal = null; S.lock = null; S.cerrada = false;
+      if (S.rest > 0 && !S.rPausa) { restFalta(); if (S.rest > 0) restT = setInterval(restTick, 500); else { S.rest = 0; volverAlGrupo(); } }
+      MOM = 'sesion'; syncMomPick(); try { wlPedir(); } catch (_) {}
+      usoPintar(); try { renderRoutines(); } catch (_) {}
+      const vieja = Date.now() - (c.t || 0) > USO_SES_MAX;
+      usoLog('sesion_retoma', { ini:S.tIni, guardada:c.t, series:S.F.reduce((a, F) => a + (F.hecho || []).filter(Boolean).length, 0), vieja:vieja || undefined });
+      if (vieja) { salaCerrar(); toast('Tu sesión de las ' + usoHHMM(S.tIni) + ' se cerró sola, con lo que marcaste'); return; }
+      try { go('hoy'); } catch (_) {}
+      renderSala(); cajaAbrir(); renderEntHoy();
+      toast('Seguís tu sesión de las ' + usoHHMM(S.tIni) + ', con todo lo anotado');
+    } catch (e) { SALA = null; MOM = 'antes'; usoSesBorrar(); usoLog('sesion_descartada', { por:'error', err:String(e).slice(0, 80) }); }
+  }
+  { const salaStart2 = salaStart, salaCerrar2 = salaCerrar, hecho2 = hechoAnotar;
+    salaStart = function(){ const r = salaStart2.apply(this, arguments); usoSesGuardar(); return r; };
+    salaCerrar = function(){ const r = salaCerrar2.apply(this, arguments); usoSesBorrar(); usoCierreProfe(); return r; };
+    hechoAnotar = function(){ const r = hecho2.apply(this, arguments); usoSesGuardar(); return r; }; }
+  document.addEventListener('click', () => { if (USO.on) setTimeout(usoSesGuardar, 0); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) usoSesGuardar(); });
+  addEventListener('pagehide', usoSesGuardar);
+  setInterval(() => { if (USO.on && SALA && MOM === 'sesion') usoSesGuardar(); }, 10000);
+  // C3 · "Copiar para el profe" en el cierre de la sesión (además del panel). Copia el mismo enlace que el panel.
+  function usoCierreProfe(){
+    if (!USO.on) return; const cb = $('#cierreBody'); if (!cb || cb.querySelector('[data-usoci]')) return;
+    const d = document.createElement('div'); d.className = 'card ciq';
+    d.innerHTML = '<span style="font-weight:700">Para ' + (rutEstado().profe || 'tu profe') + '</span><span class="small muted">Copiá tu sesión y pegala en la app del profe. Nada sale del teléfono si no lo pegás.</span><button class="btn sm" type="button" data-usoci>Copiar para el profe</button>';
+    const nx = cb.querySelector('.cinext'); cb.insertBefore(d, nx || null);
+  }
+  document.addEventListener('click', e => { const b = e.target.closest('[data-usoci]'); if (!b || !USO.on) return; usoCopiar(usoBase() + 'profes/#vivapp=' + usoEnc(usoParaProfe()), b, 'Copiado: pegalo en la app del profe'); });
+  // C3 · Pegar el enlace de la rutina en la pestaña donde la app ya está abierta solo cambia el "#": se recarga para que lo tome, como una pestaña nueva
+  addEventListener('hashchange', () => { if (/vivapp=/.test(location.hash || '')) { usoSesGuardar(); location.reload(); } });
+  // C3 · El apodo que trae el enlace: si este teléfono todavía no recibió una rutina, la primera pregunta viene con el apodo del enlace
+  if (USO.on && USO_ENTRA && USO_ENTRA.nom && USO.nom === 'Juanjo' && usoNomLimpio(USO_ENTRA.nom) !== 'Juanjo' && (USO.ses || []).length === 0) { USO.nom = ''; usoGuardarLS(); setTimeout(usoNombrePedir, 400); }
+  usoSesVolver();
