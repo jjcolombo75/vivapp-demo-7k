@@ -20,6 +20,7 @@
     if (o && o.t === 'rutina') { USO.on = true; USO_ENTRA = o; usoGuardarLS(); }
   }
   if (USO.on) ahora = function(){ return new Date(); };
+  if (USO.on) ESTUVO = ((USO_ENTRA && USO_ENTRA.estuvo) || []).map(x => ({ por:String(x.por || ''), da:+x.da || 0 })).filter(x => x.por);   // T51: en Uso real, solo lo que un profe anotó y trae el enlace
 //#bloque 996
   if (USO.on) { RAPIDO = false; try { acSync(); } catch (_) {} }   // T-R v174: en el gimnasio el reloj es el real (el ×10 es de la demo)
   // ---- T40 · Uso real: fechas ----
@@ -43,7 +44,7 @@
         const k = 'r_' + x.id, tiempo = x.con === 'por_tiempo', reps = tiempo ? x.seg : x.con === 'rango' ? x.repH : x.rep, kg = x.kg != null ? x.kg : null;
         const tip = x.base || x.ind || '', cl = (x.claves || []).filter(Boolean);
         lib[k] = { n:x.n, grupo:x.g, mus:(MUS_G[x.g] || []).slice(), sec:[], tip:tip, sug:'', sets:Array.from({ length:Math.max(1, x.sr) }, (_, j) => ['—', x.kgS && x.kgS[j] != null ? String(x.kgS[j]) : kg != null ? String(kg) : '', String(reps || '')]), cues:[cl[0] || tip, cl[1] || cl[0] || tip] };
-        const v = { desc:x.desc };
+        const v = { desc:x.desc, elem:x.elem || null, lado:!!x.lado, paso:x.paso > 0 ? x.paso : 0, corta:!!x.corta };   // T51: equipo, por lado, salto del peso y versión corta, como los fijó el profe
         if (tiempo) Object.assign(v, { obj:'tiempo', seg:true });
         else if (x.con === 'rango') Object.assign(v, { obj:'rango', rango:[x.rep, x.repH] });
         else if (x.con === 'las_que_salgan') Object.assign(v, { obj:'amrap' });

@@ -728,7 +728,7 @@
   function arrCerrar(){ $('#arrSheet').hidden = true; ARR = null; }
   function arrRefresh(){ if (ARR && !$('#arrSheet').hidden) arrRender(); }
   function arrRender(){
-    const e = circEstado(), R = rutinas[ARR.rid], d = R.dias[ARR.dia], X = '<button class="btn ghost sm" data-arrx type="button">Cerrar</button>';
+    const e = circEstado(), R = rutinas[ARR.rid], d = R.dias[ARR.dia], X = '';
     let h;
     if (e === 'off') h = '<span class="h2" id="arrT">Todavía no hay sesión para comenzar</span><span class="muted arrtx">' +
       (pausa ? 'Tu plan está en pausa. Cuando vuelvas, tu rutina te espera acá.' : rutLinea(ARR.rid).t + '. ' + rutLinea(ARR.rid).sub) + '</span>' +
@@ -736,21 +736,24 @@
     else if (e === 'hecha') h = '<span class="h2" id="arrT">Hoy ya entrenaste</span><span class="muted arrtx">' + d.n + '. Lo que registraste está en Progreso.</span>' +
       '<button class="btn sm" data-arrprog type="button">Ver en Progreso</button>' + X;
     else {
-      // El plan del día elegido, sin cambiar todavía la rutina (se aplica al tocar Comenzar)
+      // T51 · etapa 2: una sola hoja, igual desde cualquier pestaña. El día en una línea con "Cambiar"; la duración solo si el profe marcó la versión corta
       const sv = [actual, R.next, CORTO]; actual = ARR.rid; R.next = ARR.dia; CORTO = false;
-      const P = salaPlan(), tot = planMin(P); actual = sv[0]; R.next = sv[1]; CORTO = sv[2];
+      const P = salaPlan(), tot = planMin(P), hayCorta = P.fue.some(f => f.corta); actual = sv[0]; R.next = sv[1]; CORTO = sv[2];
+      if (!hayCorta) CORTO = false;
+      const sinRut = rutEstado().e === 'nada';
       const ex = ARR.ex != null && P.fue[ARR.ex] ? P.fue[ARR.ex].n : '';
-      h = '<span class="small muted arrpre">' + (e === 'nada' ? 'Tu semana ya está cumplida. Si venís igual, este es tu día.' : 'Tu sesión de hoy') + '</span>' +
-        '<span class="h2" id="arrT">' + d.n + '</span>' +
-        '<span class="small muted">' + P.fue.length + ' ejercicios · ' + rutLinea(ARR.rid).t + '</span>' +
-        (rutLinea(ARR.rid).sub ? '<span class="small muted arrtx">' + rutLinea(ARR.rid).sub + '</span>' : '') +
+      const sw = (id, txt, on) => '<button class="arrsw" type="button" role="switch" aria-checked="' + on + '" data-arrsw="' + id + '"><span>' + txt + '</span><i aria-hidden="true"></i></button>';
+      if (sinRut) h = '<span class="h2" id="arrT">Todavía no tenés rutina</span>' + hoySinRut() + '<button class="btn ghost sm" data-arrx type="button">Ahora no</button>';
+      else h = '<div class="arrdia"><span class="h2" id="arrT">' + d.n + '</span><button class="link lime" type="button" data-arrcamb aria-expanded="' + !!ARR.camb + '">Cambiar</button></div>' +
+        '<span class="small muted">' + P.fue.length + ' ejercicios · ' + tot + ' min, estimada</span>' +
+        (ARR.camb ? '<div class="arrdias" role="group" aria-label="Elegí el día">' + R.dias.map((x, i) => '<button class="hday' + (i === ARR.dia ? ' cur' : '') + '" type="button" data-arrdia="' + i + '" aria-pressed="' + (i === ARR.dia) + '" aria-label="' + x.n + '">' + diaChip(x) + '</button>').join('') + '</div>' : '') +
+        (hayCorta ? '<div class="opts g2 arrdur"><button class="opt" type="button" data-arrcorto="0" aria-pressed="' + !CORTO + '">Completa · ~' + tot + ' min</button><button class="opt" type="button" data-arrcorto="1" aria-pressed="' + CORTO + '">Corta</button></div>' : '') +
         (ex ? '<span class="arrdesde">Empezás por ' + ex + '</span>' : '') +
-        (ultHtml('arr') ? '<div class="hult">' + ultHtml('arr') + '</div>' : '') +
-        '<div class="arrdias"><span class="small muted">Cambiar de día</span>' + R.dias.map((x, i) => '<button class="hday' + (i === ARR.dia ? ' cur' : '') + '" type="button" data-arrdia="' + i + '" aria-pressed="' + (i === ARR.dia) + '" aria-label="' + x.n + '">' + diaChip(x) + '</button>').join('') + '</div>' +
-        '<div class="opts g2 arrdur"><button class="opt" type="button" data-arrcorto="0" aria-pressed="' + !CORTO + '">Completa · ~' + tot + ' min</button><button class="opt" type="button" data-arrcorto="1" aria-pressed="' + CORTO + '">30 min</button></div>' +
-        salaAhoraHtml() + molHtml() +
-        '<button class="accbtn go arrgo" type="button" data-arrgo>' + ICO_PLAY.replace('<svg ', '<svg width="20" height="20" ') + '<span>Comenzar</span></button>' + X;
+        molHtml() + salaAhoraHtml() +
+        '<div class="arrsws">' + sw('voz', 'Que me hable', !!VOZ) + sw('aviso', 'Avisarme cuando termina el descanso', AVISO_DESC) + '</div>' +
+        '<button class="accbtn go arrgo" type="button" data-arrgo>' + ICO_PLAY.replace('<svg ', '<svg width="20" height="20" ') + '<span>Comenzar</span></button>';
     }
+    h = '<button class="arrcruz" type="button" data-arrx aria-label="Cerrar">✕</button>' + h;
     $('#arrIn').innerHTML = h;
   }
   function arrComenzar(){
@@ -765,6 +768,8 @@
     if (e.target.id === 'arrSheet' || e.target.closest('[data-arrx]')) { arrCerrar(); return; }
     if (e.target.closest('[data-ult]')) { ULT_AB = ULT_AB === 'arr' ? false : 'arr'; arrRender(); return; }
     const ml = e.target.closest('[data-mol]'); if (ml) { molClick(ml.dataset.mol); return; }
+    if (e.target.closest('[data-arrcamb]')) { ARR.camb = !ARR.camb; arrRender(); return; }
+    const sw = e.target.closest('[data-arrsw]'); if (sw) { if (sw.dataset.arrsw === 'voz') { vozCambiar(!VOZ); PREF.voz = VOZ; } else { AVISO_DESC = !AVISO_DESC; PREF.aviso = AVISO_DESC; } prefGuardar(); arrRender(); return; }
     const dd = e.target.closest('[data-arrdia]'); if (dd) { ARR.dia = +dd.dataset.arrdia; ARR.ex = null; arrRender(); return; }
     const c = e.target.closest('[data-arrcorto]'); if (c) { CORTO = c.dataset.arrcorto === '1'; renderEntHoy(); renderToday(); arrRender(); return; }
     if (e.target.closest('[data-arrprog]')) { arrCerrar(); go('progreso'); return; }

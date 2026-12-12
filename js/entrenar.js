@@ -570,7 +570,7 @@
     if (rutEstado().e === 'base') { P.fue.forEach(f => { f.pideKg = f.kg != null && f.kg > 0; if (f.pideKg) f.kg = null; f.prev = null; delete f.kgs; }); if (!P.car.int) P.car.int = CARDIO_DEMO.int; }   // T36: la base va sin kilos y sin variantes (R5)
     else varOverlay(P, d.k);  // T15 · el modelo con variantes, una sola fuente para Hoy, el motor, la planilla y Rutinas
     P.fue.forEach(f => { if (f.prev && !regUlt(f.k)) f.prev = null; });   // T36: sin registro en Vivapp no hay vez pasada (V4)
-    if (CORTO) { P.act = { min:5, items:P.act.items.slice(0, 2) }; P.fue = P.fue.slice(0, 2); P.car.min = 8; }
+    if (CORTO && P.fue.some(f => f.corta)) { P.act = { min:5, items:P.act.items.slice(0, 2) }; P.fue = P.fue.filter(f => f.corta); P.car.min = 8; }   // T51: la versión corta es la que marcó el profe; sin marca no hay versión corta
     if (CUIDA === 'Hombro' && PEOR) { P.fue = P.fue.filter(f => f.k !== 'remo' && f.k !== 'jalon'); P.car.min += 8; }
     else if (CUIDA === 'Hombro') P.fue = P.fue.map(f => f.hombro ? Object.assign({}, f.hombro, { k:f.k + 'H', sr:f.sr, rep:f.rep, prev:null, alt:[], cambiado:f.n }) : Object.assign(f, { kg:f.prev || f.kg }));
     // Regla de la carga sugerida (seguridad física): sube un escalón solo si la última vez completó todo y no fue "Al límite"
@@ -708,9 +708,9 @@
     }).join('');
     const cam = P.car.txt || (typeof cardioInt === 'function' ? cardioInt(P.car) : '');
     const car = '<div class="hact"><span class="hrnm">' + P.car.maq + ' · ' + P.car.min + ' min</span>' + (cam ? '<span class="hleg">' + cam + '</span>' : '') + (zonaSede(P.car.zona) ? '<span class="hleg">' + P.car.zona + '</span>' : '') + '</div>' + okBtn('car', carOk, 'Lo hice');
-    return (actOff ? '' : et('act', 'Activación', (actOk ? 'hecha · ' : '') + P.act.min + ' min', actOk, act, 'act')) +
+    return (actOff ? '' : et('act', 'Activación', (actOk ? (ses && S.actDesp ? 'anotada después · ' : 'hecha · ') : '') + P.act.min + ' min', actOk, act, 'act')) +
       et('fue', 'Fuerza', ses ? hF + ' de ' + nF + ' · ~' + (nF - hF) * 8 + ' min' : nF + (nF === 1 ? ' ejercicio' : ' ejercicios') + ' · ~' + nF * 8 + ' min', ses && hF >= nF && nF > 0, fue, 'fue') +
-      (carOff ? '' : et('car', 'Cardio', (carOk ? 'hecho · ' : '') + P.car.min + ' min', carOk, car, 'car'));
+      (carOff ? '' : et('car', 'Cardio', (carOk ? (ses && S.carDesp ? 'anotado después · ' : 'hecho · ') : '') + P.car.min + ' min', carOk, car, 'car'));
   }
   // Una fila por ejercicio: nombre (una línea), dosis, "La vez pasada" con una cifra por serie, la nota del profe, "Series ⌄" y el círculo de "todas hechas".
   function hoyFila(f, F, i, ses, nuevo, cambiado){
@@ -917,7 +917,7 @@
     renderSemana(); const sv = $('#wkBox .eqsvg'), comp = semCompleta(), cump = semCumplida();
     $('#cierreBody').innerHTML = '<span class="tagi m cbig"><span>' + (completa ? '¡Listo!' : 'Guardado') + '</span></span>' +
       '<p class="sv big">' + SV_BOLT + '<span>' + lect + '</span></p>' + tiemposHtml(S) + cierreExtra(S) +
-      (SES ? '<div class="card cmbox" id="ciComo">' + comoHtml(SES) + '</div>' : '') +   // T42: Tu semana sale del cierre; queda la sesión recién hecha
+      (SES ? '<div class="card cmbox" id="ciComo">' + comoHtml(SES) + estuvoHtml(0) + '</div>' : '') +   // T42: Tu semana sale del cierre; queda la sesión recién hecha
       (rec ? '<div class="card cilog"><span style="font-weight:700">Récord en ' + rec.n.toLowerCase() + ': ' + fmtN(rec.v) + ' ' + rec.u + ' ⚡</span><button class="flowshare" id="ciShare"><svg class="bolt-ico" viewBox="0 0 16 24" aria-hidden="true"><path d="M6.93 1.64 L13.48 0.00 L9.62 8.71 L12.82 8.18 L2.52 24.00 L6.24 13.20 L3.05 13.83 Z" fill="currentColor"/></svg> Contalo en tus historias</button></div>' : '') +
       '<span class="small muted cinoent">Tu sesión quedó registrada. Tu visita se suma cuando llegue tu entrada.</span>' +
       (CHK === 'cuidar' && CUIDA && !MOLESTIA && !esMenor() ? '<div class="card ciq"><span style="font-weight:700">¿Querés que tengamos en cuenta tu ' + CUIDA.toLowerCase() + ' las próximas veces?</span><div class="grid2" style="gap:8px"><button class="btn sm" data-cq="si">Sí, tenelo en cuenta</button><button class="btn ghost sm" data-cq="no">No, era por hoy</button></div></div>'
@@ -1034,14 +1034,14 @@
   function regAnotar(S){
     const r = rutinas[actual], d = r.dias[r.next], decl = S.F.some(F => F.decl);
     const ej = S.P.fue.map((f, i) => { const F = S.F[i], H = (F.hecho || []).filter(Boolean), L = lib[kBase(f.k)]; if (!H.length || F.decl) return null;
-      return { k:F.swap ? null : f.k, n:F.swap ? F.swap.n : f.n, mus:L ? L.mus.slice() : [], series:H.map(h => ({ kg:h.kg, reps:h.reps, seg:h.seg, hora:h.hora, origen:h.origen })) }; }).filter(Boolean);   // T-R v178: cada serie guarda su hora y de dónde se marcó
+      return Object.assign({ k:F.swap ? null : f.k, n:F.swap ? F.swap.n : f.n, mus:L ? L.mus.slice() : [], series:H.map(h => ({ kg:h.kg, reps:h.reps, seg:h.seg, hora:h.hora, origen:h.origen })) }, F.swap && F.swap.tipo ? { sinValidar:true, libre:F.swap.tipo === 'libre', bib:F.swap.bib || null, pidio:!!F.swap.pidio, en:f.k } : {}); }).filter(Boolean);   // T51: lo que eligió el socio queda marcado   // T-R v178: cada serie guarda su hora y de dónde se marcó
     if (!ej.length && !decl && !S.actDone && !S.carDone && !S.carAfuera) return null;   // no hizo nada: no hay sesión que registrar
     // T42: las tres partes. Lo indicado es lo del arranque (la versión de 30 min, si la eligió); "Acortar" no lo baja. Lo salteado por molestia sale de lo indicado.
     let hechas = 0, mol = 0; S.F.forEach(F => { const h = F.sets.filter(Boolean).length; hechas += h; if (F.mol) mol += F.sets.length - h; });
     const ind0 = S.ind0 != null ? S.ind0 : S.P.fue.reduce((a, f) => a + (f.sr || 0), 0);
-    const partes = { act:{ ind:S.P.act.on !== false, hecha:!!S.actDone },
+    const partes = { act:{ ind:S.P.act.on !== false, hecha:!!S.actDone, despues:!!(S.actDone && S.actDesp) },
       fue:{ ind:Math.max(0, ind0 - mol), hechas:hechas, decl:decl, declTodo:decl && !(S.recorte && S.recorte.length) && S.F.every(F => F.done || F.mol), mol:mol },
-      car:{ ind:S.P.car.on === false ? 0 : S.car0 != null ? S.car0 : S.P.car.min, min:S.carDone ? S.carReal || 0 : 0, afuera:S.carAfuera ? 'pend' : null } };
+      car:{ ind:S.P.car.on === false ? 0 : S.car0 != null ? S.car0 : S.P.car.min, min:S.carDone ? S.carReal || 0 : 0, afuera:S.carAfuera ? 'pend' : null, cuando:S.carAfuera && CAR_PEND ? CAR_PEND.cuando : null, despues:!!(S.carDone && S.carDesp) } };
     const s = { da:0, dk:d.k, dn:d.n, modo:ej.length || !decl ? 'guiada' : 'solo', ej:ej, partes:partes, corto:!!S.corto, ini:S.tIni || null, fin:Date.now() };
     REG_HOY.push(s); return s;
   }
@@ -1070,7 +1070,7 @@
     else if (p.fue.ind) { const n = Math.min(p.fue.hechas, p.fue.ind); R.push(row('fue', 'Fuerza', eqFila(p.fue.ind, n, medCol('fue')), n ? n + ' de ' + p.fue.ind + ' series' : '', n ? '' : 'sin registrar')); }
     if (p.car.ind) { const c = p.car, N = carN(c.ind);
       if (c.afuera === 'si') R.push(row('car', 'Cardio', eqFila(1, 1, medCol('car'), 8, true), 'Afuera'));
-      else if (c.afuera === 'pend') R.push(row('car', 'Cardio', eqFila(N, 0, medCol('car')), 'Pendiente', ': el cardio, afuera', o.confirmar ? '<div class="cmpend"><span>¿Hiciste el cardio afuera?</span><button class="cmsi" data-afsi="1" aria-label="Sí, hice el cardio afuera">Sí</button></div>' : '', 'pend'));
+      else if (c.afuera === 'pend') R.push(row('car', 'Cardio', eqFila(N, 0, medCol('car')), 'Afuera · por confirmar', ({ ahora:': al salir', tarde:': más tarde hoy', otro:': otro día' }[c.cuando] || ': el cardio, afuera'), o.confirmar ? '<div class="cmpend"><span>Cardio afuera · ' + c.ind + ' min</span><button class="cmsi" data-afsi="1" aria-label="Lo hice: el cardio afuera, ' + c.ind + ' minutos">Lo hice</button></div>' : '', 'pend'));
       else { const m = Math.min(c.min, c.ind), on = c.ind <= 20 ? m : m > 0 ? Math.max(1, Math.min(N, Math.floor(m / 5))) : 0;
         R.push(row('car', 'Cardio', eqFila(N, on, medCol('car')), m ? m + ' de ' + c.ind + ' min' : '', m ? '' : 'sin registrar')); } }
     return '<div class="cmrows">' + R.join('') + '</div>';
@@ -1079,7 +1079,7 @@
     o = o || {}; if (!s || !s.partes) return '';
     const comp = sesCompleta(s);
     return '<div class="between cmh">' + (o.sinTit ? '' : '<span class="wktit"><span class="sig"><b>Tu</b> <i>entrenamiento</i></span></span>') + (comp ? '<span class="tagi sm"><span>Sesión completa ⚡</span></span>' : '') + '</div>' +
-      (o.fecha ? '<span class="small muted">' + ultCuando(s.da) + ' · ' + s.dn + '</span>' : '') + comoFilas(s, o);
+      (o.fecha ? '<span class="small muted">' + ultCuando(s.da) + ' · ' + s.dn + '</span>' + estuvoHtml(s.da) : '') + comoFilas(s, o);
   }
   // T42 (D9): "Lo hago afuera" queda pendiente hasta que el socio confirma con un toque; entonces se enciende como declarado y cuenta para completa.
   function regAfueraSi(){ const R = regTodas(); for (let i = R.length - 1; i >= 0; i--) { const c = R[i] && R[i].partes && R[i].partes.car; if (c && c.afuera === 'pend') { c.afuera = 'si'; CAR_PEND = null; return R[i]; } } return null; }
@@ -1092,7 +1092,7 @@
     const ab = ULT_AB === donde;
     let h = '<button class="ultb" type="button" data-ult="' + donde + '" aria-expanded="' + ab + '"><span>Último entrenamiento</span><b>' + (ab ? 'Ocultar' : 'Ver') + '</b></button>';
     if (!ab) return h;
-    h += '<div class="ultd"><p class="ultq">' + ultCuando(u.da) + ' · ' + u.dn + '</p>';
+    h += '<div class="ultd"><p class="ultq">' + ultCuando(u.da) + ' · ' + u.dn + '</p>' + estuvoHtml(u.da);
     if (!u.ej.length) h += '<p class="ultn">' + (u.modo === 'solo' ? 'Fuiste por tu cuenta, sin anotar los ejercicios.' : 'No quedaron ejercicios anotados.') + '</p>';
     else {
       h += '<ul class="ultl">' + u.ej.map(e => '<li>' + e.n + '</li>').join('') + '</ul>';
@@ -1651,7 +1651,7 @@
     if (S.rest <= 0) {
       const aTiempo = Date.now() - S.rFin < 2000;   // si la app estaba dormida, no avisa tarde: muestra la serie que sigue
       clearInterval(restT); S.rPausa = false;
-      if (aTiempo) { bip(); vozFinDescanso(); try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (_) {} }
+      if (aTiempo) { if (AVISO_DESC) { bip(); try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (_) {} } vozFinDescanso(); }
       volverAlGrupo();
     } else if (S.rest === antes) return;
     if (salaVis()) renderSala(); if (BLOQ) lockRen();
@@ -1780,7 +1780,7 @@
   }
   function hoyEtapaOk(k){
     hoyAsegurar(); const S = SALA; HET = {};
-    if (k === 'act') S.actDone = !S.actDone; else { S.carDone = !S.carDone; S.carReal = S.carDone ? S.carMin : 0; }
+    if (k === 'act') { S.actDone = !S.actDone; S.actDesp = S.actDone; } else { S.carDone = !S.carDone; S.carReal = S.carDone ? S.carMin : 0; S.carDesp = S.carDone; }   // T51: lo indicado, marcado "anotado después"
     WK.reg = true; renderEntHoy();
   }
   // La primera carga: la grilla de valores de la v174 (5 a 60 kg, de a 5). La serie elegida y las que siguen sin carga toman ese valor.
@@ -2044,10 +2044,10 @@
   function cajaRender(){
     const el = $('#caja'), pl = $('#cajaPill'); if (!el || !CAJA) return; pfFab();
     const S = SALA, on = CAJA.abierta && !!S && !S.cerrada && MOM === 'sesion';
-    el.hidden = !(on && !CAJA.chica); pl.hidden = !(on && CAJA.chica);
+    el.hidden = !(on && !CAJA.chica); pl.hidden = !(on && CAJA.chica); $('.app').classList.toggle('ensesion', on);   // T51: solo vertical
     if (!on) return;
     if (CJ_CORR && CJ_CORR.auto && S.rest <= 0) { if ($('#salaSheetIn [data-hr]')) $('#salaSheet').hidden = true; CJ_CORR = null; }   // "¿Qué hiciste?" se cierra sola al terminar el descanso
-    if (CAJA.chica) { pl.innerHTML = barraOn(S, steps()[S.step]) ? barPill(S) : '<span class="cjpd" aria-hidden="true"></span><span class="cjpt">' + cajaPillTxt() + '</span><span class="cjpa">Abrir</span>'; return; }
+    if (CAJA.chica) { pl.innerHTML = barraOn(S, steps()[S.step]) ? barPill(S) : '<span class="cjpd" aria-hidden="true"></span><span class="cjpt">' + cajaPillTxt() + '</span>' + pillProfe() + ICO_ARR; return; }
     { const hb = cajaHtml(), bar = barraOn(S, steps()[S.step]);   // T48: la barra se redibuja solo si cambió (un toque no se pierde a mitad de un segundo)
       if (!bar || CAJA.hb !== hb || !$('#cajaIn').firstChild) $('#cajaIn').innerHTML = hb;
       CAJA.hb = hb; $('#cajaIn').classList.toggle('cjbar', bar); }
@@ -2148,8 +2148,7 @@
   function cierreExtra(S){
     if (!S.carAfuera) return '';
     const c = CAR_PEND && CAR_PEND.cuando;
-    return '<div class="card ciq"><span style="font-weight:700">El cardio, afuera</span><span class="small muted" style="line-height:1.45">' +
-      (c === 'tarde' || c === 'manana' ? 'Te lo recordamos ' + (c === 'tarde' ? 'hoy a la tarde' : 'mañana') + ': «' + REC_TXT + '»' : 'Queda pendiente: cuando abras la app, lo confirmás con un toque en Tu entrenamiento.') + '</span></div>';
+    return '<div class="card ciq"><span style="font-weight:700">El cardio, afuera · por confirmar</span><span class="small muted" style="line-height:1.45">' + ({ ahora:'Lo hacés al salir.', tarde:'Lo hacés más tarde hoy.', otro:'Lo hacés otro día.' }[c] || '') + ' La próxima vez que abras la app lo confirmás con un toque: «Lo hice».</span></div>';
   }
   $('#caja').addEventListener('click', e => {
     const S = SALA; if (!S) return;
@@ -2171,13 +2170,14 @@
     if (v === 'profe') return pfAbrir();   // T18
     if (v === 'actno') { S.actNo = true; S.step = 1; S.etapaT = 0; return renderSala(); }  // sin hacer y sin decir nada más
     if (v === 'carno') { S.carNo = true; S.cronoOn = false; return salaCerrar(); }
-    if (v === 'caraf') { $('#salaSheetIn').innerHTML = '<span class="h2">El cardio, afuera</span><span class="muted" style="line-height:1.45">¿Te lo recuerdo?</span><button class="scmb" data-cjrec="tarde"><b>Hoy a la tarde</b></button><button class="scmb" data-cjrec="manana"><b>Mañana</b></button><button class="scmb" data-cjrec="no"><b>No</b><span>Queda pendiente en Tu semana.</span></button>'; $('#salaSheet').hidden = false; return; }
+    if (v === 'caraf') { $('#salaSheetIn').innerHTML = '<span class="h2">El cardio, afuera</span><span class="muted" style="line-height:1.45">¿Cuándo?</span><button class="scmb" data-cjrec="ahora"><b>Ahora, al salir</b></button><button class="scmb" data-cjrec="tarde"><b>Más tarde hoy</b></button><button class="scmb" data-cjrec="otro"><b>Otro día</b></button><button class="btn ghost" data-close>Volver</button>'; $('#salaSheet').hidden = false; return; }   // T51 (12/12): ¿Cuándo? y se confirma después con "Lo hice"
     if (v === 'ocup') return salaCambiarOcupada();
     if (v === 'como') return cajaComo();
     if (v === 'plan') return salaAjustar();
     if (v === 'camb') return salaCambiar();
   });
-  $('#cajaPill').addEventListener('click', () => { CAJA.chica = false; cajaRender(); });
+  $('#cajaPill').addEventListener('click', e => { if (e.target.closest('[data-cj="profe"]')) { e.stopPropagation(); return pfAbrir(); } CAJA.chica = false; cajaRender(); });
+  $('#cajaPill').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === $('#cajaPill')) { e.preventDefault(); CAJA.chica = false; cajaRender(); } });
   $('#salaSheet').addEventListener('click', e => {
     const S = SALA;
     if (e.target.closest('[data-cjcomo]')) return cajaComo();
@@ -2209,7 +2209,9 @@
   // Listo es "acabo de hacerla": anota y arranca el descanso. El círculo de la lista es "la anoto": anota y no arranca nada. Las dos escriben en el mismo registro (F.hecho).
   // El descanso va en la misma barra: la cuenta en amarillo (sin pausa), −15 s, +15 s y Terminar descanso. No entran: grupos, tramos y circuito (siguen con la caja de la v175) ni el socio nuevo.
   const barraOn = (S, st) => {
-    if (SEG !== 'guiame' || arranca() || S.retomar || S.pausa || !st || st[0] !== 'f') return false;
+    if (SEG !== 'guiame' || arranca() || S.retomar || S.pausa || !st) return false;
+    if (st === 'act' || st === 'car') return true;   // T51: la activación y el cardio, en la misma barra, con "Minutos"
+    if (st[0] !== 'f') return false;
     const f = fx(+st.slice(1)); return !f.grp && f.esq !== 'drop' && f.esq !== 'restpause' && f.esq !== 'cluster';
   };
   // Cada serie viene cargada con lo que hizo la vez pasada en esa misma serie; sin registro, con lo del profe (F.ind0 lo guarda). Una vez por ejercicio.
@@ -2227,42 +2229,41 @@
   const segReal = S => { const fin = S.tFin || Date.now(), pz = S.pausa && S.pz ? Date.now() - S.pz : 0; return Math.max(0, (fin - (S.tIni || fin) - (S.pzTot || 0) - pz) / 1000 * mtVel()); };
   const llevasMin = S => 'Llevás ' + Math.floor(segReal(S) / 60) + ' min';
   function barraHtml(S, st){
+    if (st[0] !== 'f') return barraEtapaHtml(S, st);
     const i = +st.slice(1), F = S.F[i], f = fx(i); barPre(i);
     const n = F.sets.length, j = F.sets.indexOf(false), desc = S.rest > 0 && j >= 0, jj = j >= 0 ? j : n - 1, tiempo = !!f.seg && j >= 0, tgo = tiempo && sGoEs(i, j);
-    const kg = kgInd(F, jj), conPeso = !!kg || F.pideKg || !!f.pideKg;
+    const kg = kgInd(F, jj), conPeso = !!kg || F.pideKg || !!f.pideKg, pk = pasoDe(f);
     const campo = (tit, v, uni, atr, paso, lbl) => '<div class="bcamp"><span class="bcl">' + tit + '</span><div class="bst"><button data-bar="' + atr + ':-' + paso + '" aria-label="Menos ' + lbl + '">−</button><b>' + v + '<small>' + uni + '</small></b><button data-bar="' + atr + ':' + paso + '" aria-label="Más ' + lbl + '">+</button></div></div>';
     const campos = j < 0 ? '<p class="cjl">Las ' + n + ' series están anotadas.</p>' : tgo ? '<div class="bcuenta" role="timer">' + trMmss(sFalta()) + '<small> de ' + S.sGo.dur + ' s</small></div>'
-      : '<div class="bcampos' + (conPeso ? '' : ' uno') + '">' + (conPeso ? campo('Peso', kg ? fmtKg(kg) : '—', 'kg', 'kg', 5, 'peso') : '') + campo(f.seg ? 'Segundos' : 'Repeticiones', F.reps[jj], f.seg ? 's' : 'rep', 'rp', f.seg ? 5 : 1, f.seg ? 'segundos' : 'repeticiones') + '</div>';
-    const tit = desc ? 'Descanso <em>· sigue: ' + sigDe(S, F, f, j, n) + '</em>' : f.n + (j >= 0 ? ' <em>· serie ' + (j + 1) + ' de ' + n + '</em>' : '');
-    const cambiar = j === 0 && !desc && !S.sGo;   // "Cambiar" solo en la serie 1 de cada ejercicio; desde la 2, en Más
+      : '<div class="bcampos' + (conPeso ? '' : ' uno') + '">' + (conPeso ? campo(ROT_KG[eqDe(f)], kg ? fmtKg(kg) : '—', 'kg', 'kg', pk, 'peso') : '') + campo(f.seg ? 'Segundos' : ladoDe(f) ? 'Repeticiones por lado' : 'Repeticiones', F.reps[jj], f.seg ? 's' : 'rep', 'rp', f.seg ? 5 : 1, f.seg ? 'segundos' : 'repeticiones') + '</div>';
+    const ini = j === 0 && !desc && !S.sGo;   // T51: "Saltear" y "Cambiar" a la vista antes de empezar el ejercicio
+    const serie = j < 0 ? 'Hecho' : desc ? 'Sigue: ' + sigDe(S, F, f, j, n) : 'Serie ' + (j + 1) + ' de ' + n;
     const U = S.ult, h = desc && U && U.F && U.F.hecho && U.F.hecho[U.j], v = desc ? null : vezDe(f, F, jj);
     const izq = desc && h ? '<span><i class="bok" aria-hidden="true">✓</i> ' + (U.F === F ? '' : U.f.n + ', ') + 'serie ' + (U.j + 1) + ': <b>' + hechoTxt(h) + '</b> <button class="bcor" data-bar="corr">Corregir</button></span>' : v ? '<span>La vez pasada: <b>' + hechoTxt(v) + '</b></span>' : '<span></span>';
     const main = j < 0 ? 'Seguir' : desc ? '' : tiempo && !tgo ? 'Empezar' : 'Listo';
     if (main !== CJ_MAIN) { CJ_MAIN = main; if (main) CJ_LOCK = Date.now() + 900; }   // el botón cambió de sentido: 0,9 s sin responder (doble toque)
     const rst = desc ? '<div class="bsal"><button class="opt" data-rst="-15" aria-label="15 segundos menos">−15 s</button><button class="opt" data-rst="15" aria-label="15 segundos más">+15 s</button><button class="bterm" data-cj="saltar">Terminar descanso</button></div>' : '';
     const b1 = main ? '<button class="cjb1' + (Date.now() < CJ_LOCK ? ' cjarm' : '') + '" data-cj="main">' + main + '</button>' : '<div class="bcron" role="timer" aria-label="Descanso">' + trMmss(S.rest) + '</div>';
-    return '<div class="btop"><span class="btit">' + tit + '</span>' + (cambiar ? '<button class="bcamb" data-bar="camb">Cambiar</button>' : '') + '<button class="cjic" data-cj="chica" aria-label="Achicar la sesión">' + ICO_ABAJO + '</button></div>' +
-      campos + '<div class="bmeta">' + izq + '<span>' + llevasMin(S) + '</span></div>' + pfLinea() + rst +
+    const D = S.desh && Date.now() < S.desh.hasta && S.F[S.desh.i] && S.F[S.desh.i].salteado ? '<div class="bdesh"><span>Salteaste ' + fx(S.desh.i).n.toLowerCase() + '.</span><button data-bar="deshs">Deshacer</button></div>' : '';
+    const L = F.swap && F.swap.tipo === 'libre' && j === 0 && !desc && !F.swap.pidio ? '<div class="bdesh bsv"><span>Elegido por vos · sin validar.</span><button data-bar="pide">Pedirle a ' + pN() + ' que lo mire</button></div>' : F.swap && j === 0 && !desc ? '<div class="bdesh bsv"><span>' + (F.swap.tipo === 'libre' ? 'Elegido por vos · sin validar.' : 'Sin validar por un profe.') + '</span></div>' : '';
+    return barLinea(S) + D + '<div class="btop"><span class="btit">' + (desc ? 'Descanso' : f.n) + '</span><button class="cjic" data-cj="chica" aria-label="Achicar la sesión">' + ICO_ABAJO + '</button></div>' + (ini ? '<div class="bacc"><button class="bcamb" data-bar="salt">Saltear</button><button class="bcamb" data-bar="camb">Cambiar</button></div>' : '') +
+      '<p class="bserie">' + serie + '</p>' + L + campos + '<div class="bmeta">' + izq + '<span>' + llevasMin(S) + '</span></div>' + pfLinea() + rst +
       '<div class="cjbtns bbtns">' + b1 + '<button class="cjb2' + (PF ? ' pf-' + PF.est : '') + '" data-cj="profe" aria-label="' + (PF ? 'Llamar a mi profe. ' + pfTxt() : 'Llamar a mi profe') + '">' + ICO_PROFE + '<span>Profe</span>' + (PF ? '<i class="pfdot" aria-hidden="true"></i>' : '') + '</button>' +
       '<button class="cjb2" data-cj="menu" aria-label="Más opciones de la sesión">' + ICO_MAS + '<span>Más</span></button></div>';
   }
   // T-R v178: lo que sigue después del descanso. Si es la serie 1 de otro ejercicio (el descanso cayó al terminar el anterior), lo nombra.
   function sigDe(S, F, f, j, n){ return (j === 0 && S.volver == null && S.ult && S.ult.F && S.ult.F !== F && !(F.hecho || []).some(Boolean) ? f.n + ', ' : '') + 'serie ' + (j + 1) + ' de ' + n; }
   // La pastilla: ejercicio, serie y "Llevás N min"
+  const ICO_ARR = '<svg class="cjpa" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>';
   function barPill(S){
-    const i = +steps()[S.step].slice(1), F = S.F[i], f = fx(i), j = F.sets.indexOf(false), n = F.sets.length;
-    const l1 = S.rest > 0 && j >= 0 ? 'Descanso ' + trMmss(S.rest) + ' <em>· sigue: ' + sigDe(S, F, f, j, n) + '</em>' : f.n + (j >= 0 ? ' <em>· serie ' + (j + 1) + ' de ' + n + '</em>' : ' <em>· hecho</em>');
-    return '<span class="cjpd" aria-hidden="true"></span><span class="cjpt bp"><b>' + l1 + '</b><small>' + llevasMin(S) + '</small></span><span class="cjpa">Abrir</span>';
+    const st = steps()[S.step];
+    if (st[0] !== 'f') { const act = st === 'act', go = act ? S.actGo : S.carGo, min = actMinDe(S, act), falta = Math.max(0, Math.ceil(min * 60 - (act ? S.etapaT || 0 : S.crono || 0)));
+      return '<span class="cjpd" aria-hidden="true"></span><span class="cjpt bp"><small>' + (act ? 'Activación' : S.P.car.maq) + ' · ' + llevasMin(S) + '</small><b>' + (go ? trMmss(falta) : min + ' min') + '</b></span>' + pillProfe() + ICO_ARR; }
+    const i = +st.slice(1), F = S.F[i], f = fx(i), j = F.sets.indexOf(false), n = F.sets.length, desc = S.rest > 0 && j >= 0;
+    const l1 = (desc ? 'Descanso ' + trMmss(S.rest) + ' · ' : '') + f.n + ' · ' + llevasMin(S), l2 = j < 0 ? 'Hecho' : desc ? 'Sigue: ' + sigDe(S, F, f, j, n) : 'Serie ' + (j + 1) + ' de ' + n;
+    return '<span class="cjpd" aria-hidden="true"></span><span class="cjpt bp"><small>' + l1 + '</small><b>' + l2 + '</b></span>' + pillProfe() + ICO_ARR;
   }
-  // "Cambiar": otro ejercicio de la rutina de hoy, en dos toques (Cambiar y el ejercicio). El que se deja queda en la lista. Solo por hoy.
-  function barCambiar(){
-    const S = SALA, i = curF(); if (i < 0) return;
-    const L = S.F.map((F, x) => x).filter(x => x !== i && !S.F[x].done && !S.F[x].salteado);
-    $('#salaSheetIn').innerHTML = '<span class="h2">Elegí otro de tu rutina</span><span class="small muted">' + fx(i).n + ' queda para después, en tu lista.</span>' +
-      (L.length ? L.map(x => { const g = fx(x), vz = vezHoy(g, S.F[x]); return '<button class="scmb" data-bcam="' + x + '"><b>' + g.n + ' · ' + dosisHoy(g, S.F[x]) + '</b>' + (vz ? '<span>La vez pasada: ' + vz + '</span>' : '') + '</button>'; }).join('') : '<span class="muted">No quedan otros ejercicios en tu rutina de hoy.</span>') +
-      '<button class="scmb" data-bcamno="1"><b>Ninguno: reemplazar ' + fx(i).n.toLowerCase() + ' por otra máquina</b></button>';
-    $('#salaSheet').hidden = false;
-  }
+  const pillProfe = () => '<button class="cjpp' + (PF ? ' pf-' + PF.est : '') + '" data-cj="profe" aria-label="' + (PF ? 'Llamar a mi profe. ' + pfTxt() : 'Llamar a mi profe') + '">' + ICO_PROFE.replace('width="22" height="22"', 'width="20" height="20"') + '<span>Profe</span></button>';
   // "Corregir": la misma edición de la fila de serie de la lista (achica la barra y abre el ejercicio)
   function barCorregir(){
     const S = SALA, U = S.ult; if (!U) return; const i = S.F.indexOf(U.F); if (i < 0) return;
@@ -2270,13 +2271,15 @@
   }
   $('#caja').addEventListener('click', e => {
     const S = SALA; if (!S || S.cerrada) return;
-    if (e.target === $('#caja') && barraOn(S, steps()[S.step])) { CAJA.chica = true; return cajaRender(); }   // tocar lo oscuro achica la barra
     const b = e.target.closest('[data-bar]'); if (!b) return; const [k, d] = b.dataset.bar.split(':'), i = curF(); audUnlock();
     if (k === 'camb') return barCambiar();
     if (k === 'corr') return barCorregir();
+    if (k === 'min') { const st = steps()[S.step]; if (st === 'act' && !S.actGo) S.actMin = Math.max(1, actMinDe(S, true) + (+d)); else if (st === 'car' && !S.carGo) S.carMin = Math.max(1, S.carMin + (+d)); return cajaRender(); }
+    if (k === 'salt') return barSaltear();
+    if (k === 'deshs') return barDeshacer();
+    if (k === 'pide') return barPedir();
     const F = i >= 0 ? S.F[i] : null; if (!F) return; const j = F.sets.indexOf(false); if (j < 0) return; barPre(i);
-    if (k === 'kg') { if (!F.kgs) F.kgs = Array(F.sets.length).fill(F.kg || 0); F.kgs[j] = Math.max(0, (F.kgs[j] || 0) + (+d)); F.kg = F.kgs[0]; }
-    else if (k === 'rp') F.reps[j] = Math.max(1, F.reps[j] + (+d));
+    barCambio(F, j, k, +d);
     cajaRender(); renderEntHoy();
   });
   $('#salaSheet').addEventListener('click', e => {
@@ -2284,6 +2287,7 @@
     const c = e.target.closest('[data-bcam]'); if (c) { const x = +c.dataset.bcam, i = curF(); if (x > i) { S.P.fue.splice(i, 0, S.P.fue.splice(x, 1)[0]); S.F.splice(i, 0, S.F.splice(x, 1)[0]); }   // el elegido pasa a ser el que toca; el que se deja sigue en la rutina, justo después
       S.F[i].go = true; S.step = steps().indexOf('f' + i); $('#salaSheet').hidden = true; renderSala(); renderEntHoy(); return; }
     if (e.target.closest('[data-bcamno]')) return salaCambiarOcupada();
+    if (barHoja(e)) return;
   });
 //#bloque 312
   // ===== T18 · Llamar a mi profe (docs/tickets/T18-llamar-a-mi-profe.md) =====
@@ -2377,7 +2381,7 @@
   }
   function pfFab(){
     const b = $('#profeFab'); if (!b) return;
-    const on = curScr === 'hoy' && enSala() && !(CAJA && CAJA.abierta && !CAJA.chica) && !$('#nav').hidden;
+    const on = curScr === 'hoy' && enSala() && !(CAJA && CAJA.abierta) && !$('#nav').hidden;   // T51: durante la sesión, "Profe" va en la barra y en la pastilla
     if (b.hidden === on) b.hidden = !on; if (!on) return;
     const lbl = !PF ? 'Llamar a un profe' : PF.est === 'env' ? 'Pedido enviado' : PF.est === 'va' ? 'Lo tomó ' + PF.quien : PF.est === 'cer' ? 'Cerrado' : PF.est === 'nadie' ? 'Sin respuesta' : 'Ayuda pedida';
     const cls = 'profefab' + (PF ? ' pf-' + PF.est : ''), h = ICO_PROFE + '<span>' + lbl + '</span>' + (PF ? '<i class="pfdot" aria-hidden="true"></i>' : '');
@@ -2431,3 +2435,141 @@
     toast({ tomado:'Un profe de la sala toma el pedido', cerrado:'Un profe de la sala lo toma y lo cierra', nadie:'Ningún profe lo toma' }[PF_RESP]); });
   $('#pfVer').addEventListener('click', () => { $('#demoSheet').hidden = true; if (MOM !== 'sesion') setMom('sesion'); go('hoy'); if (SEG === null) { SEG = 'guiame'; sgSync(); } renderSala(); cajaAbrir(); pfHoja(); });
   pfSync();
+//#bloque 313
+  // ===== T51 · Entrenar, etapas 2 y 3 (docs/tickets/T51-entrenar-etapas-2-y-3.md; docs/conceptos/entrenar-repaso.md, "Cierre de la etapa 3") =====
+  // Lo que el socio prefiere (la voz y el aviso del descanso) se recuerda en el teléfono: son ajustes de la persona, no del registro de la prueba.
+  var PREF = (() => { try { return JSON.parse(localStorage.getItem('vivapp.pref')) || {}; } catch (e) { return {}; } })();
+  function prefGuardar(){ try { localStorage.setItem('vivapp.pref', JSON.stringify(PREF)); } catch (e) {} }
+  var AVISO_DESC = PREF.aviso !== false;   // "Aviso al terminar el descanso": prendido por defecto y recordado (12/12). En la maqueta, solo sonido: la web del iPhone no vibra.
+  if (PREF.voz) VOZ = true;                // la voz del beta: apagada por defecto, se prende en la hoja de arranque (10/12)
+  // ---- El peso: qué es, de a cuánto se mueve y cómo se dice (decisiones.md 12/12) ----
+  const MUS_5 = ['cuads', 'isquios', 'gluteos', 'pecho', 'dorsales', 'trapecio'];   // piernas, glúteos, pecho y espalda: de a 5; bíceps, tríceps y hombros: de a 2,5
+  const ROT_KG = { mancuerna:'Peso por mancuerna', barra:'Peso total', maquina:'Peso' };
+  // El equipo sale del dato de la rutina (`elem`) y, si la rutina no lo trae, del nombre. Dato supuesto: para-gestion.md 29.
+  function eqDe(f){
+    const e = String((f && f.elem) || ''), n = String((f && f.n) || '');
+    if (/mancuerna/i.test(e) || /mancuerna/i.test(n)) return 'mancuerna';
+    if (/barra|smith/i.test(e) || (/\bbarra\b|smith|peso muerto/i.test(n) && !/barra fija|polea|jal[oó]n/i.test(n))) return 'barra';
+    return 'maquina';
+  }
+  // El salto es del ejercicio si el profe lo fijó (`paso`); si no, del grupo muscular. Mancuernas, siempre de a 2,5.
+  function pasoDe(f){
+    if (eqDe(f) === 'mancuerna') return 2.5;
+    if (f && f.paso > 0) return f.paso;
+    const L = f && lib[kBase(f.k)], m = L && L.mus && L.mus[0];
+    return MUS_5.includes(m) ? 5 : 2.5;
+  }
+  const ladoDe = f => !!(f && f.lado) || /unilateral|a una mano|un brazo|una pierna|b[uú]lgara|estocada|zancada|alternad|por lado/i.test(String((f && f.n) || ''));
+  // − y +: el cambio se arrastra a las series que faltan de ese ejercicio, con la misma diferencia, así la pirámide del profe queda como es (12/12)
+  function barCambio(F, j, k, d){
+    const n = F.sets.length;
+    if (k === 'kg') { if (!F.kgs) F.kgs = Array(n).fill(F.kg || 0); const a = F.kgs[j] || 0, b = Math.max(0, a + d), dif = b - a; F.kgs[j] = b;
+      for (let x = j + 1; x < n; x++) if (!F.sets[x]) F.kgs[x] = Math.max(0, (F.kgs[x] || 0) + dif);
+      F.kg = F.kgs[0]; }
+    else if (k === 'rp') { const a = F.reps[j], b = Math.max(1, a + d), dif = b - a; F.reps[j] = b;
+      for (let x = j + 1; x < n; x++) if (!F.sets[x]) F.reps[x] = Math.max(1, F.reps[x] + dif); }
+  }
+  // La línea de colores: un tramo por etapa, y uno por cada ejercicio de fuerza (activación, fuerza y cardio, cada una con su color)
+  function barLinea(S){
+    const cur = steps()[S.step];
+    return '<div class="blin" role="img" aria-label="Tu sesión: ' + steps().filter(s => s[0] === 'f' && S.F[+s.slice(1)].done).length + ' de ' + S.F.length + ' ejercicios de fuerza hechos">' + steps().map(s => {
+      let p, c, sk = false;
+      if (s === 'act') { p = S.actDone ? 1 : 0; c = 'a'; sk = !!S.actNo; }
+      else if (s === 'car') { p = S.carDone || S.carAfuera ? 1 : 0; c = 'c'; sk = !!S.carNo; }
+      else { const F = S.F[+s.slice(1)]; p = F.done ? 1 : F.salteado ? 0 : F.sets.filter(Boolean).length / F.sets.length; c = 'f'; sk = !!F.salteado; }
+      return '<i class="l' + c + (s === cur ? ' cur' : '') + (sk ? ' sk' : '') + '"><b style="width:' + Math.round(p * 100) + '%"></b></i>'; }).join('') + '</div>';
+  }
+  // ---- Saltear: un toque, con "Deshacer" ----
+  function barSaltear(){
+    const S = SALA, i = curF(); if (!S || i < 0) return; const F = S.F[i];
+    F.salteado = true; F.mol = false; S.desh = { i:i, hasta:Date.now() + 12000 };
+    if (S.F.every(x => x.done || x.salteado) && !S.fueSumada && S.F.some(x => x.done)) { S.fueSumada = true; WK.fue++; }
+    renderForma();
+    if (S.step + 1 >= steps().length) return salaCerrar();
+    S.step++; S.rest = 0; S.volver = null; clearInterval(restT); S.saludo = false;
+    renderSala(); renderEntHoy();
+  }
+  function barDeshacer(){
+    const S = SALA, d = S && S.desh; if (!d || !S.F[d.i]) return;
+    S.F[d.i].salteado = false; S.desh = null; S.step = steps().indexOf('f' + d.i); S.rest = 0; S.volver = null; clearInterval(restT);
+    renderForma(); renderSala(); renderEntHoy();
+  }
+  // ---- Cambiar: otro de tu rutina · otra máquina o manera para lo mismo · otro ejercicio libre del mismo músculo (por hoy) ----
+  var BAR_LST = { alts:[], libres:[] };
+  const bibPorId = id => (BIBC.e.find(x => x[0] === id) || null);
+  const GRUPO_MUS = { cuads:'piernas', isquios:'piernas', gluteos:'gluteos', dorsales:'espalda', trapecio:'espalda', pecho:'pecho', hombros:'hombros', biceps:'biceps', triceps:'triceps', antebrazo:'antebrazo', abdomen:'abdomen' };
+  function bibGrupo(base){
+    const k = String(base.k || ''), e = k.indexOf('r_') === 0 ? bibPorId(k.slice(2)) : null; if (e) return e[2];
+    const L = lib[kBase(base.k)]; return L && L.mus && GRUPO_MUS[L.mus[0]] || null;
+  }
+  // La lista de "otra máquina o manera": las que ya traía la rutina (alt) y los sustitutos de la biblioteca (E18), sin repetir lo que ya está en la sesión de hoy
+  function barAlts(base){
+    const S = SALA, hoy = new Set(S.P.fue.map(x => x.n.toLowerCase())), L = [], vistos = new Set();
+    const poner = a => { const k = a.n.toLowerCase(); if (hoy.has(k) || vistos.has(k)) return; vistos.add(k); L.push(a); };
+    (base.alt || []).forEach(a => poner({ n:a.n, tipo:'maquina', bib:a.bib || null, elem:a.elem || null }));
+    const k = String(base.k || ''), e = k.indexOf('r_') === 0 ? bibPorId(k.slice(2)) : null;
+    if (e) e[4].forEach(id => { const s = bibPorId(id); if (s) poner({ n:s[1], tipo:'maquina', bib:s[0], elem:s[3] }); });
+    return L;
+  }
+  function barLibres(base, alts){
+    const S = SALA, g = bibGrupo(base); if (!g) return [];
+    const uso = new Set(S.P.fue.map(x => x.n.toLowerCase()).concat(alts.map(a => a.n.toLowerCase())));
+    return BIBC.e.filter(x => x[2] === g && !uso.has(x[1].toLowerCase())).map(x => ({ n:x[1], tipo:'libre', bib:x[0], elem:x[3] })).sort((a, b) => a.n.localeCompare(b.n, 'es'));
+  }
+  function barCambiar(){
+    const S = SALA, i = curF(); if (!S || i < 0) return; const base = S.P.fue[i];
+    const L = S.F.map((F, x) => x).filter(x => x !== i && !S.F[x].done && !S.F[x].salteado), alts = barAlts(base), libres = barLibres(base, alts), g = bibGrupo(base);
+    BAR_LST = { alts:alts, libres:libres };
+    $('#salaSheetIn').innerHTML = '<span class="h2">Cambiar ' + fx(i).n.toLowerCase() + '</span><span class="small muted">Es solo por hoy. Lo que dejás sigue en tu rutina.</span>' +
+      '<span class="cjgrp">Otro de tu rutina</span>' + (L.length ? L.map(x => { const q = fx(x), vz = vezHoy(q, S.F[x]); return '<button class="scmb" data-bcam="' + x + '"><b>' + q.n + ' · ' + dosisHoy(q, S.F[x]) + '</b>' + (vz ? '<span>La vez pasada: ' + vz + '</span>' : '') + '</button>'; }).join('') : '<span class="muted">No quedan otros ejercicios en tu rutina de hoy.</span>') +
+      '<span class="cjgrp">Otra máquina o manera para lo mismo</span>' + (alts.length ? alts.map((a, x) => '<button class="scmb" data-balt="' + x + '"><b>' + a.n + '</b><span>Sin validar por un profe</span></button>').join('') : '<span class="muted">Hoy no tenemos otra igual en la lista.</span>') +
+      (libres.length ? '<span class="cjgrp">Otro de ' + BIBC.g[g].toLowerCase() + ', por hoy</span><span class="small muted">Elegido por vos · sin validar. ' + (pN().replace(/^un/, 'Un')) + ' lo ve y puede validarlo.</span>' + libres.map((a, x) => '<button class="scmb" data-blib="' + x + '"><b>' + a.n + '</b></button>').join('') : '') +
+      '<button class="btn ghost" data-close>Volver</button>';
+    $('#salaSheet').hidden = false;
+  }
+  function barHoja(e){
+    const a = e.target.closest('[data-balt]'), l = e.target.closest('[data-blib]'); if (!a && !l) return false;
+    const S = SALA, i = curF(), it = a ? BAR_LST.alts[+a.dataset.balt] : BAR_LST.libres[+l.dataset.blib]; if (!S || i < 0 || !it) return false;
+    const F = S.F[i];
+    F.swap = { n:it.n, zona:'Zona musculación', kg:null, maq:'generic', tipo:it.tipo, bib:it.bib || null, elem:it.elem || null, paso:0, lado:false, pidio:false };
+    F.kg = null; F.kgs = null; F.pideKg = true; F.pre = undefined;
+    $('#salaSheet').hidden = true; toast('Hoy hacés ' + it.n.toLowerCase() + '. Queda marcado: sin validar');
+    renderSala(); renderEntHoy(); return true;
+  }
+  // "Pedirle a {profe} que lo mire": se ofrece una sola vez, en la serie 1 del ejercicio elegido
+  function barPedir(){
+    const S = SALA, i = curF(); if (!S || i < 0 || !S.F[i].swap) return; const F = S.F[i], f = fx(i); F.swap.pidio = true;
+    const p = { id:Date.now(), k:S.P.fue[i].k, n:f.n, dia:rutinas[actual].dias[rutinas[actual].next].k, tipo:'validar', txt:'que mire ' + f.n.toLowerCase() + ', que elegí hoy', fecha:hoyLbl, estado:'pendiente' };
+    PEDIDOS.push(p); if (!(typeof USO !== 'undefined' && USO.on)) setTimeout(() => pedidoResp(p.id), PED_T);   // la respuesta simulada es de la demo: en Uso real no hay nadie que responda
+    toast('Pedido a ' + pN() + ': lo ve y puede validarlo'); cajaRender(); renderEntHoy();
+  }
+  // ---- La activación y el cardio, en la misma barra: "Minutos" (− y +), Empezar cuenta hacia atrás lo indicado, y al llegar a cero o con "Terminé" anota lo que corrió ----
+  const actMinDe = (S, act) => act ? (S.actMin != null ? S.actMin : S.P.act.min) : S.carMin;
+  function barraEtapaHtml(S, st){
+    const act = st === 'act', P = S.P, C = P.car, go = act ? !!S.actGo : !!S.carGo, min = actMinDe(S, act), t = act ? S.etapaT || 0 : S.crono || 0, falta = Math.max(0, Math.ceil(min * 60 - t));
+    const sub = act ? P.act.items.map(x => x[0]).join(' · ') : [C.txt, cardioInt(C)].filter(Boolean).join(' · ');
+    const campo = '<div class="bcampos uno"><div class="bcamp"><span class="bcl">Minutos</span><div class="bst"><button data-bar="min:-1" aria-label="Un minuto menos">−</button><b>' + min + '<small>min</small></b><button data-bar="min:1" aria-label="Un minuto más">+</button></div></div></div>';
+    const cuenta = '<div class="bcuenta" role="timer" aria-label="Lo que falta">' + trMmss(falta) + '<small> de ' + min + ' min</small></div>';
+    const main = go ? 'Terminé' : 'Empezar';
+    if (main !== CJ_MAIN) { CJ_MAIN = main; CJ_LOCK = Date.now() + 900; }
+    const salidas = go ? '' : '<div class="bsal2"><button class="bsx" data-cj="' + (act ? 'actno' : 'carno') + '">Hoy no</button>' + (act ? '' : '<button class="bsx" data-cj="caraf">Lo hago afuera</button>') + '</div>';
+    const D = S.desh && Date.now() < S.desh.hasta && S.F[S.desh.i] && S.F[S.desh.i].salteado ? '<div class="bdesh"><span>Salteaste ' + fx(S.desh.i).n.toLowerCase() + '.</span><button data-bar="deshs">Deshacer</button></div>' : '';
+    return barLinea(S) + D + '<div class="btop"><span class="btit">' + (act ? 'Activación' : C.maq) + '</span><button class="cjic" data-cj="chica" aria-label="Achicar la sesión">' + ICO_ABAJO + '</button></div>' +
+      (sub ? '<p class="cjl cjmuted bsub">' + sub + '</p>' : '') + (go ? cuenta : campo) + '<div class="bmeta"><span></span><span>' + llevasMin(S) + '</span></div>' + pfLinea() +
+      '<div class="cjbtns bbtns"><button class="cjb1' + (Date.now() < CJ_LOCK ? ' cjarm' : '') + '" data-cj="main">' + main + '</button><button class="cjb2' + (PF ? ' pf-' + PF.est : '') + '" data-cj="profe" aria-label="' + (PF ? 'Llamar a mi profe. ' + pfTxt() : 'Llamar a mi profe') + '">' + ICO_PROFE + '<span>Profe</span>' + (PF ? '<i class="pfdot" aria-hidden="true"></i>' : '') + '</button>' +
+      '<button class="cjb2" data-cj="menu" aria-label="Más opciones de la sesión">' + ICO_MAS + '<span>Más</span></button></div>' + salidas;
+  }
+  // Al llegar a cero, anota lo indicado (como la serie por tiempo) y sigue; con la pantalla apagada no avisa tarde, solo anota
+  function etapaTick(){
+    const S = SALA; if (!S || S.cerrada || MOM !== 'sesion' || S.pausa || SEG !== 'guiame') return; const st = steps()[S.step]; if (!st || !barraOn(S, st)) return;
+    if (st === 'act' && S.actGo && (S.etapaT || 0) >= actMinDe(S, true) * 60) { bip(); salaListo(); }
+    else if (st === 'car' && S.carGo && (S.crono || 0) >= S.carMin * 60) { bip(); salaListo(); }
+  }
+  setInterval(etapaTick, 500);
+
+//#bloque 314
+  // ---- T51 · "Estuve con": vale para todos los socios. Sale de un acto de un profe (nombre y día); nunca "tu profe miró" ----
+  // Demo: dato supuesto (ver para-gestion.md). Uso real: solo lo que trae el enlace de la rutina (campo "estuvo"); sin él, no se muestra nada.
+  var ESTUVO = [{ por:'Lucas', da:1 }];
+  function estuvoDe(da){ const l = (ESTUVO || []).filter(x => x.da === da); return l.length ? l[l.length - 1] : null; }
+  function estuvoHtml(da){ const x = estuvoDe(da); return x ? '<p class="estuvo">' + x.por + ' estuvo con vos</p>' : ''; }
