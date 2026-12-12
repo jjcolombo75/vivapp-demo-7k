@@ -629,3 +629,33 @@ button.cjrp{gap:12px;border:none;background:none;color:var(--txt);font:inherit;f
 .rcadd,.rcvol{min-height:44px;padding:0;font-size:14px;align-self:flex-start;text-align:left}
 .rcres{display:block;margin-top:2px}
 .rcgr{display:flex;flex-wrap:wrap;gap:6px}.rcgr .opt{min-height:44px;padding:0 12px}
+/* T53 · La biblioteca navegable (app/js/bibnav.js) */
+.bibvol{align-self:flex-start;min-height:44px;padding:0}
+.bibq{width:100%}
+.bibres{display:flex;flex-direction:column;gap:10px}
+.biblst{display:flex;flex-direction:column;gap:8px}
+.bibent{display:flex;align-items:center;gap:12px;width:100%;min-height:76px;padding:8px 14px 8px 8px;border-radius:14px;border:1px solid var(--line2);background:var(--panel);color:var(--txt);font:inherit;text-align:left;cursor:pointer}
+.bibent svg.bmap{width:68px;flex:0 0 68px}
+.bibent.sinfig{padding-left:14px}
+.bibrt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.bibrt b{font-size:16px}.bibrt>span{font-size:13.5px;color:var(--muted)}.bibrt small{font-size:12.5px;color:var(--muted);line-height:1.35}
+.bibeqs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.bibtile{display:flex;flex-direction:column;gap:2px;min-height:60px;padding:10px 12px;border-radius:14px;border:1px solid var(--line2);background:var(--panel);color:var(--txt);font:inherit;text-align:left;cursor:pointer}
+.bibtile b{font-size:15px}.bibtile span{font-size:13px;color:var(--muted)}
+.bibrow{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line)}
+.bibrb{display:flex;align-items:center;gap:12px;flex:1;min-width:0;min-height:72px;padding:8px 0;border:none;background:none;color:var(--txt);font:inherit;text-align:left;cursor:pointer}
+.bibimg{display:block;flex:0 0 56px;width:56px;height:56px;border-radius:12px;background:var(--panel2);border:1px solid var(--line)}
+.bibimg.big{width:100%;height:auto;aspect-ratio:16/10;flex:none;border-radius:16px;object-fit:cover}
+.bibel{flex:0 0 auto}
+.bibya{flex:0 0 auto;font-size:13px;color:var(--muted)}
+.bibtags{display:flex;flex-wrap:wrap;gap:6px}.bibtags span{font-size:12.5px;padding:4px 10px;border-radius:12px;border:1px solid var(--line2);color:var(--muted)}
+.bibmus{display:flex;align-items:center;gap:14px}.bibmus svg.bmap{width:120px;flex:0 0 120px}.bibmus .bibrt{gap:8px}.bibmus .bibrt span{font-size:14px;color:var(--txt)}
+.bibdot{display:inline-block;width:10px;height:10px;border-radius:5px;margin-right:6px;vertical-align:middle}.bibdot.p{background:var(--dat)}.bibdot.s{background:#7a2a5e}
+.bibkv{font-size:14px}.bibp{margin:0;font-size:15px;line-height:1.45}
+.bibol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:15px;line-height:1.45}
+.bibbus{border-style:dashed}
+.app[data-mode="light"] .bibimg{background:#eef1f5}
+img.bibimg{object-fit:cover}
+.bibq{min-height:48px;padding:0 14px;border-radius:14px;font-size:16px}
+.rcgr.bibfil{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -18px;padding:0 18px}.rcgr.bibfil .opt{flex:0 0 auto;white-space:nowrap}
+.bibimg.big{aspect-ratio:1/1;max-width:280px;align-self:center}

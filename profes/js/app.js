@@ -3,7 +3,7 @@
    Todo vive en memoria y se pierde al recargar. Los datos y su forma están en js/datos.js.
    Una regla de armado: al salir o cerrarse la sesión, #main queda vacío. Nada de un profe queda en la pantalla ni en el documento. */
 (function () {
-  var V = '14';   // versión publicada: también en index.html (?v=) y en la fila de T30 de docs/estado.md
+  var V = '15';   // versión publicada: también en index.html (?v=) y en la fila de T30 de docs/estado.md
   var PIN_DEMO = '1234';   // el ingreso (usuario, PIN, tablet compartida) lo resuelve Viva Gestión: el PIN no es un dato del modelo
   var VP = window.VP, DIA = VP.DIA, EJ = VP.EJ, MQ = VP.MAQUINAS, ymd = VP.ymd;
   var T2 = window.VPT2 = { vistas: {}, hojas: {} };   // la tanda 2 (buzón, mis alumnos, ejercicios, avisos) vive en js/tanda2.js y se engancha acá
@@ -307,22 +307,84 @@
   T2.hojas.ses = hSes;
 
   // ---------- Hojas inferiores: elegir ejercicio, origen, firmar ----------
-  function listaEj() {   // por grupo o, si escribió algo, por nombre y otros nombres en todos los grupos (tanda 3)
-    var H = S.hoja, e = S.ed, d = e.rut.dias[e.dia], c = cuida(socio(e.socio)), en = d.ejercicios.map(function (y) { return y.ejercicioId; }), q = norm(H.q || '').trim(), o = '', n = 0;
-    Object.keys(EJ).forEach(function (k) {
-      var B = EJ[k], L = VP.LIB[k] || {}; if (T2.oculto && T2.oculto(k)) return;
-      if (q ? norm(B.n + ' ' + (L.o || []).join(' ')).indexOf(q) < 0 : B.g !== H.g) return;
-      var ya = en.indexOf(k) >= 0, z = tocaZona(k, c), fs = fuera(k); n++;
-      o += '<button class="ejb" data-a="elegir" data-k="' + k + '"' + (ya ? ' disabled' : '') + '><b>' + h(B.n) + '</b><span>' + (q ? h(B.g) + ' · ' : '') + h(donde(k)) + ' · ' + h(ubi(k)) + '</span>' + (ya ? chip('ya está en el día') : fs ? chip('fuera de servicio', 'peligro') : z ? chip('carga el ' + c.zona, 'aviso') : B.estado === 'propuesto' ? chip('sumado por un profe') : '') + '</button>';
+  // ---------- T53 · La biblioteca navegable (decisiones.md 12/12): tres entradas (por músculo, con la figura; por equipo; calentamiento y movilidad),
+  // la lista con buscador y filtros por equipo, y la ficha. Reemplaza el selector de armar rutina. Se elige con un toque en la fila (como antes);
+  // "Ficha" abre la ficha. Lo de la sede (máquina, lugar, fuera de servicio, la zona que cuida) sigue en cada fila. La figura, el mapa del cuerpo de
+  // la app del socio (VPBIB.mapa, copiado por tools/profe_biblioteca.py). La imagen, la aprobada por E30 o un lugar reservado del mismo tamaño.
+  var BZ = { pecho: ['pecho'], espalda: ['dorsales', 'trapecio'], hombros: ['hombros'], piernas: ['cuads', 'isquios'], gluteos: ['gluteos'], biceps: ['biceps'], triceps: ['triceps'], antebrazo: ['antebrazo'], abdomen: ['abdomen'] };
+  var BMAPA = ['pecho', 'hombros', 'biceps', 'triceps', 'antebrazo', 'abdomen', 'dorsales', 'trapecio', 'cuads', 'isquios', 'gluteos'];
+  function cant(n, sede) { return n + (n === 1 ? ' ejercicio' : ' ejercicios') + (sede ? ' en la sede' : ''); }
+  function bmap(p, s, lbl) {
+    var g = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); g.innerHTML = VP.BIB.mapa;
+    Array.prototype.forEach.call(g.querySelectorAll('.m'), function (m) { var k = m.getAttribute('data-m'); m.setAttribute('class', 'm' + (p.indexOf(k) >= 0 ? ' p' : s.indexOf(k) >= 0 ? ' s' : '')); });
+    return '<svg class="bmap" viewBox="0 0 160 150"' + (lbl ? ' role="img" aria-label="' + h(lbl) + '"' : ' aria-hidden="true" focusable="false"') + '>' + g.innerHTML + '</svg>';
+  }
+  function gKey(k) { var L = VP.LIB[k]; return L ? L.g : null; }
+  function enSede() { return Object.keys(EJ).filter(function (k) { return !(T2.oculto && T2.oculto(k)) && VP.LIB[k]; }); }
+  function esCal(k) { var L = VP.LIB[k]; return L && (L.g === 'movilidad' || (L.et || []).indexOf('Calentamiento') >= 0); }
+  function bibKs() {   // lo que muestra la lista: por grupo, por equipo o calentamiento; si escribió algo, por nombre y otros nombres
+    var H = S.hoja, f = H.f || {}, q = norm(H.q || '').trim(), ks;
+    if (f.t === 'c') ks = Object.keys(VP.LIB).filter(esCal); else ks = enSede().filter(function (k) { return f.t === 'g' ? gKey(k) === f.v : f.t === 'q' ? (VP.LIB[k].eq || []).indexOf(f.v) >= 0 : true; });
+    var base = ks.length;
+    if (q) ks = ks.filter(function (k) { var L = VP.LIB[k]; return norm(L.n + ' ' + (L.o || []).join(' ')).indexOf(q) >= 0; });
+    if (H.eq) ks = ks.filter(function (k) { return (VP.LIB[k].eq || []).indexOf(H.eq) >= 0; });
+    ks.sort(function (a, b) { return VP.LIB[a].n.localeCompare(VP.LIB[b].n, 'es'); });
+    return { ks: ks, base: base };
+  }
+  function imgB(k, big) { var L = VP.LIB[k]; return L && L.img ? '<img class="bimg' + (big ? ' big' : '') + '" src="' + h(L.img) + '" alt="' + (big ? h(L.n) : '') + '" loading="lazy">' : '<span class="bimg' + (big ? ' big' : '') + '" aria-hidden="true"></span>'; }
+  function listaEj() {
+    var H = S.hoja, e = S.ed, d = e.rut.dias[e.dia], c = cuida(socio(e.socio)), en = d.ejercicios.map(function (y) { return y.ejercicioId; }), R = bibKs(), o = '';
+    o += '<p class="muted bibn">' + (H.q || H.eq ? R.ks.length + ' de ' + cant(R.base) : cant(R.ks.length, (H.f || {}).t !== 'c')) + '</p><div class="ejl">';
+    R.ks.forEach(function (k) {
+      var L = VP.LIB[k], B = EJ[k];
+      if (!B) { o += '<div class="ejw"><button class="ejb" data-a="bibFicha" data-k="' + k + '">' + imgB(k) + '<span class="ejt"><b>' + h(L.n) + '</b><span>' + h((L.o || [])[0] || VP.BIB.grupos[L.g]) + '</span>' + chip('para la activación', 'de') + '</span></button></div>'; return; }
+      var ya = en.indexOf(k) >= 0, z = tocaZona(k, c), fs = fuera(k);
+      o += '<div class="ejw"><button class="ejb" data-a="elegir" data-k="' + k + '"' + (ya ? ' disabled' : '') + '>' + imgB(k) + '<span class="ejt"><b>' + h(B.n) + '</b><span>' + h(donde(k)) + ' · ' + h(ubi(k)) + '</span>' + (ya ? chip('ya está en el día') : fs ? chip('fuera de servicio', 'peligro') : z ? chip('carga el ' + c.zona, 'aviso') : B.estado === 'propuesto' ? chip('sumado por un profe') : '') + '</span></button>' +
+        '<button class="btn ejf" data-a="bibFicha" data-k="' + k + '" aria-label="Ficha de ' + h(B.n.toLowerCase()) + '">Ficha</button></div>';
     });
-    return n ? o : '<p class="muted">Ningún ejercicio de la sede se llama así. Probá con otra palabra, o sumalo desde Ejercicios.</p>';
+    return o + (R.ks.length ? '' : '<p class="muted">Ningún ejercicio de la sede se llama así. Probá con otra palabra, o sumalo desde Ejercicios.</p>') + '</div>';
+  }
+  function bibEntradas() {
+    var K = enSede(), ej = function (L) { return L.slice(0, 3).map(function (k) { return EJ[k].n; }).join(' · '); }, o = '<span class="lbl">Por músculo</span><div class="bent">';
+    Object.keys(BZ).forEach(function (g) { var L = K.filter(function (k) { return gKey(k) === g; }); if (!L.length) return;
+      o += '<button class="bcard" data-a="bibEnt" data-t="g" data-v="' + g + '">' + bmap(BZ[g], []) + '<span class="ejt"><b>' + VP.BIB.grupos[g] + '</b><span>' + cant(L.length, true) + '</span><small>' + h(ej(L)) + '</small></span></button>'; });
+    var C = {}; K.forEach(function (k) { (VP.LIB[k].eq || []).forEach(function (q) { if (q !== 'otro') C[q] = (C[q] || 0) + 1; }); });
+    o += '</div><span class="lbl">Por equipo</span><div class="beq">' + Object.keys(C).sort(function (a, b) { return C[b] - C[a]; }).map(function (q) { return '<button class="btile" data-a="bibEnt" data-t="q" data-v="' + q + '"><b>' + VP.BIB.equipos[q] + '</b><span>' + cant(C[q]) + '</span></button>'; }).join('');
+    var Lc = Object.keys(VP.LIB).filter(esCal);
+    return o + '</div><span class="lbl">Calentamiento y movilidad</span><div class="bent"><button class="bcard sinfig" data-a="bibEnt" data-t="c"><span class="ejt"><b>Calentamiento y movilidad</b><span>' + cant(Lc.length) + '</span><small>Para mirar: la activación se marca en el día</small></span></button></div>';
+  }
+  function bibFichaH(k) {
+    var L = VP.LIB[k], B = EJ[k], e = S.ed, d = e.rut.dias[e.dia], ya = d.ejercicios.some(function (y) { return y.ejercicioId === k; }), H = S.hoja;
+    var P = L.mp || [], Sx = L.ms || [], nm = function (A) { return A.map(function (m) { return VP.BIB.musculos[m] || m; }).join(', '); };
+    var mp = P.filter(function (m) { return BMAPA.indexOf(m) >= 0; }), ms = Sx.filter(function (m) { return BMAPA.indexOf(m) >= 0 && mp.indexOf(m) < 0; });
+    var o = '<div class="bfi"><div class="bfa">' + imgB(k, true) + ((P.length || Sx.length) ? '<div class="bmus">' + bmap(mp, ms, (P.length ? 'Principal: ' + nm(P) + '.' : '') + (Sx.length ? ' Secundario: ' + nm(Sx) + '.' : '')) +
+      '<span class="ejt">' + (P.length ? '<span><i class="bdot p" aria-hidden="true"></i><b>Principal</b> · ' + h(nm(P)) + '</span>' : '') + (Sx.length ? '<span><i class="bdot s" aria-hidden="true"></i><b>Secundario</b> · ' + h(nm(Sx)) + '</span>' : '') + '</span></div>' : '') + '</div><div class="bfb">';
+    o += ((L.o || []).length ? '<p class="muted">También: ' + h(L.o.slice(0, 3).join(', ')) + '</p>' : '') + '<p class="btags">' + (L.et || []).map(function (x) { return chip(x); }).join(' ') + '</p>';
+    o += '<p><b>Equipo</b> · ' + h((L.eq || []).map(function (q) { return VP.BIB.equipos[q]; }).join(', ')) + (B ? ' · <b>En la sede</b> · ' + h(donde(k)) + ', ' + h(ubi(k)) : '') + '</p>';
+    if (L.d) o += '<p>' + h(L.d) + '</p>';
+    if ((L.p || []).length) o += '<span class="lbl">Cómo se hace</span><ol>' + L.p.map(function (x) { return '<li>' + h(x) + '</li>'; }).join('') + '</ol>';
+    if ((L.c || []).length) o += '<span class="lbl">Qué mirar</span><ul>' + L.c.map(function (x) { return '<li>' + h(x) + '</li>'; }).join('') + '</ul>';
+    if ((L.er || []).length) o += '<span class="lbl">Errores comunes</span><ul>' + L.er.map(function (x) { return '<li>' + h(x) + '</li>'; }).join('') + '</ul>';
+    var su = (L.s || []).filter(function (s) { return VP.LIB[s]; }).slice(0, 4);
+    if (su.length) o += '<span class="lbl">Para lo mismo</span><div class="bsus">' + su.map(function (s) { return '<button class="btn" data-a="bibFicha" data-k="' + s + '">' + h(VP.LIB[s].n) + '</button>'; }).join('') + '</div>';
+    o += '<p class="muted">Base Vivapp · sin validar por un profe de Viva</p>';
+    if (!B) o += '<p>' + chip(esCal(k) ? 'para la activación' : 'no está en la sede', 'de') + '</p>';
+    else if (ya) o += '<p>' + chip('ya está en el día') + '</p>';
+    else o += '<button class="btn pri alto" data-a="elegir" data-k="' + k + '">' + (H.modo === 'cambiar' ? 'Usar este' : 'Agregar al Día ' + h(d.clave)) + '</button>';
+    return o + '</div></div>';
   }
   function hEj() {
-    var H = S.hoja, e = S.ed, d = e.rut.dias[e.dia], x = d.ejercicios[e.sel], c = cuida(socio(e.socio)), en = d.ejercicios.map(function (y) { return y.ejercicioId; });
-    var o = '<div class="hc gr"><div class="hh"><h2>' + (H.modo === 'cambiar' ? 'Cambiar ' + h(EJ[x.ejercicioId].n) : 'Agregar al Día ' + d.clave) + '</h2><button class="btn" data-a="hojaX">Cerrar</button></div>';
-    o += '<input id="qEj" class="bus" type="search" placeholder="Buscar por nombre: prensa, remo, sentadilla…" autocomplete="off" aria-label="Buscar ejercicio por nombre" value="' + h(H.q || '') + '">';
-    o += '<div class="seg gru" role="group" aria-label="Grupo">' + VP.GRUPOS.map(function (g) { return '<button class="' + (!H.q && H.g === g ? 'on' : '') + '" data-a="grupo" data-v="' + g + '" aria-pressed="' + (!H.q && H.g === g) + '">' + g + '</button>'; }).join('') + '</div><div class="ejl" data-sc="ejl" id="ejLista">' + listaEj();
-    return o + '</div></div>';
+    var H = S.hoja, e = S.ed, d = e.rut.dias[e.dia], x = d.ejercicios[e.sel], f = H.f || {}, v = H.vista || 'inicio';
+    var tit = v === 'ficha' ? (VP.LIB[H.id] || {}).n : v === 'lista' ? (f.t === 'g' ? VP.BIB.grupos[f.v] : f.t === 'q' ? VP.BIB.equipos[f.v] : 'Calentamiento y movilidad') : (H.modo === 'cambiar' ? 'Cambiar ' + h(EJ[x.ejercicioId].n) : 'Agregar al Día ' + d.clave);
+    var o = '<div class="hc gr bib"><div class="hh">' + ((H.pila || []).length ? '<button class="btn atras" data-a="bibVol">‹ Volver</button>' : '') + '<h2>' + h(tit) + '</h2><button class="btn" data-a="hojaX">Cerrar</button></div>';
+    if (v !== 'ficha' && H.modo === 'cambiar' && v === 'lista') o += '<p class="muted">Para cambiar ' + h(EJ[x.ejercicioId].n.toLowerCase()) + ': las series y las repeticiones quedan como estaban.</p>';
+    if (v === 'ficha') return o + '<div class="ejl1" data-sc="bfi">' + bibFichaH(H.id) + '</div></div>';
+    o += '<input id="qEj" class="bus" type="search" placeholder="Buscar por nombre: prensa, remo, sentadilla…" autocomplete="off" aria-label="Buscar ejercicio por nombre o como le dicen en la sala" value="' + h(H.q || '') + '">';
+    if (v === 'lista' && f.t !== 'q') {
+      var C = {}; (f.t === 'c' ? Object.keys(VP.LIB).filter(esCal) : enSede().filter(function (k) { return gKey(k) === f.v; })).forEach(function (k) { (VP.LIB[k].eq || []).forEach(function (q) { if (q !== 'otro') C[q] = 1; }); });
+      var Q = Object.keys(C); if (Q.length > 1) o += '<div class="bfil" role="group" aria-label="Filtrar por equipo"><button class="opt' + (!H.eq ? ' on' : '') + '" data-a="bibFil" data-v="" aria-pressed="' + !H.eq + '">Todos</button>' + Q.map(function (q) { return '<button class="opt' + (H.eq === q ? ' on' : '') + '" data-a="bibFil" data-v="' + q + '" aria-pressed="' + (H.eq === q) + '">' + VP.BIB.equipos[q] + '</button>'; }).join('') + '</div>';
+    }
+    return o + '<div class="ejl1" data-sc="ejl" id="ejLista">' + (v === 'inicio' && !H.q ? bibEntradas() : listaEj()) + '</div></div>';
   }
   function hOrigen() {
     var H = S.hoja, s = socio(S.socio), e = S.ed, rf = rutFirmada(s), mias = D.plantillas.filter(function (p) { return p.personaId === S.persona; });
@@ -510,9 +572,13 @@
     carmaq: function () { var m = ['Cinta', 'Bici', 'Elíptico', 'Remo'], c = Dd().cardio; c.equipo = m[(m.indexOf(c.equipo) + 1) % m.length]; cambio(); },
     mover: function (d) { var ex = Dd().ejercicios, i = S.ed.sel, j = i + (+d.d); if (j < 0 || j >= ex.length) return true; var t = ex[i]; ex[i] = ex[j]; ex[j] = t; S.ed.sel = j; ex[ex.length - 1].unidoAlSiguiente = false; cambio(); },
     quitar: function () { var ex = Dd().ejercicios; S.ed.det = false; ex.splice(S.ed.sel, 1); S.ed.sel = Math.max(0, Math.min(S.ed.sel, ex.length - 1)); if (ex.length) ex[ex.length - 1].unidoAlSiguiente = false; S.ed.notaEd = false; cambio(); },
-    cambiar: function () { S.hoja = { t: 'ej', modo: 'cambiar', g: EJ[X().ejercicioId].g }; },
-    agregar: function () { var tiene = Dd().ejercicios.map(function (x) { return EJ[x.ejercicioId].g; }), g = VP.GRUPOS.filter(function (q) { return tiene.indexOf(q) < 0; })[0] || VP.GRUPOS[0]; S.hoja = { t: 'ej', modo: 'agregar', g: g }; },
+    cambiar: function () { var g = gKey(X().ejercicioId); S.hoja = { t: 'ej', modo: 'cambiar', g: EJ[X().ejercicioId].g, vista: g ? 'lista' : 'inicio', f: g ? { t: 'g', v: g } : null, pila: g ? [{ vista: 'inicio', f: null, q: '', eq: '', id: null }] : [] }; },   // T53: abre en la lista de su grupo
+    agregar: function () { var tiene = Dd().ejercicios.map(function (x) { return EJ[x.ejercicioId].g; }), g = VP.GRUPOS.filter(function (q) { return tiene.indexOf(q) < 0; })[0] || VP.GRUPOS[0]; S.hoja = { t: 'ej', modo: 'agregar', g: g, vista: 'inicio', pila: [] }; },   // T53: abre en las tres entradas
     grupo: function (d) { S.hoja.g = d.v; S.hoja.q = ''; },
+    bibEnt: function (d) { var H = S.hoja; H.pila = (H.pila || []).concat([{ vista: H.vista, f: H.f, q: H.q, eq: H.eq, id: H.id }]); H.vista = 'lista'; H.f = { t: d.t, v: d.v }; H.q = ''; H.eq = ''; },
+    bibFicha: function (d) { var H = S.hoja; H.pila = (H.pila || []).concat([{ vista: H.vista, f: H.f, q: H.q, eq: H.eq, id: H.id }]); H.vista = 'ficha'; H.id = d.k; },
+    bibVol: function () { var H = S.hoja, p = (H.pila || []).pop(); if (p) { H.vista = p.vista; H.f = p.f; H.q = p.q; H.eq = p.eq; H.id = p.id; } },
+    bibFil: function (d) { S.hoja.eq = d.v; },
     elegir: function (d) {
       var ex = Dd().ejercicios, v;
       if (S.hoja.modo === 'cambiar') { v = X(); ex[S.ed.sel] = VP.ej(d.k, { series: v.series, enVersionCorta: v.enVersionCorta, unidoAlSiguiente: v.unidoAlSiguiente }); }
@@ -551,7 +617,7 @@
   document.addEventListener('input', function (ev) {
     var t = ev.target;
     if (t.id === 'notaTxt' && S.ed) S.ed.notaTxt = t.value;
-    if (t.id === 'qEj' && S.hoja) { S.hoja.q = t.value; $('#ejLista').innerHTML = listaEj(); Array.prototype.forEach.call(document.querySelectorAll('.seg.gru button'), function (b) { b.classList.toggle('on', !t.value && b.dataset.v === S.hoja.g); }); }
+    if (t.id === 'qEj' && S.hoja) { S.hoja.q = t.value; $('#ejLista').innerHTML = (S.hoja.vista || 'inicio') === 'inicio' && !t.value ? bibEntradas() : listaEj(); }   // T53
     if (t.id === 'fNota' && S.hoja) { S.hoja.nota = t.value; Array.prototype.forEach.call(document.querySelectorAll('.tel .tnota span'), function (v) { v.textContent = t.value || '—'; }); }
     if (t.id === 'fTit' && S.ed) { S.ed.rut.titulo = t.value.trim() || 'Rutina'; guardar(); }
   });

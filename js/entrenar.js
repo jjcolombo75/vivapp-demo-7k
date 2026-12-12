@@ -1768,8 +1768,8 @@
     if (false) h += '<div class="hprow"><span>Series · descanso</span><span class="sadj"><button class="opt" data-hsr="' + i + ':-1" aria-label="Una serie menos">−</button><b>' + f.sr + '</b><button class="opt" data-hsr="' + i + ':1" aria-label="Una serie más">+</button></span><span class="sadj"><button class="opt" data-hds="' + i + ':-15" aria-label="Menos descanso">−</button><b>' + (f.grp ? (f.descG || 90) : (f.desc != null ? f.desc : 90)) + ' s</b><button class="opt" data-hds="' + i + ':15" aria-label="Más descanso">+</button></span><span class="spgap"></span></div>';
     const cb = '<button class="sacb" data-hpan="como" aria-expanded="' + (HPAN === 'como') + '">Cómo se hace ›</button>', cp = '<button class="sacb" data-hpan="cambiar" aria-expanded="' + (HPAN === 'cambiar') + '">Cambiar por otro</button>';
     h += nuevo ? '<div class="hacc2"><button class="sacb go" data-hstart="' + i + '">Empezar acá</button>' + cb + '</div><div class="hacc1">' + cp + '</div>' : '<div class="hacc2">' + cb + cp + '</div>';
-    if (HPAN === 'como') h += '<div class="span"><span class="spt">Qué mirar</span><ul class="smira">' + (f.mirar || (L ? [L.tip] : ['Tu profe te lo muestra en la sala.'])).map(x => '<li>' + x + '</li>').join('') + '</ul>' + (men ? '<p class="shint">Tu profe te lo muestra en la sala.</p>' : '') + '<div class="svid"><span class="sfoto">Video de tu profe · muestra</span><svg width="44" height="44" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 8v8l6-4z" fill="currentColor"/></svg><span class="small">' + f.n + ' · 20 s, guardado en el teléfono</span></div>' +
-      (L ? '<span class="spt">Qué trabaja</span><div class="smus"><svg class="bmap" viewBox="0 0 160 150" role="img" aria-label="Músculos que trabaja" data-mini="1" data-hoy="' + L.mus.join(',') + '" data-rec="' + L.sec.join(',') + '">' + bmapSvg(L.mus, L.sec, []) + '</svg><div class="stack" style="gap:6px"><span><b>Principal:</b> ' + L.mus.map(k => musName[k]).join(' · ') + '</span>' + (L.sec.length ? '<span class="muted">También: ' + L.sec.map(k => musName[k]).join(' · ') + '</span>' : '') + '<button class="link lime hcver" data-vercuerpo="ficha" data-tipo="mus" data-titulo="' + f.n + '" data-hoy="' + L.mus.join(',') + '" data-rec="' + L.sec.join(',') + '">Ver</button></div></div>' : '') + '</div>';
+    if (HPAN === 'como') h += '<div class="span"><span class="spt">Qué mirar</span><ul class="smira">' + (miraDe(f).length ? miraDe(f) : ['Tu profe te lo muestra en la sala.']).map(x => '<li>' + x + '</li>').join('') + '</ul>' + (men ? '<p class="shint">Tu profe te lo muestra en la sala.</p>' : '') + '<div class="svid"><span class="sfoto">Video de tu profe · muestra</span><svg width="44" height="44" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 8v8l6-4z" fill="currentColor"/></svg><span class="small">' + f.n + ' · 20 s, guardado en el teléfono</span></div>' +
+      (L ? '<span class="spt">Qué trabaja</span><div class="smus"><svg class="bmap" viewBox="0 0 160 150" role="img" aria-label="Músculos que trabaja" data-mini="1" data-hoy="' + L.mus.join(',') + '" data-rec="' + L.sec.join(',') + '">' + bmapSvg(L.mus, L.sec, []) + '</svg><div class="stack" style="gap:6px"><span><b>Principal:</b> ' + L.mus.map(k => musName[k]).join(' · ') + '</span>' + (L.sec.length ? '<span class="muted">También: ' + L.sec.map(k => musName[k]).join(' · ') + '</span>' : '') + '<button class="link lime hcver" data-vercuerpo="ficha" data-tipo="mus" data-titulo="' + f.n + '" data-hoy="' + L.mus.join(',') + '" data-rec="' + L.sec.join(',') + '">Ver</button></div></div>' : '') + (bibFichaId(f) ? '<button class="link lime" data-bibficha="' + bibFichaId(f) + '">Ver la ficha completa ›</button>' : '') + '</div>';
     if (HPAN === 'cambiar') { const al = (f.alt || []).map((a, x) => '<button class="scmb" data-halt="' + i + ':' + x + '"><b>' + a.n + '</b><span>Usar hoy · mismas series y repeticiones, la carga a probar</span></button>').join('');
       const volver = cam && !(ses && F.sets.some(Boolean)) ? '<button class="scmb" data-hvolver="' + i + '"><b>Volver a ' + String(ses ? S_N(i) : f.cambiado).toLowerCase() + '</b><span>El de tu rutina</span></button>' : '';
       h += '<div class="span"><span class="spt">Otras de tu sede · trabajan lo mismo</span>' + (al || '<span class="hleg">Ahora no hay otra cargada para este ejercicio.</span>') + volver + '<span class="hleg">Tu rutina no cambia: es solo por hoy.' + (actual === 'profe' && RE.e !== 'nada' ? ' Si ninguna sirve, <button class="link lime hlk" data-hpide="' + i + '">preguntale a ' + pN() + '</button>.' : '') + '</span></div>'; }
@@ -1953,7 +1953,7 @@
   var CJ_LOCK = 0, CJ_MAIN = '', CJ_CORR = null, VID = true;
   const arranca = () => antAct() === 'nueva';   // la alta, en sus primeras 8 semanas (30/11, D2)
   const PLAY28 = () => ICO_PLAY.replace('<svg ', '<svg width="28" height="28" ');
-  const miraDe = f => { const L = lib[kBase(f.k)]; return f.mirar || (L && L.tip ? [L.tip] : []); };
+  const miraDe = f => { const L = lib[kBase(f.k)]; if (f.mirar) return f.mirar; if (L && L.tip) return [L.tip]; const x = bibE(bibFichaId(f)); return x && x[11].length ? x[11].slice(0, 3) : []; };   // T53: si no, "Qué mirar" de la biblioteca
   // La demostración (fila 25): "qué mirar" primero; el video, si existe (en la maqueta, un marco rotulado). Texto sin firma: nadie lo validó.
   function demoHtml(f, grande){
     const M = miraDe(f); if (!M.length && !VID) return '';
@@ -2083,6 +2083,7 @@
     $('#salaSheetIn').innerHTML = '<span class="h2">' + f.n + '</span>' +
       (M.length ? '<span class="cjgrp">Qué mirar</span><ul class="smira">' + M.map(x => '<li>' + x + '</li>').join('') + '</ul>' : '') + (f.ctl ? '<p class="shint">' + f.ctl + '</p>' : '') +
       (VID ? '<div class="cjvideo" aria-label="Video de un profe de Viva">' + PLAY28() + '<span>Video de un profe de Viva</span></div>' : !M.length ? '<span class="muted" style="line-height:1.45">Pedile a un profe en la sala que te lo muestre.</span>' : '') +
+      (bibFichaId(f) ? '<button class="link lime" data-bibficha="' + bibFichaId(f) + '" data-bibv="sala">Ver la ficha completa ›</button>' : '') +
       '<button class="btn" data-close>Listo</button>';
     $('#salaSheet').hidden = false;
   }
@@ -2547,6 +2548,7 @@
     $('#salaSheetIn').innerHTML = '<span class="h2">Cambiar ' + fx(i).n.toLowerCase() + '</span><span class="small muted">Es solo por hoy. Lo que dejás sigue en tu rutina.</span>' +
       '<span class="cjgrp">Otra máquina o manera para lo mismo</span>' + (alts.length ? alts.map((a, x) => '<button class="scmb" data-balt="' + x + '"><b>' + a.n + '</b><span>Sin validar por un profe</span></button>').join('') : '<span class="muted">Hoy no tenemos otra igual en la lista.</span>') +
       (libres.length ? '<span class="cjgrp">Otro de ' + BIBC.g[g].toLowerCase() + ', por hoy</span><span class="small muted">Elegido por vos · sin validar. ' + (pN().replace(/^un/, 'Un')) + ' lo ve y puede validarlo.</span>' + libres.map((a, x) => '<button class="scmb" data-blib="' + x + '"><b>' + a.n + '</b></button>').join('') : '') +
+      '<button class="scmb bibbus" data-bbib="1"><b>Buscar en la biblioteca</b><span>Todos los ejercicios, por músculo o por equipo</span></button>' +
       '<button class="btn ghost" data-close>Volver</button>';
     $('#salaSheet').hidden = false;
   }
@@ -2733,11 +2735,8 @@
     let g0 = e0 ? e0[2] : null; if (!g0 && f) { try { g0 = bibGrupo(f); } catch (_) {} }   // el mismo grupo que el que deja (bibGrupo, T51)
     const en = new Set(L.map(z => String(kBase(z.k) || z.k).replace(/^[rb]_/, '')));
     CAM_HOJA = { modo:modo, x:x, i:i, g:CAM_HOJA && CAM_HOJA.modo === modo && CAM_HOJA.x === x ? CAM_HOJA.g : g0 };
-    const g = CAM_HOJA.g, lst = g ? BIBC.e.filter(e => e[2] === g && !en.has(e[0])).sort((a, b) => a[1].localeCompare(b[1], 'es')) : [];
-    let h = '<span class="h2">' + (f ? 'Cambiar ' + f.n.toLowerCase() : 'Agregar un ejercicio') + '</span><span class="small muted">De la biblioteca de Viva. Queda en tu rutina' + (rutinas[actual].tipo === 'propia' ? '' : ', marcado "cambiado por vos · sin validar", y ' + pN() + ' lo ve') + '.</span>';
-    h += '<div class="rcgr" role="group" aria-label="Grupo muscular">' + Object.keys(BIBC.g).filter(k => k !== 'cardio' && k !== 'movilidad').map(k => '<button class="opt' + (k === g ? ' on' : '') + '" data-rcg="' + k + '" aria-pressed="' + (k === g) + '">' + BIBC.g[k] + '</button>').join('') + '</div>';
-    h += g ? (lst.length ? lst.map(e => '<button class="scmb" data-rcb="' + e[0] + '"><b>' + e[1] + '</b></button>').join('') : '<span class="muted">Ya tenés todos los de este grupo.</span>') : '<span class="muted">Elegí el grupo.</span>';
-    $('#salaSheetIn').innerHTML = h + '<button class="btn ghost" data-close>Volver</button>'; $('#salaSheet').hidden = false;
+    // T53: la hoja es la biblioteca navegable; el botón Elegir lleva data-rcb y lo resuelve el manejador de T52, sin cambios
+    bibAbrir({ modo:'elegir', titulo:f ? 'Cambiar ' + f.n.toLowerCase() : 'Agregar un ejercicio', sub:'De la biblioteca de Viva. Queda en tu rutina' + (rutinas[actual].tipo === 'propia' ? '' : ', marcado "cambiado por vos · sin validar", y ' + pN() + ' lo ve') + '.', g0:CAM_HOJA.g, attr:'data-rcb', cta:f ? 'Usar este' : 'Agregar a tu día', excl:x => en.has(x[0]) || L.some(z => bibIdDe(z.k) === x[0]) });
   }
   function camHojaArmar(){
     const RE = rutEstado('profe'), fi = RE.e === 'firmada' && !RE.ia;
