@@ -721,7 +721,7 @@
   // ---- La hoja de arranque: el día y cómo cambiarlo, la duración, Tu cuerpo hoy si falta, y el botón que comienza
   function arrAbrir(o){
     const rid = o.rid || actual;
-    ARR = { rid:rid, dia:o.dia != null ? o.dia : rutinas[rid].next, ex:o.ex != null ? o.ex : null };
+    ARR = { rid:rid, dia:o.dia != null ? o.dia : rutinas[rid].next, ex:o.ex != null ? o.ex : null, por:o.por || null };
     if (ULT_AB === 'arr') ULT_AB = false;
     arrRender(); $('#arrSheet').hidden = false;
   }
@@ -741,7 +741,7 @@
       const P = salaPlan(), tot = planMin(P), hayCorta = P.fue.some(f => f.corta); actual = sv[0]; R.next = sv[1]; CORTO = sv[2];
       if (!hayCorta) CORTO = false;
       const sinRut = rutEstado().e === 'nada';
-      const ex = ARR.ex != null && P.fue[ARR.ex] ? P.fue[ARR.ex].n : '';
+      const ex = ARR.ex != null && P.fue[ARR.ex] ? P.fue[ARR.ex].n : ''; ARR.exN = ex;
       const sw = (id, txt, on) => '<button class="arrsw" type="button" role="switch" aria-checked="' + on + '" data-arrsw="' + id + '"><span>' + txt + '</span><i aria-hidden="true"></i></button>';
       if (sinRut) h = '<span class="h2" id="arrT">Todavía no tenés rutina</span>' + hoySinRut() + '<button class="btn ghost sm" data-arrx type="button">Ahora no</button>';
       else h = '<div class="arrdia"><span class="h2" id="arrT">' + d.n + '</span>' + (R.dias.length > 1 ? '<button class="link lime" type="button" data-arrcamb aria-expanded="' + !!ARR.camb + '">Cambiar</button>' : '') + '</div>' +
@@ -762,7 +762,8 @@
     renderToday(); renderRoutines();
     if (curScr !== 'hoy') go('hoy');
     salaStart();
-    if (A.ex != null && SALA) { SALA.step = Math.max(0, steps().indexOf('f' + A.ex)); SALA.saludo = false; renderSala(); }
+    if (A.ex != null && SALA && A.por === 'fila') { const x = SALA.P.fue.findIndex(f => f.n === A.exN); if (x > 0) { salaAdelante(x, 'empezar'); renderSala(); renderEntHoy(); } }   // T-R v183: reordena; la activación va igual
+    else if (A.ex != null && SALA) { SALA.step = Math.max(0, steps().indexOf('f' + A.ex)); SALA.saludo = false; renderSala(); }   // la guía del socio nuevo ("Empezar acá"): sin tocar, al buzón de DIS · Socio nuevo
   }
   $('#arrSheet').addEventListener('click', e => {
     if (e.target.id === 'arrSheet' || e.target.closest('[data-arrx]')) { arrCerrar(); return; }

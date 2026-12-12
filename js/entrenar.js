@@ -715,18 +715,44 @@
   // Una fila por ejercicio: nombre (una línea), dosis, "La vez pasada" con una cifra por serie, la nota del profe, "Series ⌄" y el círculo de "todas hechas".
   function hoyFila(f, F, i, ses, nuevo, cambiado){
     const kb = kBase(f.k), L = kb ? lib[kb] : null, op = HR === i, hechas = ses ? F.sets.filter(Boolean).length : 0, todas = ses && F.sets.length > 0 && hechas === F.sets.length, vez = vezHoy(f, F), cam = cambiado || f.cambiado;
-    return '<div class="hrep hrw' + (todas ? ' done' : '') + '"><button class="hrb2" data-hr="' + i + '" aria-expanded="' + op + '"><span class="hrt"><span class="hrnm">' + f.n + '</span><span class="hrser">Series ' + hch(op) + '</span></span>' +
+    return '<div class="hrep hrw' + (todas ? ' done' : '') + (hoyDesde(f, F, i, ses, nuevo) ? ' condesde' : '') + '"><button class="hrb2" data-hr="' + i + '" aria-expanded="' + op + '"><span class="hrt"><span class="hrnm">' + f.n + '</span><span class="hrser">Series ' + hch(op) + '</span></span>' +
       '<span class="hrdos' + (todas ? ' hd' : '') + '">' + (todas ? 'Hecho: ' + dosisHecha(f, F) : dosisHoy(f, F)) + '</span>' +
       (cam ? '<span class="hleg">Solo por hoy, en lugar de ' + String(cam).toLowerCase() + '</span>' : '') +
       (hechas && !todas ? '<span class="hleg"><span class="hd">' + hechas + ' de ' + F.sets.length + ' series hechas</span></span>' : '') +
       (vez ? '<span class="hleg">La vez pasada: <span class="hd">' + vez + '</span></span>' : '') + '</button>' +
-      (nuevo ? '' : '<button class="hall" data-hall="' + i + '" aria-pressed="' + todas + '" aria-label="' + f.n + ': todas las series hechas"><i></i></button>') +
+      (nuevo ? '' : '<button class="hall" data-hall="' + i + '" aria-pressed="' + todas + '" aria-label="' + f.n + ': todas las series hechas"><i></i></button>') + hoyDesde(f, F, i, ses, nuevo) +
       notaFila(f) + (op ? hrDet(f, F, i, L, ses) : '') + '</div>';
+  }
+  // T-R v183 · "Empezar acá" y "Hacer ahora" (decisiones.md 12/12; tanda "Empezar por este"). Adaptar el orden del día no cambia la rutina (10/12).
+  // Solo el habitual y el avanzado: el socio nuevo y el menor de 18 siguen el orden de su profe (11/12). Nunca en el primero pendiente (ya es el que arranca)
+  // ni adentro de una superserie o un circuito (moverlo partiría el grupo). Reordena, no salta: el elegido pasa adelante y el resto sigue en el orden del profe.
+  function hoyDesde(f, F, i, ses, nuevo){
+    if (nuevo || esMenor() || f.grp) return '';
+    if (!ses) return i === 0 ? '' : '<button class="hdesde" data-hdesde="' + i + '" aria-label="Empezar acá: ' + f.n + '">Empezar acá</button>';
+    const S = SALA, c = curF(); if (c < 0 || i === c || F.done || F.salteado) return '';
+    return '<button class="hdesde" data-hdesde="' + i + '" aria-label="Hacer ahora: ' + fx(i).n + '">Hacer ahora</button>';
+  }
+  // Pone el ejercicio x adelante: al principio de la fuerza ('empezar') o antes del que está en curso ('ahora'; si el que está en curso es de un grupo, antes del grupo).
+  // Mueve el ejercicio y sus series anotadas juntos (lo que hacía "Otro de tu rutina", data-bcam). Devuelve el lugar nuevo, o -1.
+  function salaAdelante(x, por){
+    const S = SALA; if (!S || !S.F[x]) return -1;
+    let c = por === 'empezar' ? 0 : curF(); if (c < 0) return -1;
+    if (por !== 'empezar') { const g = grupoDe(c); if (g && g.length > 1) c = Math.min.apply(null, g); }
+    if (x === c) return c;
+    const f = S.P.fue.splice(x, 1)[0], F = S.F.splice(x, 1)[0]; if (x < c) c--;
+    S.P.fue.splice(c, 0, f); S.F.splice(c, 0, F); S.desh = null; S.volver = null;
+    return c;
+  }
+  function hoyHacerAhora(x){
+    const S = SALA, c = salaAdelante(x, 'ahora'); if (c < 0) return;
+    S.F[c].go = true; S.step = steps().indexOf('f' + c); S.pan = null; S.saludo = false; HR = -1; HPAN = null; HGRID = null;
+    toast('Ahora: ' + fx(c).n.toLowerCase());
+    cajaAbrir(); renderSala(); renderEntHoy();
   }
   $('section#hoy').addEventListener('click', hoyClick);
   $('#hEmpezar').addEventListener('click', () => { if (MOM === 'sesion') { if (!SALA) salaDemo(); renderSala(); cajaAbrir(); } else salaStart(); });
   // ---- Modo sala ----
-  function salaNew(){ const P = salaPlan(); return { ind0:P.fue.reduce((a, f) => a + (f.sr || 0), 0), car0:P.car.on === false ? 0 : P.car.min, corto:!!CORTO, P:P, step:0, actDone:false, F:P.fue.map(f => fNuevo(f)), carDone:false, carMin:P.car.min, t0:+ahora(), tIni:Date.now(), pzTot:0, saludo:true, chk:false, rest:0, crono:0, el:0, vence:false, repreg:false, pausa:false, mtStep:null, hito:'' }; }
+  function salaNew(){ const P = salaPlan(); return { ind0:P.fue.reduce((a, f) => a + (f.sr || 0), 0), car0:P.car.on === false ? 0 : P.car.min, corto:!!CORTO, P:P, step:0, actDone:false, F:P.fue.map((f, i) => Object.assign(fNuevo(f), { pos:i + 1 })), carDone:false, carMin:P.car.min, t0:+ahora(), tIni:Date.now(), pzTot:0, saludo:true, chk:false, rest:0, crono:0, el:0, vence:false, repreg:false, pausa:false, mtStep:null, hito:'' }; }
   function salaStart(){
     if (MOM !== 'sala' && MOM !== 'sesion' && !NOENT) setMom('sala', true);
     SALA = salaNew(); SALA.chk = false; // v57 · la pregunta del día vive solo en Hoy (§ 11.7)
@@ -1034,7 +1060,8 @@
   function regAnotar(S){
     const r = rutinas[actual], d = r.dias[r.next], decl = S.F.some(F => F.decl);
     const ej = S.P.fue.map((f, i) => { const F = S.F[i], H = (F.hecho || []).filter(Boolean), L = lib[kBase(f.k)]; if (!H.length || F.decl) return null;
-      return Object.assign({ k:F.swap ? null : f.k, n:F.swap ? F.swap.n : f.n, mus:L ? L.mus.slice() : [], series:H.map(h => ({ kg:h.kg, reps:h.reps, seg:h.seg, hora:h.hora, origen:h.origen })) }, F.swap && F.swap.tipo ? { sinValidar:true, libre:F.swap.tipo === 'libre', bib:F.swap.bib || null, pidio:!!F.swap.pidio, en:f.k } : {}); }).filter(Boolean);   // T51: lo que eligió el socio queda marcado   // T-R v178: cada serie guarda su hora y de dónde se marcó
+      return Object.assign({ k:F.swap ? null : f.k, n:F.swap ? F.swap.n : f.n, pos:F.pos || i + 1, mus:L ? L.mus.slice() : [], series:H.map(h => ({ kg:h.kg, reps:h.reps, seg:h.seg, hora:h.hora, origen:h.origen })) }, F.swap && F.swap.tipo ? { sinValidar:true, libre:F.swap.tipo === 'libre', bib:F.swap.bib || null, pidio:!!F.swap.pidio, en:f.k } : {}); }).filter(Boolean);   // T51: lo que eligió el socio queda marcado   // T-R v178: cada serie guarda su hora y de dónde se marcó
+    const h0 = e => Math.min.apply(null, e.series.map(x => x.hora || Infinity)); ej.sort((a, b) => h0(a) - h0(b) || a.pos - b.pos); ej.forEach((e, x) => { e.ord = x + 1; });   // T-R v183: el orden en que se hizo
     if (!ej.length && !decl && !S.actDone && !S.carDone && !S.carAfuera) return null;   // no hizo nada: no hay sesión que registrar
     // T42: las tres partes. Lo indicado es lo del arranque (la versión de 30 min, si la eligió); "Acortar" no lo baja. Lo salteado por molestia sale de lo indicado.
     let hechas = 0, mol = 0; S.F.forEach(F => { const h = F.sets.filter(Boolean).length; hechas += h; if (F.mol) mol += F.sets.length - h; });
@@ -1748,7 +1775,7 @@
     if (HPAN === 'cambiar') { const al = (f.alt || []).map((a, x) => '<button class="scmb" data-halt="' + i + ':' + x + '"><b>' + a.n + '</b><span>Usar hoy · mismas series y repeticiones, la carga a probar</span></button>').join('');
       const volver = cam && !(ses && F.sets.some(Boolean)) ? '<button class="scmb" data-hvolver="' + i + '"><b>Volver a ' + String(ses ? S_N(i) : f.cambiado).toLowerCase() + '</b><span>El de tu rutina</span></button>' : '';
       h += '<div class="span"><span class="spt">Otras de tu sede · trabajan lo mismo</span>' + (al || '<span class="hleg">Ahora no hay otra cargada para este ejercicio.</span>') + volver + '<span class="hleg">Tu rutina no cambia: es solo por hoy.' + (actual === 'profe' && RE.e !== 'nada' ? ' Si ninguna sirve, <button class="link lime hlk" data-hpide="' + i + '">preguntale a ' + pN() + '</button>.' : '') + '</span></div>'; }
-    h += '<span class="hleg">' + (av ? 'Series, descansos y ejercicios los cambiás vos; queda en Rutinas con fecha, como cambiado por vos.' : men ? 'Hoy ajustás solo el peso. Lo demás, con tu profe en la sala.' : 'Peso y repeticiones de hoy los ajustás vos. Series, ejercicios y descansos los define tu profe: pedíselo y queda pendiente acá.') + '</span>';
+    h += '<span class="hleg">' + (av ? 'Series, descansos y ejercicios los cambiás vos; queda en Rutinas con fecha, como cambiado por vos.' : men ? 'Hoy ajustás solo el peso. Lo demás, con tu profe en la sala.' : 'Lo de hoy lo ajustás vos: peso, repeticiones, el orden y, si hace falta, otro ejercicio. Tu rutina la cambia tu profe: pedíselo y queda pendiente acá.') + '</span>';
     if (av && !bloq && !ses) h += '<button class="btn ghost sm" data-hquitar="' + i + '">Sacar de hoy</button>';
     else if (!av && actual === 'profe' && RE.e !== 'nada') h += '<button class="link lime hlk" data-hpide="' + i + '">Pedirle un cambio a ' + pN() + ' ›</button>';
     return h + '</div>';
@@ -1816,6 +1843,7 @@
     const r = e.target.closest('[data-hr]'); if (r) { HR = HR === +r.dataset.hr ? -1 : +r.dataset.hr; HPAN = null; HGRID = null; renderEntHoy(); return true; }
     const pn = e.target.closest('[data-hpan]'); if (pn) { HPAN = HPAN === pn.dataset.hpan ? null : pn.dataset.hpan; renderEntHoy(); return true; }
     const dd = e.target.closest('[data-hdia]'); if (dd) { hoyDia(+dd.dataset.hdia); return true; }
+    const hd = e.target.closest('[data-hdesde]'); if (hd) { const i = +hd.dataset.hdesde; if (esSes()) hoyHacerAhora(i); else if (estUni()) arrAbrir({ ex:i, por:'fila' }); else { salaStart(); salaAdelante(i, 'empezar'); renderSala(); renderEntHoy(); } return true; }
     const st = e.target.closest('[data-hstart]'); if (st) { const i = +st.dataset.hstart; if (estUni()) { arrAbrir({ ex:i }); return true; } salaStart(); if (SALA) { SALA.step = Math.max(0, steps().indexOf('f' + i)); SALA.saludo = false; renderSala(); } return true; }
     const het = e.target.closest('[data-het]'); if (het) { const k = het.dataset.het, ab = HET[k] != null ? HET[k] : hoyTocaAbre(k); HET[k] = !ab; renderEntHoy(); return true; }
     if (e.target.closest('[data-hcambiar]')) { hoyDiaHoja(); return true; }
@@ -2284,8 +2312,6 @@
   });
   $('#salaSheet').addEventListener('click', e => {
     const S = SALA; if (!S) return;
-    const c = e.target.closest('[data-bcam]'); if (c) { const x = +c.dataset.bcam, i = curF(); if (x > i) { S.P.fue.splice(i, 0, S.P.fue.splice(x, 1)[0]); S.F.splice(i, 0, S.F.splice(x, 1)[0]); }   // el elegido pasa a ser el que toca; el que se deja sigue en la rutina, justo después
-      S.F[i].go = true; S.step = steps().indexOf('f' + i); $('#salaSheet').hidden = true; renderSala(); renderEntHoy(); return; }
     if (e.target.closest('[data-bcamno]')) return salaCambiarOcupada();
     if (barHoja(e)) return;
   });
@@ -2494,7 +2520,7 @@
     S.F[d.i].salteado = false; S.desh = null; S.step = steps().indexOf('f' + d.i); S.rest = 0; S.volver = null; clearInterval(restT);
     renderForma(); renderSala(); renderEntHoy();
   }
-  // ---- Cambiar: otro de tu rutina · otra máquina o manera para lo mismo · otro ejercicio libre del mismo músculo (por hoy) ----
+  // ---- Cambiar: otra máquina o manera para lo mismo · otro ejercicio libre del mismo músculo (por hoy). "Otro de tu rutina" salió (T-R v183): el orden, desde la lista ----
   var BAR_LST = { alts:[], libres:[] };
   const bibPorId = id => (BIBC.e.find(x => x[0] === id) || null);
   const GRUPO_MUS = { cuads:'piernas', isquios:'piernas', gluteos:'gluteos', dorsales:'espalda', trapecio:'espalda', pecho:'pecho', hombros:'hombros', biceps:'biceps', triceps:'triceps', antebrazo:'antebrazo', abdomen:'abdomen' };
@@ -2518,10 +2544,9 @@
   }
   function barCambiar(){
     const S = SALA, i = curF(); if (!S || i < 0) return; const base = S.P.fue[i];
-    const L = S.F.map((F, x) => x).filter(x => x !== i && !S.F[x].done && !S.F[x].salteado), alts = barAlts(base), libres = barLibres(base, alts), g = bibGrupo(base);
+    const alts = barAlts(base), libres = barLibres(base, alts), g = bibGrupo(base);
     BAR_LST = { alts:alts, libres:libres };
     $('#salaSheetIn').innerHTML = '<span class="h2">Cambiar ' + fx(i).n.toLowerCase() + '</span><span class="small muted">Es solo por hoy. Lo que dejás sigue en tu rutina.</span>' +
-      '<span class="cjgrp">Otro de tu rutina</span>' + (L.length ? L.map(x => { const q = fx(x), vz = vezHoy(q, S.F[x]); return '<button class="scmb" data-bcam="' + x + '"><b>' + q.n + ' · ' + dosisHoy(q, S.F[x]) + '</b>' + (vz ? '<span>La vez pasada: ' + vz + '</span>' : '') + '</button>'; }).join('') : '<span class="muted">No quedan otros ejercicios en tu rutina de hoy.</span>') +
       '<span class="cjgrp">Otra máquina o manera para lo mismo</span>' + (alts.length ? alts.map((a, x) => '<button class="scmb" data-balt="' + x + '"><b>' + a.n + '</b><span>Sin validar por un profe</span></button>').join('') : '<span class="muted">Hoy no tenemos otra igual en la lista.</span>') +
       (libres.length ? '<span class="cjgrp">Otro de ' + BIBC.g[g].toLowerCase() + ', por hoy</span><span class="small muted">Elegido por vos · sin validar. ' + (pN().replace(/^un/, 'Un')) + ' lo ve y puede validarlo.</span>' + libres.map((a, x) => '<button class="scmb" data-blib="' + x + '"><b>' + a.n + '</b></button>').join('') : '') +
       '<button class="btn ghost" data-close>Volver</button>';

@@ -402,6 +402,13 @@
     const r = salaCerrar1.apply(this, arguments);
     if (USO.on && S) try { usoLog('sesion_fin', { ini:S.tIni, fin:S.tFin, min:typeof PROG_MIN === 'number' ? PROG_MIN : null, pausa_ms:S.pzTot || 0, series:S.F.reduce((a, F) => a + (F.hecho || []).filter(Boolean).length, 0), act:!!S.actDone, car:S.carReal || 0, afuera:!!S.carAfuera }); USO_SNAP = usoSnap(); } catch (_) {}
     return r; };
+  // T-R v183: cada salto de orden, con el lugar que le dio el profe, el lugar nuevo y qué ejercicio deja (Hacer ahora)
+  const adel1 = salaAdelante;
+  salaAdelante = function(x, por){
+    const S = SALA, ej = S && S.P.fue[x] ? (S.F[x].swap ? S.F[x].swap.n : S.P.fue[x].n) : null, pos = S && S.F[x] ? S.F[x].pos : null, c0 = por === 'ahora' && S ? curF() : -1, deja = c0 >= 0 ? fx(c0).n : undefined;
+    const r = adel1.apply(this, arguments);
+    if (USO.on && r >= 0) usoLog(por === 'empezar' ? 'empezar_por' : 'hacer_ahora', { ej:ej, pos:pos, lugar:r + 1, deja:deja });
+    return r; };
   // ---- Ítem 13: toda la app. Pantallas, hojas, toques y la app que se abre, se oculta, vuelve y se cierra ----
   go = function(id){
     const ant = curScr, r = go1.apply(this, arguments);
