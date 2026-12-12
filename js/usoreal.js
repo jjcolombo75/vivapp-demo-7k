@@ -77,7 +77,7 @@
   // El estado de la rutina (R5) sale de la rutina recibida: quién firmó, cuándo, hasta cuándo
   const rutEstado0 = rutEstado;
   rutEstado = function(rid){
-    const R = rutEstado0(rid), P = USO_RUT; if (!P || (rid && rid !== 'profe')) return R;
+    const R = rutEstado0(rid), P = USO_RUT; if (!P || (rid || actual) !== 'profe') return R;   // T52: la propia del avanzado tiene su estado
     const h = usoHoy(), fd = P.fecha ? usoEntre(P.fecha, h) : 0, dv = P.hasta ? usoEntre(h, P.hasta) : 1, tot = P.fecha && P.hasta ? Math.max(1, Math.round(usoEntre(P.fecha, P.hasta) / 7)) : 1;
     return Object.assign(R, { e:'firmada', ia:false, profe:P.firmo, firmo:P.firmo, cuando:usoDM(P.fecha), vencida:dv < 0, sem:Math.min(tot, Math.floor(fd / 7) + 1), vence:usoDM(P.hasta) });
   };
@@ -151,6 +151,7 @@
     USO.ses = REG_HOY.map(s => { const o = Object.assign({}, s); if (!o.fecha) o.fecha = h; delete o.da; return o; }); usoUnirEnt();
     if (USO_RUT) USO.next = rutinas.profe.next;
     if (OB.hecho && !USO.obEn) USO.obEn = Date.now();
+    camTomar();   // T52: cambios, pedidos y la rutina propia
     USO.ob = { hecho:OB.hecho, res:OB.res, later:OB.later, obj:OBJ.slice(), meta:META_SEM, metaProx:META_PROX, exp:EXP, etapa:ETAPA, beta:BETA_OK, saludOk:SALUD_OK, saludNo:SALUD_NO, molestia:MOLESTIA, cuida:CUIDA };
     usoGuardarLS();
   }
@@ -162,12 +163,14 @@
       BETA_OK = !!o.beta; SALUD_OK = !!o.saludOk; SALUD_NO = !!o.saludNo; MOLESTIA = o.molestia || null; CUIDA = o.cuida || null;
     }
     if (USO.rut) usoTraducir(USO.rut);
+    camPoner();   // T52
     usoReg(); usoEntradas();
     [renderForma, renderHoy, renderAcc, renderToday, renderEntHoy, renderRoutines, rutPintar, renderAvisos, renderMuralHome, renderProg, renderSemana, dmSync].forEach(f => { try { f(); } catch (e) {} });
   }
   function usoRecibir(P){
     if (!P || P.t !== 'rutina' || !Array.isArray(P.dias) || !P.dias.length) return 'Eso no es una rutina de la app del profe. Copiala de nuevo desde su panel: Uso real · Copiar para la app del socio.';
     const misma = USO.rut && USO.rut.id === P.id;
+    camRecibir(P, misma); camTomar();   // T52: validaciones, "lo hablamos en la sala" y respuestas a los pedidos
     USO.rut = P; if (!misma) USO.next = 0; usoGuardarLS(); usoAplicar(); usoGuardar();
     return 'Recibida: ' + P.titulo + ', firmada por ' + P.firmo + (usoDM(P.fecha) ? ' el ' + usoDM(P.fecha) : '') + '.';
   }
@@ -177,11 +180,11 @@
     usoGuardar(); const r = OB.res || {};
     return { t:'socio', v:1, socio:401233, nom:socNom(), copiado:usoHoy() + 'T' + ahora().toTimeString().slice(0, 5),
       perfil:OB.hecho ? { objetivos:(r.obj || OBJ).map(k => OBJ_P[k]).filter(Boolean), experiencia:r.exp || 'retomo', diasPorSemana:META_SEM } : null, onboardingEn:USO.obEn || null,
-      entradas:(USO.ent || []).slice(),
+      entradas:(USO.ent || []).slice(), ...camParaProfe(),   // T52: cambios a la rutina, la propia y los pedidos
       sesiones:(USO.ses || []).map(s => { const c = {}; (s.ej || []).forEach(e => { const kg = Math.max.apply(null, e.series.map(x => x.kg || 0)); if (e.k && e.k.indexOf('r_') === 0 && kg > 0) c[e.k.slice(2)] = kg; });
         return { fecha:s.fecha, dia:s.dk, modo:s.modo === 'solo' ? 'voy_solo' : 'guiada', hechos:s.modo === 'solo' ? null : (s.ej || []).length, de:s.modo === 'solo' ? null : s.de || (s.ej || []).length, minutos:s.min || null, cargasKg:s.modo === 'solo' ? null : c,
           // T50: cada ejercicio con sus series [kg, repeticiones, segundos, hora del Listo] y la hora de inicio y de fin (corto, para que el enlace entre en WhatsApp)
-          ini:usoHM(s.ini), fin:usoHM(s.fin), ej:s.modo === 'solo' ? null : (s.ej || []).filter(e => e.k && e.k.indexOf('r_') === 0).map(e => ({ id:e.k.slice(2), n:e.n, series:(e.series || []).map(x => [typeof x.kg === 'number' ? x.kg : null, typeof x.reps === 'number' ? x.reps : null, typeof x.seg === 'number' && x.seg > 0 ? x.seg : null, usoHM(x.hora)]) })) }; }) };
+          ini:usoHM(s.ini), fin:usoHM(s.fin), ej:s.modo === 'solo' ? null : (s.ej || []).filter(e => (e.k && /^[rb]_/.test(e.k)) || e.sinValidar).map(e => ({ id:e.k ? e.k.replace(/^[rb]_/, '').replace(/S$/, '') : (e.bib || e.n), n:e.n, sv:e.sinValidar ? (e.libre ? 'elegido por él, por hoy · sin validar' : 'otra máquina, por hoy · sin validar') : camEjSv(e.k), series:(e.series || []).map(x => [typeof x.kg === 'number' ? x.kg : null, typeof x.reps === 'number' ? x.reps : null, typeof x.seg === 'number' && x.seg > 0 ? x.seg : null, usoHM(x.hora)]) })) }; }) };
   }
   const usoHM = t => typeof t === 'number' && isFinite(t) ? new Date(t).toTimeString().slice(0, 5) : null;
   const usoBase = () => location.origin + location.pathname.replace(/index\.html$/, '');

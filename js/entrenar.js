@@ -688,7 +688,7 @@
     $('#hPend').innerHTML = pendHtml();
     $('#hbPara').hidden = $('#hCuida').hidden && !$('#hPend').innerHTML;
     $('#hEt').innerHTML = hoyEtapas(ses ? SALA.P : P);
-    $('#hRutAdd').innerHTML = EXP === 'avanzado' && !esMenor() && !ses ? '<button class="link lime" data-hadd="1" style="min-height:44px;padding:0;font-size:14px;align-self:flex-start">+ Agregar un ejercicio</button>' : '';
+    $('#hRutAdd').innerHTML = false ? '<button class="link lime" data-hadd="1" style="min-height:44px;padding:0;font-size:14px;align-self:flex-start">+ Agregar un ejercicio</button>' : '';
     $('#hEmpezar').classList.remove('big');
   }
   // Las tres etapas, desplegables: abierta la que toca; lo hecho se pliega solo. Al que arranca, solo la etapa en curso.
@@ -717,7 +717,7 @@
     const kb = kBase(f.k), L = kb ? lib[kb] : null, op = HR === i, hechas = ses ? F.sets.filter(Boolean).length : 0, todas = ses && F.sets.length > 0 && hechas === F.sets.length, vez = vezHoy(f, F), cam = cambiado || f.cambiado;
     return '<div class="hrep hrw' + (todas ? ' done' : '') + (hoyDesde(f, F, i, ses, nuevo) ? ' condesde' : '') + '"><button class="hrb2" data-hr="' + i + '" aria-expanded="' + op + '"><span class="hrt"><span class="hrnm">' + f.n + '</span><span class="hrser">Series ' + hch(op) + '</span></span>' +
       '<span class="hrdos' + (todas ? ' hd' : '') + '">' + (todas ? 'Hecho: ' + dosisHecha(f, F) : dosisHoy(f, F)) + '</span>' +
-      (cam ? '<span class="hleg">Solo por hoy, en lugar de ' + String(cam).toLowerCase() + '</span>' : '') +
+      (f.cam ? '<span class="hleg rcam">' + f.cam + '</span>' : cam ? '<span class="hleg">Solo por hoy, en lugar de ' + String(cam).toLowerCase() + '</span>' : '') +
       (hechas && !todas ? '<span class="hleg"><span class="hd">' + hechas + ' de ' + F.sets.length + ' series hechas</span></span>' : '') +
       (vez ? '<span class="hleg">La vez pasada: <span class="hd">' + vez + '</span></span>' : '') + '</button>' +
       (nuevo ? '' : '<button class="hall" data-hall="' + i + '" aria-pressed="' + todas + '" aria-label="' + f.n + ': todas las series hechas"><i></i></button>') + hoyDesde(f, F, i, ses, nuevo) +
@@ -969,6 +969,7 @@
   const PLAN_SEM = 8, PROFE = { n:'Lucas', firmaDa:16 }, PROFES_SALA = [{ n:'Lucas' }, { n:'Caro' }, { n:'Nico' }];
   const dmCorto = d => d.getDate() + '/' + (d.getMonth() + 1);
   function rutEstado(rid){
+    const pr = rutinas[rid || actual]; if (pr && pr.tipo === 'propia') return { e:'propia', ia:false, profe:PROFE_ASIG !== false ? PROFE.n : null, firmo:null, cuando:dmCorto(new Date(pr.en)), val:pr.val || null, vencida:false, sem:null, vence:null };   // T52: armada por vos, sin firma
     const ia = rutinas[rid || actual].tipo === 'ia', v = RUT_E === 'vencida', e = SIN_RUT ? 'nada' : ia ? 'firmada' : v ? 'firmada' : (RUT_E || 'firmada'), fi = e === 'firmada' && !ia;
     // T37 (fila 43): semana del plan y vencimiento, desde la firma y la duración (8 semanas; Viva Gestión, supuesto). Vencida: firmada hace 62 días.
     const fd = v ? 62 : PROFE.firmaDa, dv = fd - PLAN_SEM * 7;
@@ -981,6 +982,7 @@
   function rutLinea(rid){
     const R = rutEstado(rid);
     if (R.ia) return { t:'Generada con IA', sub:'' };
+    if (R.e === 'propia') return { t:'Armada por vos el ' + R.cuando, sub:R.val ? 'Validó ' + R.val.por + ' el ' + dmCorto(new Date(R.val.en)) + '.' : 'Sin validar por un profe.' + (R.profe ? ' ' + R.profe + ' la ve.' : '') };   // T52
     if (R.e === 'firmada' && R.vencida) return { t:caraHtml(R.firmo, 'sm') + 'Firmada por ' + R.firmo + (R.cuando ? ' el ' + R.cuando : ''), sub:'Venció' + (R.vence ? ' el ' + R.vence : '') + '. ' + (R.profe ? R.profe + ' la renueva.' : 'Pedile a un profe en la sala que te la renueve.') };
     if (R.e === 'firmada') return { t:caraHtml(R.firmo, 'sm') + 'Firmada por ' + R.firmo + (R.cuando ? ' el ' + R.cuando : ''), sub:'' };
     if (R.e === 'base') return { t:'Rutina de arranque de Viva', sub:(R.profe || 'Un profe de Viva') + ' la ajusta y la firma. La carga la probás en la sala.' };
@@ -1617,13 +1619,7 @@
     if (!P.car.int) P.car.int = CARDIO_DEMO.int;
   }
   function cambiosYajustes(P, dk){
-    (CAMBIOS || []).filter(c => c.dia === dk).forEach(c => { const a = c.ap;
-      if (a.agregar) { if (!P.fue.some(f => f.k === a.agregar)) P.fue.push(fueDeLib(a.agregar)); return; }
-      const i = P.fue.findIndex(f => f.k === c.k); if (i < 0) return; const f = P.fue[i];
-      if (a.quitar) { P.fue.splice(i, 1); return; }
-      if (a.sr) { f.sr = a.sr; if (f.kgs) f.kgs = Array.from({ length:a.sr }, (_, x) => f.kgs[Math.min(x, f.kgs.length - 1)]); if (f.repsS) f.repsS = Array.from({ length:a.sr }, (_, x) => f.repsS[Math.min(x, f.repsS.length - 1)]); }
-      if (a.desc != null) { if (f.grp) f.descG = a.desc; else f.desc = a.desc; }
-      if (a.swap) Object.assign(f, a.swap, { cambiado:f.n, prev:null, alt:[], k:f.k + 'S' }); });
+    camAplicar(P.fue, dk);   // T52: la capa de cambios (T15) con fecha, rutina y validación; marca lo cambiado por el socio (bloque 316)
     P.fue.forEach(f => { const a = (HSW || {})[dk + ':' + f.k]; if (!a) return; const n0 = f.n; Object.assign(f, a, { cambiado:n0, prev:null, alt:[], k:f.k + 'S' }); f.kg = ALT_KG ? a.kg : null; f.pideKg = f.kg == null && !f.seg; delete f.kgs; delete f.esq; delete f.repsS; delete f.drop; });
     P.fue.forEach(f => { const a = (HOY_AJ || {})[f.k]; if (!a) return;
       if (a.kgs && f.kg != null) { f.kgs = a.kgs.slice(0, f.sr); f.kg = f.kgs[0]; f.aj = true; f.lim = false; }
@@ -1767,7 +1763,7 @@
       const gr = HGRID === i + ':' + j ? '<div class="hvals"><span class="hleg">Serie ' + (j + 1) + ' · la carga que probaste, en kg</span><div class="hvg">' + [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60].map(v => '<button data-hpick="' + i + ':' + j + ':' + v + '">' + v + '</button>').join('') + '</div></div>' : '';
       return '<div class="hsr">' + num + kc + rc + '</div>' + gr; }).join('');
     if (hayProbar) h += '<p class="hleg">La carga, a probar: empezá liviano. La primera vez la elegís de la lista; después, con − y +.</p>';
-    if (av && !bloq && !ses) h += '<div class="hprow"><span>Series · descanso</span><span class="sadj"><button class="opt" data-hsr="' + i + ':-1" aria-label="Una serie menos">−</button><b>' + f.sr + '</b><button class="opt" data-hsr="' + i + ':1" aria-label="Una serie más">+</button></span><span class="sadj"><button class="opt" data-hds="' + i + ':-15" aria-label="Menos descanso">−</button><b>' + (f.grp ? (f.descG || 90) : (f.desc != null ? f.desc : 90)) + ' s</b><button class="opt" data-hds="' + i + ':15" aria-label="Más descanso">+</button></span><span class="spgap"></span></div>';
+    if (false) h += '<div class="hprow"><span>Series · descanso</span><span class="sadj"><button class="opt" data-hsr="' + i + ':-1" aria-label="Una serie menos">−</button><b>' + f.sr + '</b><button class="opt" data-hsr="' + i + ':1" aria-label="Una serie más">+</button></span><span class="sadj"><button class="opt" data-hds="' + i + ':-15" aria-label="Menos descanso">−</button><b>' + (f.grp ? (f.descG || 90) : (f.desc != null ? f.desc : 90)) + ' s</b><button class="opt" data-hds="' + i + ':15" aria-label="Más descanso">+</button></span><span class="spgap"></span></div>';
     const cb = '<button class="sacb" data-hpan="como" aria-expanded="' + (HPAN === 'como') + '">Cómo se hace ›</button>', cp = '<button class="sacb" data-hpan="cambiar" aria-expanded="' + (HPAN === 'cambiar') + '">Cambiar por otro</button>';
     h += nuevo ? '<div class="hacc2"><button class="sacb go" data-hstart="' + i + '">Empezar acá</button>' + cb + '</div><div class="hacc1">' + cp + '</div>' : '<div class="hacc2">' + cb + cp + '</div>';
     if (HPAN === 'como') h += '<div class="span"><span class="spt">Qué mirar</span><ul class="smira">' + (f.mirar || (L ? [L.tip] : ['Tu profe te lo muestra en la sala.'])).map(x => '<li>' + x + '</li>').join('') + '</ul>' + (men ? '<p class="shint">Tu profe te lo muestra en la sala.</p>' : '') + '<div class="svid"><span class="sfoto">Video de tu profe · muestra</span><svg width="44" height="44" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 8v8l6-4z" fill="currentColor"/></svg><span class="small">' + f.n + ' · 20 s, guardado en el teléfono</span></div>' +
@@ -1775,8 +1771,8 @@
     if (HPAN === 'cambiar') { const al = (f.alt || []).map((a, x) => '<button class="scmb" data-halt="' + i + ':' + x + '"><b>' + a.n + '</b><span>Usar hoy · mismas series y repeticiones, la carga a probar</span></button>').join('');
       const volver = cam && !(ses && F.sets.some(Boolean)) ? '<button class="scmb" data-hvolver="' + i + '"><b>Volver a ' + String(ses ? S_N(i) : f.cambiado).toLowerCase() + '</b><span>El de tu rutina</span></button>' : '';
       h += '<div class="span"><span class="spt">Otras de tu sede · trabajan lo mismo</span>' + (al || '<span class="hleg">Ahora no hay otra cargada para este ejercicio.</span>') + volver + '<span class="hleg">Tu rutina no cambia: es solo por hoy.' + (actual === 'profe' && RE.e !== 'nada' ? ' Si ninguna sirve, <button class="link lime hlk" data-hpide="' + i + '">preguntale a ' + pN() + '</button>.' : '') + '</span></div>'; }
-    h += '<span class="hleg">' + (av ? 'Series, descansos y ejercicios los cambiás vos; queda en Rutinas con fecha, como cambiado por vos.' : men ? 'Hoy ajustás solo el peso. Lo demás, con tu profe en la sala.' : 'Lo de hoy lo ajustás vos: peso, repeticiones, el orden y, si hace falta, otro ejercicio. Tu rutina la cambia tu profe: pedíselo y queda pendiente acá.') + '</span>';
-    if (av && !bloq && !ses) h += '<button class="btn ghost sm" data-hquitar="' + i + '">Sacar de hoy</button>';
+    h += '<span class="hleg">' + (men ? 'Hoy ajustás solo el peso. Lo demás, con tu profe en la sala.' : camPuede() ? 'Lo de hoy lo ajustás vos: peso, repeticiones, el orden y, si hace falta, otro ejercicio. Tu rutina, en Rutinas › Cambiar este día.' : 'Lo de hoy lo ajustás vos: peso, repeticiones, el orden y, si hace falta, otro ejercicio. Tu rutina la cambia tu profe: pedíselo y queda pendiente acá.') + '</span>';
+    if (false) {}   // T52: "Sacar de hoy" y "Series · descanso" salen de Hoy: la rutina se cambia en Rutinas › Cambiar este día
     else if (!av && actual === 'profe' && RE.e !== 'nada') h += '<button class="link lime hlk" data-hpide="' + i + '">Pedirle un cambio a ' + pN() + ' ›</button>';
     return h + '</div>';
   }
@@ -1872,9 +1868,9 @@
     const lb = e.target.closest('[data-hlib]'); if (lb) { const dk = rutinas[actual].dias[rutinas[actual].next].k, k = lb.dataset.hlib; cambio(dk, k, lib[k].n, 'Agregaste ' + lib[k].n.toLowerCase(), { agregar:k }); $('#salaSheet').hidden = true; renderEntHoy(); toast('Agregado a hoy. Queda en Rutinas, cambiado por vos'); return; }
     const pd = e.target.closest('[data-hped]'); if (pd) { const [i, tipo] = pd.dataset.hped.split(':'), P = planHoy(), f = P.fue[+i], dk = rutinas[actual].dias[rutinas[actual].next].k;
       const txt = { mas:'una serie más en ' + f.n.toLowerCase(), menos:'una serie menos en ' + f.n.toLowerCase(), cambiar:'cambiar ' + f.n.toLowerCase(), desc:'más descanso en ' + f.n.toLowerCase(), otra:'hablar de ' + f.n.toLowerCase() + ' en la sala' }[tipo];
-      const p = { id:Date.now(), k:f.k, n:f.n, dia:dk, tipo:tipo, txt:txt, fecha:hoyLbl, estado:'pendiente' }; PEDIDOS.push(p);
+      const p = { id:Date.now(), k:f.k, n:f.n, dia:dk, tipo:tipo, txt:txt, fecha:hoyLbl, en:+ahora(), estado:'pendiente' }; PEDIDOS.push(p); camGuardar();
       $('#salaSheet').hidden = true; renderEntHoy(); renderRoutines(); toast('Pedido a ' + pN() + ': queda pendiente acá');
-      setTimeout(() => pedidoResp(p.id), PED_T); return; }
+      if (!(typeof USO !== 'undefined' && USO.on)) setTimeout(() => pedidoResp(p.id), PED_T); return; }   // T52: la respuesta simulada es de la demo
   });
   // En la demo, Lucas responde solo a los 20 s (marcado como respuesta simulada). En producción: su tablero (E6).
   function pedidoResp(id){
@@ -1891,13 +1887,13 @@
   }
   function pendHtml(){
     const L = (PEDIDOS || []).slice(-4).reverse(); if (!L.length) return '';
-    return '<div class="hpend">' + L.map(p => p.estado === 'pendiente' ? '<span><b>Pedido a ' + pN() + ':</b> ' + p.txt + ' · pendiente</span>' : '<span><b>' + pN().replace(/^un/, 'Un') + ':</b> ' + p.resp + ' <em>(respuesta simulada en la demo)</em></span>').join('') + '</div>';
+    return '<div class="hpend">' + L.map(p => p.estado === 'pendiente' ? '<span><b>Pedido a ' + pN() + ':</b> ' + p.txt + ' · pendiente</span>' : (p.real ? '<span><b>' + (p.por || pN()) + ':</b> ' + p.resp + '</span>' : '<span><b>' + pN().replace(/^un/, 'Un') + ':</b> ' + p.resp + ' <em>(respuesta simulada en la demo)</em></span>')).join('') + '</div>';
   }
   function renderCambios(){
     const el = $('#cambiosCard'); if (!el) return; const C = (CAMBIOS || []), Pd = (PEDIDOS || []);
     el.hidden = !C.length && !Pd.length; if (el.hidden) return;
-    $('#cambiosList').innerHTML = Pd.slice().reverse().map(p => '<div class="hped"><span><b>Pedido:</b> ' + p.txt + '</span><span class="small">' + p.fecha + (p.dia ? ' · ' + diaDeK(p.dia) : '') + ' · ' + (p.estado === 'pendiente' ? 'pendiente' : pN().replace(/^un/, 'Un') + ': ' + p.resp + ' (respuesta simulada)') + '</span></div>').join('') +
-      C.slice().reverse().map(c => '<div class="hped"><span><b>' + c.n + ':</b> ' + c.txt + '</span><span class="small">' + c.fecha + (c.dia ? ' · ' + diaDeK(c.dia) : '') + ' · ' + (c.autor === 'vos' ? 'cambiado por vos' : 'cambiado por ' + c.autor) + '</span></div>').join('');
+    $('#cambiosList').innerHTML = Pd.slice().reverse().map(p => '<div class="hped"><span><b>Pedido:</b> ' + p.txt + '</span><span class="small">' + p.fecha + (p.dia ? ' · ' + diaDeK(p.dia) : '') + ' · ' + (p.estado === 'pendiente' ? 'pendiente' : p.real ? (p.por || pN()) + ': ' + p.resp : pN().replace(/^un/, 'Un') + ': ' + p.resp + ' (respuesta simulada)') + '</span></div>').join('') +
+      C.slice().reverse().map(c => '<div class="hped"><span><b>' + c.n + ':</b> ' + c.txt + '</span><span class="small">' + c.fecha + (c.dia ? ' · ' + diaDeK(c.dia) : '') + ' · ' + (c.autor === 'vos' ? (c.val ? 'cambiado por vos · validó ' + c.val.por + ' el ' + dmMs(c.val.en) : 'cambiado por vos · sin validar') : 'cambiado por ' + c.autor) + '</span></div>').join('');
   }
 //#bloque 309
   // ===== T15 v74 · descanso prescrito por serie (observaciones de Dirección 1 y 7) =====
@@ -2275,7 +2271,7 @@
     const D = S.desh && Date.now() < S.desh.hasta && S.F[S.desh.i] && S.F[S.desh.i].salteado ? '<div class="bdesh"><span>Salteaste ' + fx(S.desh.i).n.toLowerCase() + '.</span><button data-bar="deshs">Deshacer</button></div>' : '';
     const L = F.swap && F.swap.tipo === 'libre' && j === 0 && !desc && !F.swap.pidio ? '<div class="bdesh bsv"><span>Elegido por vos · sin validar.</span><button data-bar="pide">Pedirle a ' + pN() + ' que lo mire</button></div>' : F.swap && j === 0 && !desc ? '<div class="bdesh bsv"><span>' + (F.swap.tipo === 'libre' ? 'Elegido por vos · sin validar.' : 'Sin validar por un profe.') + '</span></div>' : '';
     return barLinea(S) + D + '<div class="btop"><span class="btit">' + (desc ? 'Descanso' : f.n) + '</span><button class="cjic" data-cj="chica" aria-label="Achicar la sesión">' + ICO_ABAJO + '</button></div>' + (ini ? '<div class="bacc"><button class="bcamb" data-bar="salt">Saltear</button><button class="bcamb" data-bar="camb">Cambiar</button></div>' : '') +
-      '<p class="bserie">' + serie + '</p>' + L + campos + '<div class="bmeta">' + izq + '<span>' + llevasMin(S) + '</span></div>' + pfLinea() + rst +
+      '<p class="bserie">' + serie + '</p>' + (L || (S.P.fue[i] && S.P.fue[i].cam && j === 0 && !desc ? '<div class="bdesh bsv"><span>' + S.P.fue[i].cam + '.</span></div>' : '')) + campos + '<div class="bmeta">' + izq + '<span>' + llevasMin(S) + '</span></div>' + pfLinea() + rst +
       '<div class="cjbtns bbtns">' + b1 + '<button class="cjb2' + (PF ? ' pf-' + PF.est : '') + '" data-cj="profe" aria-label="' + (PF ? 'Llamar a mi profe. ' + pfTxt() : 'Llamar a mi profe') + '">' + ICO_PROFE + '<span>Profe</span>' + (PF ? '<i class="pfdot" aria-hidden="true"></i>' : '') + '</button>' +
       '<button class="cjb2" data-cj="menu" aria-label="Más opciones de la sesión">' + ICO_MAS + '<span>Más</span></button></div>';
   }
@@ -2525,7 +2521,7 @@
   const bibPorId = id => (BIBC.e.find(x => x[0] === id) || null);
   const GRUPO_MUS = { cuads:'piernas', isquios:'piernas', gluteos:'gluteos', dorsales:'espalda', trapecio:'espalda', pecho:'pecho', hombros:'hombros', biceps:'biceps', triceps:'triceps', antebrazo:'antebrazo', abdomen:'abdomen' };
   function bibGrupo(base){
-    const k = String(base.k || ''), e = k.indexOf('r_') === 0 ? bibPorId(k.slice(2)) : null; if (e) return e[2];
+    const k = String(base.k || ''), e = /^[rb]_/.test(k) ? bibPorId(k.slice(2).replace(/S$/, '')) : null; if (e) return e[2];   // T52: también los de la biblioteca (b_)
     const L = lib[kBase(base.k)]; return L && L.mus && GRUPO_MUS[L.mus[0]] || null;
   }
   // La lista de "otra máquina o manera": las que ya traía la rutina (alt) y los sustitutos de la biblioteca (E18), sin repetir lo que ya está en la sesión de hoy
@@ -2598,3 +2594,243 @@
   var ESTUVO = [{ por:'Lucas', da:1 }];
   function estuvoDe(da){ const l = (ESTUVO || []).filter(x => x.da === da); return l.length ? l[l.length - 1] : null; }
   function estuvoHtml(da){ const x = estuvoDe(da); return x ? '<p class="estuvo">' + x.por + ' estuvo con vos</p>' : ''; }
+
+//#bloque 316
+  // ===== T52 (12/12) · Rutinas: "Cambiar este día" (habitual y avanzado) y "Armar la mía" (avanzado), sin validar =====
+  // decisiones.md 12/12: el habitual cambia su rutina firmada sin esperar firma; lo cambiado queda "Cambiado por vos · fecha · sin validar",
+  // su profe lo ve en su app y lo valida con un toque (todos juntos) o lo habla en la sala; nada se bloquea. El avanzado arma la suya:
+  // rige, la firmada queda en el historial y "Volver a la de {profe}" la recupera. El socio nuevo (guiado) y el menor de 18 no modifican nada.
+  // Buscar antes de agregar (CLAUDE.md § 3): reusa la capa CAMBIOS de T15 (agregar, quitar, series, descanso), el catálogo de "Cambiar" (BIBC, T51)
+  // y la marca "sin validar" de la barra. Suma a cada cambio su id, su fecha, su rutina y su validación; repeticiones; cambio por otro de la biblioteca.
+  // Para gestión (supuesto, para-gestion.md 29): cada cambio { qué, de qué a qué, cuándo, validado por quién y cuándo } y la rutina propia.
+  var RUT_ED = null, CAM_HABLAR = null, CAM_HOJA = null;
+  // La base de Viva para "Armar la mía": las rutinas "Retomo" de rutinas-base (E20), fase 1. Sin validar por un profe de Viva (rutinas-base/LEEME.md).
+  // [id, bajada, [[día, [[ejercicio, series, repeticiones, por tiempo]]]]]. Lo arma tools/app_base_t52.py; no editar a mano.
+  var BASEC = [["ret2-gen","Cuerpo completo, con peso libre · General",[["A",[["sentadilla-smith",3,12,0],["press-plano-mancuernas",3,12,0],["remo-sentado-polea",3,12,0],["peso-muerto-rumano-mancuernas",3,12,0],["plancha",2,12,1]]],["B",[["prensa",3,12,0],["jalon-pecho",3,12,0],["press-hombros-sentado",3,12,0],["hip-thrust-maquina",3,12,0],["plancha-lateral",2,12,1]]]]],["ret2-mus","Cuerpo completo, con peso libre · Músculo",[["A",[["sentadilla-smith",3,12,0],["press-plano-mancuernas",3,12,0],["remo-sentado-polea",3,12,0],["peso-muerto-rumano-mancuernas",3,12,0],["plancha",2,12,1],["curl-mancuernas",2,15,0],["extension-triceps-polea",2,15,0]]],["B",[["prensa",3,12,0],["jalon-pecho",3,12,0],["press-hombros-sentado",3,12,0],["hip-thrust-maquina",3,12,0],["plancha-lateral",2,12,1],["vuelos-laterales",2,15,0],["curl-martillo",2,15,0]]]]],["ret3-gen","Cuerpo completo, con peso libre · General",[["A",[["sentadilla-smith",3,12,0],["press-plano-mancuernas",3,12,0],["remo-sentado-polea",3,12,0],["peso-muerto-rumano-mancuernas",3,12,0],["plancha",2,12,1]]],["B",[["prensa",3,12,0],["jalon-pecho",3,12,0],["press-hombros-sentado",3,12,0],["hip-thrust-maquina",3,12,0],["plancha-lateral",2,12,1]]],["C",[["sentadilla-dividida",3,12,0],["press-inclinado-mancuernas",3,12,0],["remo-mancuerna",3,12,0],["curl-femoral-sentado",2,15,0],["dead-bug",2,10,0]]]]],["ret3-mus","Cuerpo completo, con peso libre · Músculo",[["A",[["sentadilla-smith",3,12,0],["press-plano-mancuernas",3,12,0],["remo-sentado-polea",3,12,0],["peso-muerto-rumano-mancuernas",3,12,0],["plancha",2,12,1],["curl-mancuernas",2,15,0],["extension-triceps-polea",2,15,0]]],["B",[["prensa",3,12,0],["jalon-pecho",3,12,0],["press-hombros-sentado",3,12,0],["hip-thrust-maquina",3,12,0],["plancha-lateral",2,12,1],["vuelos-laterales",2,15,0],["curl-martillo",2,15,0]]],["C",[["sentadilla-dividida",3,12,0],["press-inclinado-mancuernas",3,12,0],["remo-mancuerna",3,12,0],["curl-femoral-sentado",2,15,0],["dead-bug",2,10,0],["face-pull",2,15,0],["extension-triceps-soga",2,15,0]]]]],["ret4-gen","Torso y piernas, dos veces cada uno · General",[["A",[["press-plano-mancuernas",3,12,0],["remo-sentado-polea",3,12,0],["press-hombros-sentado",3,12,0],["jalon-pecho",3,12,0],["plancha",2,12,1]]],["B",[["sentadilla-smith",3,12,0],["peso-muerto-rumano-mancuernas",3,12,0],["sentadilla-dividida",3,12,0],["curl-femoral-sentado",2,15,0],["dead-bug",2,10,0]]],["C",[["dominadas-asistidas-maquina",3,12,0],["press-inclinado-mancuernas",3,12,0],["remo-mancuerna",3,12,0],["vuelos-laterales",2,15,0],["plancha-lateral",2,12,1]]],["D",[["prensa",3,12,0],["hip-thrust-maquina",3,12,0],["estocadas-mancuernas",3,12,0],["curl-femoral-acostado",2,15,0],["bird-dog",2,10,0]]]]],["ret4-mus","Torso y piernas, dos veces cada uno · Músculo",[["A",[["press-plano-mancuernas",3,12,0],["remo-sentado-polea",3,12,0],["press-hombros-sentado",3,12,0],["jalon-pecho",3,12,0],["plancha",2,12,1],["curl-mancuernas",2,15,0],["extension-triceps-polea",2,15,0]]],["B",[["sentadilla-smith",3,12,0],["peso-muerto-rumano-mancuernas",3,12,0],["sentadilla-dividida",3,12,0],["curl-femoral-sentado",2,15,0],["dead-bug",2,10,0],["extension-cuadriceps",2,15,0],["gemelos-parado",2,15,0]]],["C",[["dominadas-asistidas-maquina",3,12,0],["press-inclinado-mancuernas",3,12,0],["remo-mancuerna",3,12,0],["vuelos-laterales",2,15,0],["plancha-lateral",2,12,1],["curl-martillo",2,15,0],["extension-triceps-soga",2,15,0]]],["D",[["prensa",3,12,0],["hip-thrust-maquina",3,12,0],["estocadas-mancuernas",3,12,0],["curl-femoral-acostado",2,15,0],["bird-dog",2,10,0],["abductores-maquina",2,15,0],["crunch-polea",2,15,0]]]]]];
+  function dmMs(t){ return dmCorto(new Date(t)); }
+  function camPuede(){ return EXP !== 'arranco' && !esMenor(); }   // socio nuevo y menor de 18: no modifican (decisiones 11/12 y 12/12)
+  function camRid(rid){ const r = rutinas[rid || actual]; return r && r.tipo === 'propia' ? 'propia' : (typeof USO_RUT !== 'undefined' && USO_RUT) ? USO_RUT.id : 'profe'; }
+  function camDe(dk, rid){ const R = camRid(rid); return (CAMBIOS || []).filter(c => c.dia === dk && (c.rid || 'profe') === R); }
+  function camSinVal(rid){ const R = camRid(rid); return (CAMBIOS || []).filter(c => c.autor === 'vos' && (c.rid || 'profe') === R && !c.val); }
+  function camTodos(rid){ const R = camRid(rid); return (CAMBIOS || []).filter(c => c.autor === 'vos' && (c.rid || 'profe') === R); }
+  // Qué, quién y cuándo (nada tácito): "Cambiado por vos · 12/12 · sin validar" o "Cambiado por vos · validó Lucas el 13/12"
+  function camMarca(c){ return 'Cambiado por vos · ' + (c.val ? 'validó ' + c.val.por + ' el ' + dmMs(c.val.en) : dmMs(c.en || +ahora()) + ' · sin validar'); }
+  // Un ejercicio de la biblioteca como ejercicio de la app (clave b_<id>). Con src, toma las series y repeticiones de otro.
+  function camLib(k, src){
+    if (lib[k] || String(k).indexOf('b_') !== 0) return !!lib[k];
+    const e = BIBC.e.find(x => x[0] === k.slice(2)); if (!e) return false; const g = BIBC.g[e[2]] || '';
+    lib[k] = { n:e[1], grupo:g, mus:(MUS_G[g] || []).slice(), sec:[], tip:'', sug:'', sets:src && lib[src] ? lib[src].sets.map(s => s.slice()) : [['—', '', '12'], ['—', '', '12'], ['—', '', '12']], cues:['', ''] };
+    return true;
+  }
+  // La capa de cambios sobre una lista de ejercicios del día (la usan salaPlan, por cambiosYajustes, y Rutinas). Marca lo que cambió el socio.
+  function camAplicar(fue, dk, rid){
+    const pro = camRid(rid) === 'propia';
+    camDe(dk, rid).forEach(c => { const a = c.ap || {}, m = c.autor === 'vos' && !pro ? camMarca(c) : null;
+      if (a.agregar) { if (!fue.some(f => f.k === a.agregar) && (lib[a.agregar] || camLib(a.agregar))) { const f = fueDeLib(a.agregar); if (m) f.cam = m; fue.push(f); } return; }
+      const i = fue.findIndex(f => f.k === c.k); if (i < 0) return; const f = fue[i];
+      if (a.quitar) { fue.splice(i, 1); return; }
+      if (a.bib) { if (!camLib(a.bib)) return; const nf = fueDeLib(a.bib); nf.sr = f.sr; nf.rep = f.rep; if (f.seg !== nf.seg) nf.rep = nf.seg ? 30 : 12; if (m) nf.cam = m; fue[i] = nf; return; }
+      if (a.sr) { f.sr = a.sr; if (f.kgs) f.kgs = Array.from({ length:a.sr }, (_, x) => f.kgs[Math.min(x, f.kgs.length - 1)]); if (f.repsS) f.repsS = Array.from({ length:a.sr }, (_, x) => f.repsS[Math.min(x, f.repsS.length - 1)]); }
+      if (a.rep) { f.rep = a.rep; delete f.repsS; if (f.obj === 'rango') { delete f.obj; delete f.rango; } }
+      if (a.desc != null) { if (f.grp) f.descG = a.desc; else f.desc = a.desc; }
+      if (a.swap) Object.assign(f, a.swap, { cambiado:f.n, prev:null, alt:[], k:f.k + 'S' });
+      if (m) f.cam = m; });
+    return fue;
+  }
+  // Lo que se ve de un día en Rutinas, con los cambios puestos (mismos datos que la sesión)
+  function camDia(rid, i){
+    const r = rutinas[rid], d = r.dias[i];
+    const fue = (rid === 'profe' && d.k === 'B' && !USO_RUT ? SALA_B.fue.map(f => ({ k:f.k, n:f.n, sr:f.sr, rep:f.rep, kg:f.kg, seg:false })) : d.ex.filter(k => lib[k] || camLib(k)).map(k => fueDeLib(k)));
+    return camAplicar(fue, d.k, rid);
+  }
+  // Los días se nombran por lo que trabajan (10/12): en la propia, de los grupos de sus ejercicios, con los cambios puestos
+  function camNomDia(L, j){
+    const g = []; L.forEach(f => { const k = kBase(f.k) || f.k, x = lib[k] ? lib[k].grupo : ''; if (x && g.indexOf(x) < 0) g.push(x); });
+    if (!g.length) return 'Tu día ' + (j + 1);
+    const inf = ['Piernas', 'Glúteos'], sup = ['Pecho', 'Espalda', 'Hombros', 'Bíceps', 'Tríceps', 'Antebrazo'];   // los nombres formales del 10/12
+    if (g.length >= 4 && g.every(x => sup.includes(x) || x === 'Abdomen')) return 'Tren superior';
+    if (g.length >= 3 && g.every(x => inf.includes(x) || x === 'Abdomen')) return 'Tren inferior';
+    if (g.length >= 4) return 'Cuerpo completo';
+    const t = (g.length < 2 ? g[0] : g.slice(0, -1).join(', ') + ' y ' + g[g.length - 1]).toLowerCase(); return t[0].toUpperCase() + t.slice(1);
+  }
+  function camPropiaDias(dias){
+    return dias.map((d, j) => { const o = { k:d.k, ex:d.ex.slice(), lbl:'' };
+      Object.defineProperty(o, 'n', { enumerable:true, get(){ try { return camNomDia(camAplicar(o.ex.filter(k => lib[k] || camLib(k)).map(k => fueDeLib(k)), o.k, 'propia'), j); } catch (_) { return 'Tu día ' + (j + 1); } } });
+      return o; });
+  }
+  // La rutina propia del avanzado (decisiones 12/12): { origen, baseN, en, val }. Rige al armarla.
+  function camPropiaPoner(o){
+    if (!o) { delete rutinas.propia; if (actual === 'propia') actual = 'profe'; return; }
+    rutinas.propia = { tipo:'propia', nombre:'Tu rutina', by:'', sub:'', next:o.next || 0, origen:o.origen, baseN:o.baseN || '', en:o.en, val:o.val || null, dias:camPropiaDias(o.dias) };
+  }
+  function camPropiaDato(){ const p = rutinas.propia; return p ? { origen:p.origen, baseN:p.baseN, en:p.en, val:p.val, next:p.next, dias:p.dias.map(d => ({ k:d.k, ex:d.ex.slice() })) } : null; }
+  function camArmar(origen, x){
+    let dias = [], baseN = '';
+    if (origen === 'base') { const b = BASEC[x]; baseN = b[1];
+      dias = b[2].map((d, j) => ({ k:'P' + (j + 1), ex:d[1].map(e => { const k = 'b_' + e[0]; if (camLib(k)) lib[k].sets = Array.from({ length:e[1] }, () => ['—', '', String(e[2])]); return k; }).filter(k => lib[k]) })); }
+    else if (origen === 'profe') { const r = rutinas.profe;   // copia la firmada con los cambios que tenía; en Uso real, los ejercicios de la biblioteca (b_), que no se borran al recibir otra
+      dias = r.dias.map((d, j) => ({ k:'P' + (j + 1), ex:camDia('profe', j).map(f => { const kb = kBase(f.k) || f.k; if (String(kb).indexOf('r_') === 0) { const k = 'b_' + kb.slice(2); camLib(k, kb); if (lib[k] && f.sr) lib[k].sets = Array.from({ length:f.sr }, (_, z) => ['—', (lib[kb].sets[Math.min(z, lib[kb].sets.length - 1)] || [])[1] || '', String(f.rep || 12)]); return k; } return kb; }).filter(k => lib[k]) })); }
+    else dias = [{ k:'P1', ex:[] }];
+    camPropiaPoner({ origen:origen, baseN:baseN, en:+ahora(), val:null, next:0, dias:dias });
+    actual = 'propia'; RUT_VER = 'propia:0'; RUT_ED = origen === 'cero' ? 'propia:0' : null;
+    camGuardar(); camPintar();
+    toast(origen === 'cero' ? 'Armada por vos. Sumale ejercicios al día' : 'Armada por vos · sin validar. ' + pN().replace(/^un/, 'Un') + ' la ve');
+  }
+  function camPintar(){ [renderRoutines, renderToday, renderEntHoy, renderCambios].forEach(f => { try { f(); } catch (e) {} }); try { if (typeof renderSemana === 'function') renderSemana(); } catch (e) {} }
+  function camGuardar(){ try { if (typeof USO !== 'undefined' && USO.on && typeof usoGuardar === 'function') usoGuardar(); } catch (e) {} }
+
+  // ---- Rutinas: el día abierto, con "Cambiar este día" ----
+  const rutDetalle0 = rutDetalle;
+  rutDetalle = function(rid, i){
+    const r = rutinas[rid], RE = rutEstado(rid), puede = camPuede() && rid === actual && (RE.e === 'firmada' || RE.e === 'propia') && !RE.ia;
+    if (!puede && r.tipo !== 'propia') return rutDetalle0(rid, i);
+    const d = r.dias[i], L = camDia(rid, i), ed = RUT_ED === rid + ':' + i, pro = r.tipo === 'propia';
+    let h = '<div class="rdet"><span class="rdt">' + d.n + '</span>';
+    if (!L.length) h += '<span class="small muted">Todavía no tiene ejercicios.</span>';
+    h += L.map((f, x) => {
+      const dos = f.sr + ' × ' + (f.obj === 'rango' && f.rango ? f.rango.join('–') : f.rep) + (f.seg ? ' s' : '') + (f.kg != null && !f.seg ? ' · ' + fmtKg(f.kg) + ' kg' : '');
+      let o = '<div class="rdex' + (ed ? ' rded' : '') + '"><span class="rdn rdn2"><b>' + f.n + '</b><span class="small muted">' + dos + '</span>' + (f.cam ? '<span class="hleg rcam">' + f.cam + '</span>' : '') + '</span>';
+      if (ed) o += '<span class="rcrow"><span class="rclb">Series</span><span class="sadj"><button class="opt" data-rsr="' + x + ':-1" aria-label="Una serie menos en ' + f.n + '">−</button><b>' + f.sr + '</b><button class="opt" data-rsr="' + x + ':1" aria-label="Una serie más en ' + f.n + '">+</button></span></span>' +
+        '<span class="rcrow"><span class="rclb">' + (f.seg ? 'Segundos' : 'Repeticiones') + '</span><span class="sadj"><button class="opt" data-rrp="' + x + ':-1" aria-label="Menos ' + (f.seg ? 'segundos' : 'repeticiones') + ' en ' + f.n + '">−</button><b>' + f.rep + '</b><button class="opt" data-rrp="' + x + ':1" aria-label="Más ' + (f.seg ? 'segundos' : 'repeticiones') + ' en ' + f.n + '">+</button></span></span>' +
+        '<span class="rcbt"><button class="btn ghost sm" data-rsw="' + x + '">Cambiar</button><button class="btn ghost sm" data-rq="' + x + '">Sacar</button></span>';
+      return o + '</div>'; }).join('');
+    if (ed) h += '<button class="link lime rcadd" data-radd="1">+ Agregar un ejercicio</button><span class="small muted">' + (pro ? 'Es tu rutina: la armaste vos, sin validar por un profe.' : 'Lo que cambies queda marcado con la fecha, sin validar, y ' + pN() + ' lo ve en su app.') + '</span><button class="btn sm" data-red="">Listo</button>';
+    else h += '<button class="btn sm" data-start="' + rid + ':' + i + '">Empezar: ' + d.n.toLowerCase() + '</button>' + (L.length || pro ? '<button class="btn ghost sm" data-red="' + rid + ':' + i + '">Cambiar este día</button>' : '') +
+      (!pro && RE.profe ? '<button class="btn ghost sm" data-rpide="1">Pedile un cambio a ' + pN() + '</button>' : '');
+    return h + '</div>';
+  };
+  // Arriba de la rutina: los cambios sin validar, la validación y "Volver a la de {profe}"
+  function camResumen(rid){
+    let R = null; try { R = rutEstado(rid); } catch (_) { return ''; }
+    const r = rutinas[rid]; if (!r || R.e === 'nada' || R.ia) return '';
+    let h = '';
+    if (r.tipo === 'propia') {
+      h += '<span class="small muted rcres">' + (r.origen === 'base' ? 'Desde la base de Viva: ' + r.baseN.split(' · ')[0].toLowerCase() : r.origen === 'profe' ? 'Desde la que te firmó ' + (rutEstado('profe').firmo || 'tu profe') : 'Armada de cero') + '.</span>';
+      if (rid !== actual) return h;
+      if (CAM_HABLAR) h += '<span class="hleg rcres">' + CAM_HABLAR.por + ' quiere verla con vos en la sala · ' + dmMs(CAM_HABLAR.en) + '</span>';
+      return h + (rutinas.profe && rutEstado('profe').e === 'firmada' ? '<button class="link lime rcvol" data-rvol="profe">Volver a la de ' + (rutEstado('profe').firmo || 'tu profe') + '</button>' : '');
+    }
+    if (rid !== actual) return '';
+    const T = camTodos(rid), sv = T.filter(c => !c.val);
+    if (T.length) h += '<span class="hleg rcres">' + (sv.length ? sv.length + (sv.length === 1 ? ' cambio tuyo sin validar' : ' cambios tuyos sin validar') + ' · ' + (R.profe || 'tu profe') + ' los ve' : (T.length === 1 ? 'Tu cambio' : 'Tus ' + T.length + ' cambios') + ': validó ' + T[T.length - 1].val.por + ' el ' + dmMs(T[T.length - 1].val.en)) + '</span>';
+    if (CAM_HABLAR && T.length) h += '<span class="hleg rcres">' + CAM_HABLAR.por + ' quiere verlos con vos en la sala · ' + dmMs(CAM_HABLAR.en) + '</span>';
+    const btn = [];
+    if (T.length && camPuede()) btn.push('<button class="link lime rcvol" data-rvol="deshacer">Volver a la de ' + (R.firmo || 'tu profe') + '</button>');
+    if (camPuede() && EXP === 'avanzado' && R.e === 'firmada') btn.push(rutinas.propia ? '<button class="link lime rcvol" data-use="propia">Seguir la tuya</button>' : '<button class="link lime rcvol" data-rarmar="1">Armar la mía</button>');
+    return h + btn.join('');
+  }
+  // El botón de la rutina que no rige: la firmada queda en el historial (decisiones 12/12)
+  function camIntro(){ const el = $('#rutIntro'); if (!el) return; try { camPuede(); } catch (_) { return; } el.textContent = camPuede() ? 'Tocá un día para ver sus ejercicios. Con «Cambiar este día» cambiás ejercicios y series: queda marcado, sin validar, y tu profe lo ve.' : 'Tocá un día para ver sus ejercicios. Ajustás carga y descanso; los ejercicios y las series los define tu profe.'; }
+  function camUsar(rid){ return rid === 'profe' && rutinas.propia ? 'Volver a la de ' + (rutEstado('profe').firmo || 'tu profe') : rid === 'propia' ? 'Seguir la tuya' : 'Seguir esta rutina'; }
+  function camPill(rid, cur){ return !cur && rid === 'profe' && rutinas.propia ? '<span class="pill gris">HISTORIAL</span>' : null; }
+
+  // ---- Las hojas: cambiar por otro, agregar, armar la mía, volver ----
+  function camHojaBib(modo, x){
+    const r = rutinas[actual], i = +(RUT_VER || '').split(':')[1], L = camDia(actual, i), f = modo === 'cambiar' ? L[x] : null;
+    const kb = f ? (kBase(f.k) || f.k) : null, bid = kb ? String(kb).replace(/^[rb]_/, '') : null, e0 = bid ? BIBC.e.find(e => e[0] === bid) : null;
+    let g0 = e0 ? e0[2] : null; if (!g0 && f) { try { g0 = bibGrupo(f); } catch (_) {} }   // el mismo grupo que el que deja (bibGrupo, T51)
+    const en = new Set(L.map(z => String(kBase(z.k) || z.k).replace(/^[rb]_/, '')));
+    CAM_HOJA = { modo:modo, x:x, i:i, g:CAM_HOJA && CAM_HOJA.modo === modo && CAM_HOJA.x === x ? CAM_HOJA.g : g0 };
+    const g = CAM_HOJA.g, lst = g ? BIBC.e.filter(e => e[2] === g && !en.has(e[0])).sort((a, b) => a[1].localeCompare(b[1], 'es')) : [];
+    let h = '<span class="h2">' + (f ? 'Cambiar ' + f.n.toLowerCase() : 'Agregar un ejercicio') + '</span><span class="small muted">De la biblioteca de Viva. Queda en tu rutina' + (rutinas[actual].tipo === 'propia' ? '' : ', marcado "cambiado por vos · sin validar", y ' + pN() + ' lo ve') + '.</span>';
+    h += '<div class="rcgr" role="group" aria-label="Grupo muscular">' + Object.keys(BIBC.g).filter(k => k !== 'cardio' && k !== 'movilidad').map(k => '<button class="opt' + (k === g ? ' on' : '') + '" data-rcg="' + k + '" aria-pressed="' + (k === g) + '">' + BIBC.g[k] + '</button>').join('') + '</div>';
+    h += g ? (lst.length ? lst.map(e => '<button class="scmb" data-rcb="' + e[0] + '"><b>' + e[1] + '</b></button>').join('') : '<span class="muted">Ya tenés todos los de este grupo.</span>') : '<span class="muted">Elegí el grupo.</span>';
+    $('#salaSheetIn').innerHTML = h + '<button class="btn ghost" data-close>Volver</button>'; $('#salaSheet').hidden = false;
+  }
+  function camHojaArmar(){
+    const RE = rutEstado('profe'), fi = RE.e === 'firmada' && !RE.ia;
+    $('#salaSheetIn').innerHTML = '<span class="h2">Armar la mía</span><span class="small muted">Queda armada por vos, sin validar por un profe, y pasa a ser la que seguís. ' + (fi ? 'La de ' + RE.firmo + ' queda en el historial y podés volver a ella.' : '') + ' ' + pN().replace(/^un/, 'Un') + ' la ve en su app.</span>' +
+      '<span class="cjgrp">Desde la base de Viva · sin validar por un profe</span>' + BASEC.map((b, x) => '<button class="scmb" data-rab="' + x + '"><b>' + b[1].split(' · ')[0] + ' · ' + b[2].length + ' días</b><span>' + b[1].split(' · ')[1] + '</span></button>').join('') +
+      '<span class="cjgrp">Otra</span>' + (fi ? '<button class="scmb" data-rao="profe"><b>Desde la de ' + RE.firmo + '</b><span>Con tus cambios, para seguir armándola</span></button>' : '') + '<button class="scmb" data-rao="cero"><b>De cero</b><span>Un día vacío; le sumás ejercicios de la biblioteca</span></button>' +
+      '<button class="btn ghost" data-close>Volver</button>';
+    $('#salaSheet').hidden = false;
+  }
+  function camHojaVolver(){
+    const R = rutEstado(), n = camTodos().length;
+    $('#salaSheetIn').innerHTML = '<span class="h2">¿Volver a la de ' + (R.firmo || 'tu profe') + '?</span><span class="small muted">Se ' + (n === 1 ? 'borra tu cambio' : 'borran tus ' + n + ' cambios') + ' y la rutina queda como la firmó. Tus sesiones no se tocan.</span>' +
+      '<button class="btn" data-rvok="1">Volver a la de ' + (R.firmo || 'tu profe') + '</button><button class="btn ghost" data-close>Quedarme con mis cambios</button>';
+    $('#salaSheet').hidden = false;
+  }
+  function camPedido(){   // "Pedile un cambio a {profe}" desde Rutinas: llega a su app (en Uso real, con el enlace) y vuelve con su respuesta
+    const d = rutinas[actual].dias[+(RUT_VER || '0:0').split(':')[1]] || rutinas[actual].dias[rutinas[actual].next];
+    const p = { id:Date.now(), k:null, n:d.n, dia:d.k, tipo:'cambio', txt:'un cambio en ' + d.n.toLowerCase(), fecha:hoyLbl, en:+ahora(), estado:'pendiente' }; PEDIDOS.push(p);
+    if (!(typeof USO !== 'undefined' && USO.on)) setTimeout(() => pedidoResp(p.id), PED_T);
+    camGuardar(); camPintar(); toast('Pedido a ' + pN() + ': le llega a su app y queda pendiente acá');
+  }
+  const rutClick0 = rutClick;
+  // Accesibilidad (WCAG 2.4.3): − y + redibujan la lista; el foco vuelve al mismo botón para seguir tocando sin perder el lugar
+  function camFoco(attr, v){ setTimeout(() => { const b = document.querySelector('#rutList [' + attr + '="' + v + '"]'); if (b) b.focus({ preventScroll:true }); }, 0); }
+  rutClick = function(e){
+    const t = e.target;
+    const fz = t.closest('[data-rsr],[data-rrp]'); if (fz) { const at = fz.hasAttribute('data-rsr') ? 'data-rsr' : 'data-rrp'; camFoco(at, fz.getAttribute(at)); }
+    const ed = t.closest('[data-red]'); if (ed) { const v = ed.dataset.red; if (!v && RUT_ED) { const n = camSinVal().length; if (n && rutinas[actual].tipo !== 'propia') toast(n === 1 ? 'Queda 1 cambio sin validar. ' + pN().replace(/^un/, 'Un') + ' lo ve' : 'Quedan ' + n + ' cambios sin validar. ' + pN().replace(/^un/, 'Un') + ' los ve'); } RUT_ED = v || null; renderRoutines(); return true; }
+    if (t.closest('[data-rarmar]')) { camHojaArmar(); return true; }
+    const vo = t.closest('[data-rvol]'); if (vo) { if (vo.dataset.rvol === 'profe') { actual = 'profe'; RUT_VER = null; RUT_ED = null; camGuardar(); camPintar(); toast('Seguís la de ' + (rutEstado('profe').firmo || 'tu profe') + '. La tuya queda guardada'); } else camHojaVolver(); return true; }
+    if (t.closest('[data-rpide]')) { camPedido(); return true; }
+    if (!RUT_ED) return rutClick0(e);
+    const [rid, i] = RUT_ED.split(':'), L = camDia(rid, +i), dk = rutinas[rid].dias[+i].k;
+    const sr = t.closest('[data-rsr]'); if (sr) { const [x, d] = sr.dataset.rsr.split(':').map(Number), f = L[x], n = Math.min(8, Math.max(1, f.sr + d)); if (n !== f.sr) cambio(dk, f.k, f.n, 'Series: ' + f.sr + ' → ' + n, { sr:n }); camGuardar(); camPintar(); return true; }
+    const rp = t.closest('[data-rrp]'); if (rp) { const [x, d] = rp.dataset.rrp.split(':').map(Number), f = L[x], paso = f.seg ? 5 : 1, n = Math.min(f.seg ? 300 : 50, Math.max(f.seg ? 5 : 1, (+f.rep || 12) + d * paso)); if (n !== f.rep) cambio(dk, f.k, f.n, (f.seg ? 'Segundos: ' : 'Repeticiones: ') + f.rep + ' → ' + n, { rep:n }); camGuardar(); camPintar(); return true; }
+    const sw = t.closest('[data-rsw]'); if (sw) { CAM_HOJA = null; camHojaBib('cambiar', +sw.dataset.rsw); return true; }
+    const q = t.closest('[data-rq]'); if (q) { const f = L[+q.dataset.rq]; cambio(dk, f.k, f.n, 'Sacaste ' + f.n.toLowerCase(), { quitar:true }); camGuardar(); camPintar(); toast('Sacaste ' + f.n.toLowerCase() + (rutinas[rid].tipo === 'propia' ? '' : '. Queda marcado, sin validar')); return true; }
+    if (t.closest('[data-radd]')) { CAM_HOJA = null; camHojaBib('agregar', -1); return true; }
+    return rutClick0(e);
+  };
+  $('#salaSheet').addEventListener('click', e => {
+    const t = e.target;
+    const g = t.closest('[data-rcg]'); if (g && CAM_HOJA) { CAM_HOJA.g = g.dataset.rcg; camHojaBib(CAM_HOJA.modo, CAM_HOJA.x); return; }
+    const b = t.closest('[data-rcb]'); if (b && CAM_HOJA && RUT_ED) { const [rid, i] = RUT_ED.split(':'), L = camDia(rid, +i), dk = rutinas[rid].dias[+i].k, k = 'b_' + b.dataset.rcb; camLib(k); const n = lib[k].n;
+      if (CAM_HOJA.modo === 'cambiar') { const f = L[CAM_HOJA.x]; cambio(dk, f.k, f.n, 'Cambiaste ' + f.n.toLowerCase() + ' por ' + n.toLowerCase(), { bib:k }); }
+      else cambio(dk, k, n, 'Agregaste ' + n.toLowerCase(), { agregar:k });
+      CAM_HOJA = null; $('#salaSheet').hidden = true; camGuardar(); camPintar(); toast(rutinas[rid].tipo === 'propia' ? 'Listo: ' + n.toLowerCase() : 'Listo. Queda marcado: cambiado por vos, sin validar'); return; }
+    const ab = t.closest('[data-rab]'); if (ab) { $('#salaSheet').hidden = true; camArmar('base', +ab.dataset.rab); return; }
+    const ao = t.closest('[data-rao]'); if (ao) { $('#salaSheet').hidden = true; camArmar(ao.dataset.rao); return; }
+    if (t.closest('[data-rvok]')) { const R = camRid(); for (let x = CAMBIOS.length - 1; x >= 0; x--) if (CAMBIOS[x].autor === 'vos' && (CAMBIOS[x].rid || 'profe') === R) CAMBIOS.splice(x, 1);
+      RUT_ED = null; CAM_HABLAR = null; $('#salaSheet').hidden = true; camGuardar(); camPintar(); toast('Volviste a la de ' + (rutEstado().firmo || 'tu profe')); return; }
+  });
+  // "Armar la mía" desde Hoy sin rutina (el aviso de la v175 pasa a ser la función)
+  document.addEventListener('click', e => { const a = e.target.closest('[data-hrut="armar"]'); if (!a) return; e.stopImmediatePropagation(); camHojaArmar(); }, true);
+
+  // ---- Cada cambio, con id, fecha, rutina y validación ----
+  const cambio0 = cambio;
+  cambio = function(dk, k, n, txt, ap, autor){
+    cambio0(dk, k, n, txt, ap, autor); const c = CAMBIOS[CAMBIOS.length - 1];
+    c.id = 'c' + Date.now().toString(36) + CAMBIOS.length; c.en = +ahora(); c.rid = camRid();
+    c.val = autor && autor !== 'vos' ? { por:String(autor).replace(/^Prof\. /, ''), en:+ahora() } : null;   // lo que cambia un profe ya viene validado
+    if (c.rid === 'propia' && rutinas.propia) rutinas.propia.val = null;   // la propia cambiada pide otra mirada
+  };
+  // ---- Lo que vuelve de la app del profe (Uso real): validaciones, "lo hablamos en la sala" y las respuestas a los pedidos ----
+  function camRecibir(P, misma){
+    if (!misma && USO_RUT) { const viejo = USO_RUT.id; for (let x = CAMBIOS.length - 1; x >= 0; x--) if (CAMBIOS[x].rid === viejo) CAMBIOS.splice(x, 1); CAM_HABLAR = null; }   // otra rutina firmada reemplaza los cambios: el profe los tomó o los corrigió
+    const V = P.val || {};
+    (CAMBIOS || []).forEach(c => { const v = (V.cam || {})[c.id]; if (v && !c.val) c.val = { por:v.por, en:v.en }; });
+    if (V.propia && rutinas.propia && rutinas.propia.en <= V.propia.de) rutinas.propia.val = { por:V.propia.por, en:V.propia.en };
+    if (V.hablar) CAM_HABLAR = { por:V.hablar.por, en:V.hablar.en };
+    (P.resp || []).forEach(x => { const p = (PEDIDOS || []).find(y => String(y.id) === String(x.id)); if (p && p.estado === 'pendiente') { p.estado = 'respondido'; p.resp = x.txt; p.real = true; p.por = x.por; } });
+  }
+  // ---- Uso real (T40): lo de T52 se guarda en el teléfono y viaja en el enlace para la app del profe ----
+  function camTomar(){
+    if (typeof USO === 'undefined') return;
+    USO.cam = (CAMBIOS || []).map(c => Object.assign({}, c)); USO.ped = (PEDIDOS || []).map(p => Object.assign({}, p));
+    USO.propia = camPropiaDato(); USO.actual = actual; USO.hablar = CAM_HABLAR;
+    const bl = {}; Object.keys(lib).filter(k => k.indexOf('b_') === 0).forEach(k => { bl[k] = lib[k].sets; }); USO.blib = bl;
+  }
+  function camPoner(){
+    if (typeof USO === 'undefined') return;
+    Object.keys(USO.blib || {}).forEach(k => { if (camLib(k)) lib[k].sets = USO.blib[k]; });
+    CAMBIOS.length = 0; (USO.cam || []).forEach(c => CAMBIOS.push(c));
+    PEDIDOS.length = 0; (USO.ped || []).forEach(p => PEDIDOS.push(p));
+    camPropiaPoner(USO.propia || null); CAM_HABLAR = USO.hablar || null;
+    actual = USO.actual === 'propia' && rutinas.propia ? 'propia' : 'profe';
+  }
+  function camDiaN(k){ const d = (rutinas.profe.dias || []).find(x => x.k === k); return d ? d.n : ''; }
+  function camEjSv(k){   // en la sesión que va al profe: lo hecho que salió de un cambio del socio
+    const c = (CAMBIOS || []).filter(x => x.autor === 'vos' && x.ap && (x.ap.bib === k || x.ap.agregar === k)).pop();
+    return c ? 'cambiado por él el ' + dmMs(c.en) + (c.val ? ' · validó ' + c.val.por : ' · sin validar') : null;
+  }
+  function camParaProfe(){
+    const R = USO_RUT ? USO_RUT.id : 'profe', P = rutinas.propia;
+    return { cambios:(CAMBIOS || []).filter(c => c.autor === 'vos' && c.rid === R).map(c => ({ id:c.id, dia:c.dia, diaN:camDiaN(c.dia), txt:c.txt, en:c.en, val:c.val || null })),
+      propia:P ? { en:P.en, origen:P.origen, baseN:P.baseN, rige:actual === 'propia', val:P.val || null, dias:P.dias.map((d, j) => ({ n:d.n, ex:camDia('propia', j).map(f => f.n + ' · ' + f.sr + ' × ' + f.rep + (f.seg ? ' s' : '')) })) } : null,
+      pedidos:(PEDIDOS || []).map(p => ({ id:String(p.id), tipo:p.tipo, txt:p.txt, en:p.en || null, estado:p.estado })) };
+  }

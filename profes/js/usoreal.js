@@ -205,6 +205,84 @@
   window.VPuso = { U: function () { return U; }, paquete: paquete, codificar: codificar, decodificar: decodificar, recibir: recibir };   // para las pruebas
 
   poner(); a.render();
+
+  // ---------- T52 (12/12) · Lo que el socio cambió de su rutina, sin validar: verlo, validarlo con un toque, hablarlo o corregirlo ----------
+  // decisiones.md 12/12: el habitual cambia su rutina firmada sin esperar firma y el avanzado arma la suya; el profe lo ve en la ficha y en Por hacer,
+  // lo valida todo junto con un toque ("Validó {profe} · fecha", que el socio ve) o lo charla; nada se bloquea. Corregir abre el armado de siempre.
+  // Los pedidos de cambio del socio entran al Buzón (tipo "Pedido de cambio") y la respuesta vuelve con la rutina.
+  // Andamio de Uso real como el resto de este archivo: en el producto viaja por el servidor (para-gestion.md 29, supuesto).
+  U.val = U.val || { cam: {}, propia: null, hablar: null }; U.ped = U.ped || {};
+  function yoN() { var p = a.persona(T2.S.persona); return p ? p.nombre : 'Tu profe'; }
+  function camPend() { var so = U.socio; return so && so.cambios ? so.cambios.filter(function (c) { return !c.val && !U.val.cam[c.id]; }) : []; }
+  function propPend() { var p = U.socio && U.socio.propia; return p && !p.val && !(U.val.propia && U.val.propia.de >= p.en) ? p : null; }
+  function camFecha(t) { return t ? a.fch(new Date(t).toISOString().slice(0, 10)) : ''; }
+  // Los pedidos que trajo su app, en el Buzón (uno por pedido; su estado acá se guarda en este equipo)
+  var RESP = { sigue_igual: 'Sigue igual: te cuento por qué', lo_vemos_en_la_sala: 'Lo vemos en tu próxima visita', cambie_la_rutina: 'Te cambié la rutina', si_dale: 'Sí, dale', mejor_no: 'Mejor no: te cuento por qué', no_sigue: 'No sigue en el gimnasio' };
+  function pedPoner() {
+    var so = U.socio, s = J(); if (!U.on || !so || !s) return;
+    (so.pedidos || []).forEach(function (p) {
+      var id = 'ux_' + p.id, g = U.ped[id], ya = D().pedidos.filter(function (x) { return x.id === id; })[0];
+      if (ya) return; if (p.estado !== 'pendiente' && !g) return;
+      D().pedidos.push({ id: id, socioEvoId: JID, sedeId: s.sedeId, tipo: 'cambio_rutina', estado: g ? g.estado : 'abierto', personaId: a.profeDe(s), tomadoPor: g ? g.tomadoPor : null, abiertoEn: p.en || Date.now(), tomadoEn: g ? g.tomadoEn : null,
+        cerradoEn: g ? g.cerradoEn : null, cierre: g ? g.cierre : null, cerradoPor: g ? g.cerradoPor : null, zona: null, avisoId: null, textoVivapp: 'Desde su app: ' + p.txt + '.', lineaVivapp: g ? g.lineaVivapp : null });
+    });
+  }
+  function pedTomar() { D().pedidos.forEach(function (p) { if (String(p.id).indexOf('ux_') === 0) U.ped[p.id] = { estado: p.estado, tomadoPor: p.tomadoPor, tomadoEn: p.tomadoEn, cerradoEn: p.cerradoEn, cierre: p.cierre, cerradoPor: p.cerradoPor, lineaVivapp: p.lineaVivapp }; }); }
+  var tomar0 = tomar; tomar = function () { tomar0(); if (U.on) { pedTomar(); guardarLS(); } };
+  var poner0 = poner; poner = function () { poner0(); pedPoner(); };
+  var recibir0 = recibir; recibir = function (o) {
+    var r = recibir0(o);
+    if (o && o.t === 'socio' && o.socio === JID) { U.socio.cambios = o.cambios || []; U.socio.propia = o.propia || null; U.socio.pedidos = o.pedidos || []; guardarLS(); pedPoner(); a.render(); }
+    var n = camPend().length, pp = propPend();
+    return r + (n ? ' ' + n + (n === 1 ? ' cambio a su rutina, sin validar.' : ' cambios a su rutina, sin validar.') : '') + (pp ? ' Armó la suya, sin validar.' : '');
+  };
+  // Lo que vuelve a su app con la rutina: las validaciones, "lo hablamos en la sala" y las respuestas a sus pedidos
+  var paquete0 = paquete; paquete = function () {
+    var P = paquete0(); if (!P) return P;
+    P.val = { cam: U.val.cam, propia: U.val.propia, hablar: U.val.hablar };
+    P.resp = D().pedidos.filter(function (p) { return String(p.id).indexOf('ux_') === 0 && p.estado === 'cerrado'; }).map(function (p) {
+      var pr = a.persona(p.cerradoPor); return { id: String(p.id).slice(3), txt: (RESP[p.cierre] || 'Cerrado') + (p.lineaVivapp ? '. ' + p.lineaVivapp : ''), por: pr ? pr.nombre : '', en: p.cerradoEn };
+    });
+    return P;
+  };
+  function mandarSolo(msg) {   // el toque de Validar es el gesto que el navegador pide para copiar: el enlace sale solo, como al firmar
+    tomar(); var P = paquete();
+    if (P) copiar(enlace(P), function () { a.toast(msg + ' El enlace quedó copiado: pegalo en su app.'); }, function () { a.toast(msg + ' Tocá “Mandarle la rutina” para que lo vea.'); });
+    else a.toast(msg);
+  }
+  a.A.t52Val = function () {
+    var t = Date.now(), n = 0;
+    camPend().forEach(function (c) { U.val.cam[c.id] = { por: yoN(), en: t }; n++; });
+    var pp = propPend(); if (pp) U.val.propia = { por: yoN(), en: t, de: pp.en };
+    guardarLS(); mandarSolo(pp ? 'Validaste la rutina que armó.' : n === 1 ? 'Validaste su cambio.' : 'Validaste sus ' + n + ' cambios.');
+  };
+  a.A.t52Hab = function () { U.val.hablar = { por: yoN(), en: Date.now() }; guardarLS(); mandarSolo('Le avisa que lo ven en la sala.'); };
+  function listaCam(L) {
+    return '<div class="ses">' + L.map(function (c) { return '<div class="se"><span class="sf">' + camFecha(c.en) + '</span><span class="st">' + h(c.diaN || ('Día ' + c.dia)) + ' · ' + h(c.txt) + '</span>' + (c.val || U.val.cam[c.id] ? a.chip('validado', 'exito') : a.chip('sin validar', 'aviso')) + '</div>'; }).join('') + '</div>';
+  }
+  function cajaCambios(s) {
+    var so = U.socio; if (!so) return '';
+    var C = so.cambios || [], pend = camPend(), P = so.propia, pp = propPend(), n = h(NOM()), o = '';
+    if (!C.length && !P) return '';
+    o += '<div class="caja t52"><span class="lbl">Su rutina, cambiada por ' + n + ' ' + (pend.length || pp ? a.chip('sin validar', 'aviso') : a.chip('validado', 'exito')) + '</span>';
+    if (P) o += '<b>Armó la suya el ' + camFecha(P.en) + (P.rige ? ' y la sigue' : ', guardada') + '</b><span class="fuente">' + (P.origen === 'base' ? 'Desde la base de Viva (' + h(String(P.baseN || '').split(' · ')[0].toLowerCase()) + '), sin validar por un profe.' : P.origen === 'profe' ? 'Desde la rutina firmada.' : 'De cero.') + '</span>' +
+      P.dias.map(function (d) { return '<p><b>' + h(d.n) + '</b>: ' + (d.ex.length ? h(d.ex.join(' · ')) : 'sin ejercicios') + '</p>'; }).join('');
+    if (C.length) o += (P ? '<span class="lbl">Cambios a la firmada</span>' : '') + listaCam(C);
+    var val = Object.keys(U.val.cam).map(function (k) { return U.val.cam[k]; }).sort(function (x, y) { return y.en - x.en; })[0];
+    if (pend.length || pp) o += '<div class="fl"><button class="btn pri" data-a="t52Val">' + (pp && !pend.length ? 'Validar la suya' : pend.length === 1 && !pp ? 'Validar el cambio' : 'Validar todo') + '</button><button class="btn" data-a="t52Hab">Lo hablamos en la sala</button>' + (a.rutFirmada(s) ? '<button class="btn" data-a="ajustar">Corregir la rutina</button>' : '') + '</div>';
+    else if (val) o += '<p class="fuente">Validaste el ' + camFecha(val.en) + '. ' + n + ' lo ve en su app cuando le mandás la rutina.</p>';
+    if (U.val.hablar) o += '<p class="fuente">Le avisaste el ' + camFecha(U.val.hablar.en) + ' que lo ven en la sala.</p>';
+    return o + '<p class="fuente">Lo cambió en su app sin esperar firma (decisión del 12/12). Validar no cambia la rutina: le dice que la miraste, con tu nombre y la fecha. Corregir abre el armado; al firmar, la nueva reemplaza sus cambios.</p></div>';
+  }
+  var aluPrueba0 = T2.alumnoPrueba;
+  T2.alumnoPrueba = function (s) { var o = aluPrueba0(s); return U.on && s.socioEvoId === JID ? o + cajaCambios(s) : o; };
+  var hacer0 = T2.hacerArriba;
+  T2.hacerArriba = function () {
+    var pend = U.on ? camPend() : [], pp = U.on ? propPend() : null, o = '';
+    if (pend.length || pp) o = '<div class="caja medio"><b class="punto g">' + (pend.length + (pp ? 1 : 0)) + '</b><span class="ft"><b>' + h(NOM()) + (pp ? ' armó su rutina' : ' cambió su rutina') + '</b><span>' + (pend.length ? pend.length + (pend.length === 1 ? ' cambio sin validar' : ' cambios sin validar') + ', el más viejo del ' + camFecha(pend[0].en) : 'Sin validar, del ' + camFecha(pp.en)) + '</span></span><button class="btn pri" data-a="t52Val">Validar</button><button class="btn" data-a="aluAbrir" data-id="' + JID + '">Ver</button></div>';
+    return o + (hacer0 ? hacer0() : '');
+  };
+  window.VPuso.paquete = paquete; window.VPuso.recibir = recibir;   // T52: las pruebas usan los de arriba, con validaciones y pedidos
 })();
 
 /* T30 v6 (4/12) · "Tu opinión": la bitácora de T40 (app/js/usoreal.js, "Anotar") para los profes de Viva que exploran la app con permiso del dueño.

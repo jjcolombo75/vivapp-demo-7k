@@ -3,7 +3,7 @@
    Todo vive en memoria y se pierde al recargar. Los datos y su forma están en js/datos.js.
    Una regla de armado: al salir o cerrarse la sesión, #main queda vacío. Nada de un profe queda en la pantalla ni en el documento. */
 (function () {
-  var V = '11';   // versión publicada: también en index.html (?v=) y en la fila de T30 de docs/estado.md
+  var V = '12';   // versión publicada: también en index.html (?v=) y en la fila de T30 de docs/estado.md
   var PIN_DEMO = '1234';   // el ingreso (usuario, PIN, tablet compartida) lo resuelve Viva Gestión: el PIN no es un dato del modelo
   var VP = window.VP, DIA = VP.DIA, EJ = VP.EJ, MQ = VP.MAQUINAS, ymd = VP.ymd;
   var T2 = window.VPT2 = { vistas: {}, hojas: {} };   // la tanda 2 (buzón, mis alumnos, ejercicios, avisos) vive en js/tanda2.js y se engancha acá
@@ -298,7 +298,7 @@
     o += '<div class="sesr">' + [['Empezó', x.ini || '—'], ['Terminó', x.fin || '—'], ['Duró', x.minutos != null ? x.minutos + ' min' : '—'], ['Ejercicios', x.hechos + ' de ' + x.de]].map(function (q) { return '<span><span class="lbl">' + q[0] + '</span><b>' + q[1] + '</b></span>'; }).join('') + '</div>';
     (x.ej || []).forEach(function (e) {
       var y = ind[e.id], seg = e.series.some(function (q) { return typeof q[2] === 'number'; });
-      o += '<div class="caja sesd"><span class="ft"><b>' + h(e.n) + '</b><span>' + e.series.length + (y ? ' de ' + y.series : '') + (e.series.length === 1 ? ' serie hecha' : ' series hechas') + (y ? ' · indicado: ' + h(pres(y)) : '') + '</span></span>' +
+      o += '<div class="caja sesd"><span class="ft"><b>' + h(e.n) + (e.sv ? ' ' + chip(h(e.sv), 'aviso') : '') + '</b><span>' + e.series.length + (y ? ' de ' + y.series : '') + (e.series.length === 1 ? ' serie hecha' : ' series hechas') + (y ? ' · indicado: ' + h(pres(y)) : '') + '</span></span>' +
         '<table class="sert"><thead><tr><th>Serie</th><th>Peso</th><th>' + (seg ? 'Tiempo' : 'Repeticiones') + '</th><th>Hora del Listo</th></tr></thead><tbody>' + e.series.map(function (q, j) {
           return '<tr><td>' + (j + 1) + '</td><td>' + (q[0] != null && q[0] > 0 ? num(q[0]) + ' kg' : '—') + '</td><td>' + (typeof q[2] === 'number' ? q[2] + ' s' : typeof q[1] === 'number' ? q[1] : '—') + '</td><td>' + (q[3] || '—') + '</td></tr>';
         }).join('') + '</tbody></table></div>';

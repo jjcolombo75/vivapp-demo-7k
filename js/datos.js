@@ -48,19 +48,20 @@
   // T36 · la variante dicha en palabras comunes (fila 7). Vacío cuando la línea de la carga ya lo dice (rango, las que salgan, por tiempo) o lo dice el grupo.
   function varPal(f){ if (!f || f.gt) return ''; return f.esq === 'asc' ? 'Subís el peso en cada serie' : f.esq === 'desc' ? 'Bajás el peso en cada serie' : f.esq === 'drop' ? 'En la última, bajás el peso sin descansar' : f.esq === 'restpause' ? 'Con pausas cortas adentro de la serie' : f.esq === 'cluster' ? 'En tandas cortas' : f.obj === 'escalera' ? 'Subiendo de a una repetición' : f.obj === 'dist' ? 'Por distancia' : ''; }
   // T36 · la costura: quién hizo la rutina, con el mismo estado que Entrenar (rutEstado, bloque 302). Antes de que corra, como antes.
-  function rutPlano(r){ try { const R = rutEstado(); return R.ia ? 'Generada con IA' : R.e === 'firmada' ? 'Firmada por ' + R.firmo : R.e === 'base' ? 'Rutina de arranque de Viva' : 'Sin rutina todavía'; } catch (_) { return r.tipo === 'profe' ? 'Prof. Lucas' : 'Generada con IA'; } }
+  function rutPlano(r){ try { const R = rutEstado(); return R.ia ? 'Generada con IA' : R.e === 'firmada' ? 'Firmada por ' + R.firmo : R.e === 'propia' ? 'Armada por vos' : R.e === 'base' ? 'Rutina de arranque de Viva' : 'Sin rutina todavía'; } catch (_) { return r.tipo === 'profe' ? 'Prof. Lucas' : 'Generada con IA'; } }
   function varTxt(f){ if (!f) return ''; return f.gt ? GT_N[f.gt] : f.esq && ESQ_N[f.esq] ? ESQ_N[f.esq] : f.obj === 'amrap' ? 'Las que salgan' : f.obj === 'tiempo' ? 'Por tiempo' : f.obj === 'rango' ? 'Rango ' + f.rango.join('–') : f.obj === 'rir' ? 'RIR ' + f.rir : f.obj === 'escalera' ? 'Escalera' : f.obj === 'dist' ? 'Por distancia' : ''; }
 
   function renderRoutines(){
     const order = [actual].concat(Object.keys(rutinas).filter(k => k !== actual && k !== 'ppu' && k !== 'lead' && rutinas[k]));
     if (typeof renderCambios === 'function') renderCambios();
+    if (typeof camIntro === 'function') camIntro();   // T52
     $('#rutList').innerHTML = order.map(rid => {
       const r = rutinas[rid], cur = rid === actual;
       // T37 (fila 43): la rutina dice quién la firmó y cuándo, su semana y su vencimiento, con el mismo estado que Hoy (rutEstado / rutLinea, R5)
       let RE = null, RL = null; try { RE = rutEstado(rid); RL = rutLinea(rid); } catch (_) {}
       if (RE && r.tipo === 'profe' && RE.e === 'nada') return '<div class="card rut"><span class="h2">' + RL.t + '</span><span class="small muted" style="line-height:1.45">' + RL.sub + '</span></div>';
-      const venc = !!(RE && RE.vencida), subR = RE && r.tipo === 'profe' ? (RE.e === 'firmada' ? (venc ? RL.sub : 'Semana ' + RE.sem + ' de ' + PLAN_SEM + ' · vence el ' + RE.vence) : RL.sub) : r.sub;
-      const head = r.tipo === 'profe'
+      const venc = !!(RE && RE.vencida), subR = RE && (r.tipo === 'profe' || r.tipo === 'propia') ? (RE.e === 'firmada' ? (venc ? RL.sub : 'Semana ' + RE.sem + ' de ' + PLAN_SEM + ' · vence el ' + RE.vence) : RL.sub) : r.sub;
+      const head = r.tipo === 'profe' || r.tipo === 'propia'
         ? '<span class="stack" style="gap:0;flex:1"><span style="font-size:14px;font-weight:700">' + (RL ? RL.t : '') + '</span></span>'
         : '<span class="pill ia"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>GENERADA CON IA</span><span class="spacer"></span>';
       const days = r.dias.map((d, i) => {
@@ -69,18 +70,18 @@
         return '<button class="day ' + st + (RUT_VER === rid + ':' + i ? ' sel' : '') + '" data-ver="' + rid + ':' + i + '" aria-expanded="' + (RUT_VER === rid + ':' + i) + '" aria-label="' + d.n + '"><b>' + diaChip(d) + '</b><span>' + lab + '</span></button>';
       }).join('');
       return '<div class="card rut' + (cur ? ' cur' : '') + '">' +
-        '<div style="display:flex;align-items:center;gap:10px">' + head + (venc ? '<span class="pill gris">VENCIDA</span>' : cur ? '<span class="pill">EN CURSO</span>' : '<span class="pill gris">ACTIVA</span>') + '</div>' +
-        '<div class="stack" style="gap:4px"><span class="h2">' + r.nombre + '</span><span class="small muted" style="line-height:1.45">' + subR + '</span></div>' +
+        '<div style="display:flex;align-items:center;gap:10px">' + head + (venc ? '<span class="pill gris">VENCIDA</span>' : typeof camPill === 'function' && camPill(rid, cur) ? camPill(rid, cur) : cur ? '<span class="pill">EN CURSO</span>' : '<span class="pill gris">ACTIVA</span>') + '</div>' +
+        '<div class="stack" style="gap:4px"><span class="h2">' + r.nombre + '</span><span class="small muted" style="line-height:1.45">' + subR + '</span>' + (typeof camResumen === 'function' ? camResumen(rid) : '') + '</div>' +
         '<div class="days" style="grid-template-columns:repeat(' + r.dias.length + ',minmax(0,1fr))">' + days + '</div>' +
         (RUT_VER && RUT_VER.split(':')[0] === rid ? rutDetalle(rid, +RUT_VER.split(':')[1]) : '') +
         (r.tipo === 'ia' ? '<div class="note muted"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg>' + (r.valida === false ? 'Sin validar: Lucas la está revisando. La usás cuando la valide.' : 'Generada con IA y validada por tu profe') + '</div>' : '') +
-        (cur || r.valida === false ? '' : '<button class="btn ghost sm" data-use="' + rid + '">Seguir esta rutina</button>') +
+        (cur || r.valida === false ? '' : '<button class="btn ghost sm" data-use="' + rid + '">' + (typeof camUsar === 'function' ? camUsar(rid) : 'Seguir esta rutina') + '</button>') +
         '</div>';
     }).join('');
   }
   $('#rutList').addEventListener('click', e => {
     const u = e.target.closest('[data-use]');
-    if (u) { actual = u.dataset.use; renderRoutines(); renderToday(); toast('Ahora seguís: ' + rutinas[actual].nombre); return; }
+    if (u) { actual = u.dataset.use; RUT_VER = null; RUT_ED = null; if (typeof camGuardar === 'function') { camGuardar(); camPintar(); } else { renderRoutines(); renderToday(); } toast(actual === 'propia' ? 'Seguís la tuya' : 'Ahora seguís: ' + rutinas[actual].nombre); return; }
     if (rutClick(e)) return;
     const s = e.target.closest('[data-start]');
     if (s) { const [rid, i] = s.dataset.start.split(':'); if (modo === 'socio' && estUni()) { arrAbrir({ rid:rid, dia:+i }); return; } startDay(rid, +i); }
