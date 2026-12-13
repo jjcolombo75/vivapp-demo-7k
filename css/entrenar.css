@@ -377,6 +377,8 @@
 .profefab svg{color:var(--lime);flex-shrink:0}
 .app:has(#profeFab:not([hidden])) .coachfab{display:none!important}
 .app[data-scr="hoy"] .demofab{bottom:166px}
+/* T-R v191 · En Inicio y Hoy, "Demo" es una pestaña angosta en el borde izquierdo, fuera de la columna de las cajas: no tapa ningún nombre (también en Uso real) */
+.app:is([data-scr="hoy"],[data-scr="inicio"]):not(:has(#caja:not([hidden]),#salaSheet:not([hidden]),#arrSheet:not([hidden]))) .demofab{left:0;right:auto;top:auto;bottom:200px;width:18px;min-height:0;height:64px;padding:0;border-right:0;border-radius:10px 0 0 10px;writing-mode:vertical-rl;transform:rotate(180deg);font-size:11px;letter-spacing:.04em;display:flex;align-items:center;justify-content:center;overflow:hidden}
 .app:has(#salaSheet:not([hidden])) .demofab{bottom:auto;top:12px;left:auto;right:64px}
 .cjb2{position:relative}
 .pfdot{display:block;width:9px;height:9px;border-radius:5px;background:var(--muted);flex-shrink:0}
@@ -478,20 +480,23 @@ button.cjrp{gap:12px;border:none;background:none;color:var(--txt);font:inherit;f
 .cjrpc small{font-size:14px;font-weight:600;line-height:1;color:var(--muted)}
 
 /* T47 v175 · Entrenar · Hoy, etapa 1 (10/12): TU RUTINA HOY y TU SESIÓN. Piso gráfico: tres tamaños (19, 16 y 13 px); la leyenda, siempre en gris y chica; un valor adentro de la leyenda va solo con color. */
-#hRut,#hSes{gap:0;padding-top:12px;padding-bottom:10px}
-#hRut .hdrow{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-top:2px}
-#hRut .tdname{font-size:19px;font-weight:500;line-height:1.2;color:var(--txt)}
+#hRut{gap:0;padding-top:12px;padding-bottom:10px}
+/* T-R v191 (13/12, curado): el día entero (hasta dos renglones), una línea de datos con Cambiar, las etapas y el pie */
+#hRut .tdname{font-size:20px;font-weight:600;line-height:1.2;color:var(--txt);white-space:normal;overflow:visible;text-overflow:clip;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:4px}
+#hRut .hdrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 4px}
+#hRut .hdrow #hMeta{font-size:14px}
 .hleg{font-size:13px;font-weight:400;line-height:1.35;color:var(--muted)}
 .hleg .hv{color:var(--txt);font-weight:400}.hleg .hd,.hd{color:var(--dat);font-weight:400}
-#hRut .hcamb{background:none;border:0;color:var(--lime);font:inherit;font-size:16px;font-weight:700;min-height:44px;padding:0 0 0 12px;margin:-10px 0 -14px;cursor:pointer;flex:none}
-#hFirma{margin-top:3px}#hFirma:empty{display:none}
+#hRut .hcamb{background:none;border:0;color:var(--lime);font:inherit;font-size:15px;font-weight:700;min-height:44px;padding:0 0 0 12px;margin:-10px 0;cursor:pointer;flex:none}
+#hFirma:empty{display:none}
+.hpie{display:flex;flex-direction:column;gap:2px;border-top:1px solid var(--line);margin-top:6px;padding-top:8px}.hpie:has(#hUlt[hidden]):has(#hFirma:empty){display:none}
 #hEst{margin-top:6px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}#hEst[hidden]{display:none}
 #hEst .hnr{margin:0;font-size:16px;font-weight:500;color:var(--txt)}
 #hUlt{margin-top:2px;display:flex;flex-direction:column;gap:4px}#hUlt[hidden]{display:none}
 #hUlt .hultr{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:-6px 0 -8px}#hUlt .hultr .hleg{padding:6px 0}
 #hUlt .hver{background:none;border:0;color:var(--lime);font:inherit;font-size:13px;font-weight:700;min-height:44px;padding:0 0 0 12px;cursor:pointer}
 #hUlt p{margin:0}
-#hSes{margin-top:-8px}#hSes>.hleg{margin:4px 0 0}
+#hSes{display:flex;flex-direction:column}#hSes[hidden]{display:none}#hSes>.hleg{margin:4px 0 0}
 .het{border-top:1px solid var(--line);margin-top:0}.het:first-of-type{margin-top:2px}
 .hetb{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;background:none;border:0;color:var(--txt);font:inherit;font-size:16px;font-weight:500;text-align:left;padding:0;cursor:pointer}
 .hetb .hbar{width:26px;height:4px;border-radius:2px;flex:none}
@@ -509,14 +514,18 @@ button.cjrp{gap:12px;border:none;background:none;color:var(--txt);font:inherit;f
 .hrb2{grid-column:1;grid-row:1;display:flex;flex-direction:column;gap:2px;background:none;border:0;color:var(--txt);font:inherit;text-align:left;padding:6px 0;min-height:44px;cursor:pointer;min-width:0}
 .hrt{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .hrnm{font-size:16px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.hrser{display:inline-flex;align-items:center;gap:2px;font-size:13px;font-weight:400;color:var(--lime);white-space:nowrap;flex:none}
-.hrdos{font-size:16px;font-weight:500;font-stretch:75%;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hrser{display:inline-flex;align-items:center;color:var(--muted);flex:none;align-self:center}
+.hrt{justify-content:flex-start}
+.hrdos{font-size:15px;font-weight:400;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .hrw.done .hrnm{color:var(--muted)}
-.hrw{position:relative}.hrw.condesde .hrdos{padding-right:84px}.hdesde{position:absolute;z-index:1;top:33px;right:50px;height:44px;padding:4px 0 0 10px;display:flex;align-items:flex-start;background:none;border:0;color:var(--lime);font:inherit;font-size:13px;font-weight:400;line-height:1.35;white-space:nowrap;cursor:pointer}
+.hrw{position:relative}
+/* T-R v191: "Empezar acá" / "Hacer ahora" adentro del renglón abierto, con la forma de los botones de ahí */
+.hdz .hdesde{min-height:44px;border:1px solid var(--lime);border-radius:12px;background:none;color:var(--lime);font:inherit;font-size:15px;font-weight:600;cursor:pointer;padding:0 14px}
 .hall{grid-column:2;grid-row:1;width:44px;height:44px;background:none;border:0;display:grid;place-items:center;padding:0;cursor:pointer;margin-top:2px}
 .hall i{width:30px;height:30px;border-radius:50%;border:2px solid var(--lime);display:grid;place-items:center;font-style:normal;color:#fff}
 .hall[aria-pressed="true"] i{background:var(--m-fue);border-color:var(--m-fue)}.hall[aria-pressed="true"] i::after{content:"✓";font-size:16px}
-.hnotaf{grid-column:1/-1;display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line2);border-radius:12px;padding:8px 10px;margin:2px 0 4px;font-size:14px;line-height:1.35}
+.hnotaf{grid-column:1/-1;display:flex;gap:10px;align-items:flex-start;background:rgba(255,255,255,.045);border-radius:12px;padding:8px 10px;margin:2px 0 6px;font-size:15px;line-height:1.35}
+.app[data-mode="light"] .hnotaf{background:rgba(0,0,0,.04)}
 .hnotaf .hntx{display:flex;flex-direction:column;gap:1px}
 .hrw .hrd{grid-column:1/-1;display:flex;flex-direction:column;gap:8px;padding:2px 0 10px}
 .hrd p{margin:0}
@@ -526,8 +535,8 @@ button.cjrp{gap:12px;border:none;background:none;color:var(--txt);font:inherit;f
 .hsn.on{background:var(--m-fue);border-color:var(--m-fue);color:#fff}.hsn.n{border-color:var(--line2);color:var(--muted);cursor:default}
 .hst{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;min-width:0}
 .hst button{height:44px;background:none;border:1px solid var(--line2);border-radius:10px;color:var(--txt);font:inherit;font-size:20px;padding:0;cursor:pointer}
-.hst b{text-align:center;font-size:19px;font-weight:500;font-stretch:75%}
-.hst1{text-align:center;font-size:19px;font-weight:500;font-stretch:75%}
+.hst b{text-align:center;font-size:19px;font-weight:500}
+.hst1{text-align:center;font-size:19px;font-weight:500}   /* T-R v191: una tipografía, sin la angosta */
 .hprobar{height:44px;background:none;border:1.5px dashed var(--lime);border-radius:10px;color:var(--lime);font:inherit;font-size:16px;font-weight:500;cursor:pointer}
 .hvals{display:flex;flex-direction:column;gap:6px;padding:2px 0 6px 50px}
 .hvg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.hvg button{height:44px;background:none;border:1px solid var(--line2);border-radius:10px;color:var(--txt);font:inherit;font-size:16px;font-weight:500;cursor:pointer}

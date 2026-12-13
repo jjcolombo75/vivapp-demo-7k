@@ -39,7 +39,7 @@
     if (id === 'entrenando') startClock();
     if (id === 'inicio' && typeof semMarcarVisto === 'function') semMarcarVisto();
     if (typeof renderAcc === 'function' && typeof MOM !== 'undefined') { renderAcc(); avisosLater(); }
-    $('.app').dataset.scr = id; if (typeof deudaFranja === 'function') deudaFranja(); if (id === 'hoy' && typeof renderEntHoy === 'function') renderEntHoy(); if (id === 'progreso') renderProg(); if (id === 'social' && typeof muralRender === 'function') muralRender(); if (id === 'socialB' && typeof sbRender === 'function') sbRender(); if (id === 'socialC' && typeof scRender === 'function') scRender(); if (id === 'socialD' && typeof sdRender === 'function') sdRender(); if (id === 'socialE' && typeof seRender === 'function') seRender(); if (id === 'socialF' && typeof sfRender === 'function') sfRender(); if (id === 'socialI' && typeof siRender === 'function') siRender();
+    $('.app').dataset.scr = id; if (typeof fitTit === 'function') requestAnimationFrame(fitTit); if (typeof deudaFranja === 'function') deudaFranja(); if (id === 'hoy' && typeof renderEntHoy === 'function') renderEntHoy(); if (id === 'progreso') renderProg(); if (id === 'social' && typeof muralRender === 'function') muralRender(); if (id === 'socialB' && typeof sbRender === 'function') sbRender(); if (id === 'socialC' && typeof scRender === 'function') scRender(); if (id === 'socialD' && typeof sdRender === 'function') sdRender(); if (id === 'socialE' && typeof seRender === 'function') seRender(); if (id === 'socialF' && typeof sfRender === 'function') sfRender(); if (id === 'socialI' && typeof siRender === 'function') siRender();
   }
   document.addEventListener('click', e => {
     const g = e.target.closest('[data-go]'); if (g) { go(g.dataset.go); return; }
@@ -769,6 +769,18 @@
   // Al cerrar la sesión (R1): la visita de hoy prende una letra solo si es la primera o la segunda de la semana y la palabra no está completa
   function letPromete(){ if (!LET_ON) return false; const prev = WK ? WK.vis - (visHoy ? 1 : 0) : 0; return prev < letTope() && letCuenta(letSemanas()) < 26; }
 
+//#bloque 331
+  // T-R v191 · El título de la pantalla no se corta ("ENTREN…" en el teléfono de Juanjo): si no entra al lado de los íconos, se achica de a 1 px (hasta 22 px), sin puntos suspensivos.
+  // Mide lo que se ve, así cubre otro ancho de pantalla y otra letra si la Archivo no cargó.
+  function fitTit(){
+    document.querySelectorAll('.sechead > .h1, .shbar .shtit').forEach(h => {
+      if (!h.offsetParent || !h.clientWidth) return;
+      h.style.fontSize = ''; let fs = parseFloat(getComputedStyle(h).fontSize) || 30;
+      while (h.scrollWidth > h.clientWidth && fs > 22) { fs -= 1; h.style.fontSize = fs + 'px'; }
+    });
+  }
+  window.addEventListener('resize', () => requestAnimationFrame(fitTit));
+  try { document.fonts.ready.then(() => requestAnimationFrame(fitTit)); } catch (_) {}
 //#bloque 330
   renderEx();
   syncMomPick(); renderAcc(); renderToday(); renderHoy(); renderMuralHome(); avisosLater();

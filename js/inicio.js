@@ -832,14 +832,18 @@
     let R = null; try { R = rutEstado(); } catch (_) {}
     const L = letLun(), lun = diaAtras(L), dom = diaAtras(L - 6), rango = lun.getMonth() === dom.getMonth() ? lun.getDate() + ' al ' + fmtDM(dom) : fmtDM(lun) + ' al ' + fmtDM(dom);
     const prof = R && R.profe, nada = !R || (R.e === 'nada' && !R.ia);
-    const head = sub => '<div class="tsh"><span class="stack" style="gap:3px;min-width:0"><span class="wktit"><span class="sig"><b>Tu</b> <i>semana</i></span></span><span class="tssub">' + sub + '</span></span><button class="link lime vdet" data-vd="sem" aria-label="Ver el detalle de Tu semana">Ver detalle ›</button></div>';
+    // T-R v191 (13/12, curado): el período al lado del título; la firma sale (vive en Rutinas); queda una línea solo si la rutina no es de un profe
+    const head = sub => '<div class="tsh"><span class="wktit"><span class="sig"><b>Tu</b> <i>semana</i></span></span><span class="tsper">' + rango + '</span><button class="link lime vdet" data-vd="sem" aria-label="Ver el detalle de Tu semana, del ' + rango + '">Ver detalle ›</button></div>' + (sub ? '<span class="tssub">' + sub + '</span>' : '');
     if (nada) { c.innerHTML = head(prof ? 'Tu profe: ' + prof : 'Sin rutina todavía') + '<span class="small muted" style="line-height:1.4">' + (prof ? 'Cuando ' + prof + ' te firme la rutina, acá vas a ver qué días hiciste y cuál te toca.' : 'Hoy podés pedirle a un profe en la sala que te muestre por dónde empezar.') + '</span>'; return; }
     const D = tsDias(), toca = D.r.dias[D.toca], tt = diaTxt(toca, D.toca === D.r.next && MOM !== 'despues'), hecho = D.hoyI >= 0 ? D.r.dias[D.hoyI] : null;
-    const sub = (R.ia ? 'Rutina generada con IA' : R.e === 'base' ? 'Rutina de arranque de Viva' : R.e === 'propia' ? 'Armada por vos' : prof && R.firmo === prof ? 'Tu rutina con ' + prof : 'Firmada por ' + R.firmo) + ' · ' + rango;
-    const ch = D.r.dias.map((d, i) => { const z = (() => { try { return zonasDia(d)[0] || ''; } catch (_) { return ''; } })(), st = D.hechos.has(i) ? 'hecho' : i === D.toca ? 'toca' : '';
-      return '<span class="tsch ' + st + '">' + (st === 'hecho' ? '<i aria-hidden="true">✓</i>' : '') + (z || d.n) + '</span>'; }).join('');
-    c.innerHTML = head(sub) + '<span class="tstoca">' + (hecho ? 'Hoy hiciste ' + hecho.n.toLowerCase() + ' ✓ · te toca ' + toca.n.toLowerCase() : 'Te toca: ' + toca.n) + '</span>' +
-      '<span class="tsmeta">' + tt.n + (tt.n === 1 ? ' ejercicio' : ' ejercicios') + ' · ~' + tt.min + ' min</span><div class="tschips" role="img" aria-label="Los días de tu rutina: ' + D.r.dias.map((d, i) => d.n + (D.hechos.has(i) ? ', hecho' : i === D.toca ? ', el que toca' : '')).join('; ') + '.">' + ch + '</div>';
+    const sub = R.ia ? 'Rutina generada con IA' : R.e === 'base' ? 'Rutina de arranque de Viva' : R.e === 'propia' ? 'Armada por vos' : '';
+    const nom = i => typeof diaEtq === 'function' ? diaEtq(D.r, i) : D.r.dias[i].n, meta = tt.n + (tt.n === 1 ? ' ejercicio' : ' ejercicios') + ' · ~' + tt.min + ' min';
+    // un renglón por día, en el orden de la rutina: hecho (✓ magenta), hoy (en negrita, con su línea de datos) y lo que falta (en gris, sin rótulo)
+    const fila = (d, i) => { const hoyH = i === D.hoyI, st = hoyH || D.hechos.has(i) ? 'hecho' : i === D.toca ? (hecho ? 'prox' : 'hoy') : '';
+      const rot = hoyH ? 'Hoy ✓' : st === 'hecho' ? 'Hecho' : st === 'hoy' ? 'Hoy' : st === 'prox' ? 'La próxima' : '';
+      const lee = nom(i) + (hoyH ? ', hecho hoy' : st === 'hecho' ? ', hecho esta semana' : st === 'hoy' ? ', te toca hoy: ' + meta : st === 'prox' ? ', la próxima' : ', todavía no');
+      return '<li class="tsd ' + st + '" aria-label="' + lee + '"><i class="tsm" aria-hidden="true">' + (st === 'hecho' ? '✓' : '') + '</i><span class="tsn">' + nom(i) + (st === 'hoy' ? '<small>' + meta + '</small>' : '') + '</span><span class="tsr" aria-hidden="true">' + rot + '</span></li>'; };
+    c.innerHTML = head(sub) + '<ol class="tslist" aria-label="Los días de tu rutina">' + D.r.dias.map(fila).join('') + '</ol>';
   }
   // ---- La caja de llegada, en la alta (semanas 1 a 8) ----
   function llRender(c, dp){

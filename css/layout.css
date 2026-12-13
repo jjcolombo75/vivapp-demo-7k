@@ -89,7 +89,7 @@
 .app[data-enc="iconos"][data-msj="1"] .encmsj{display:grid}
 .app[data-enc="iconos"] .encmsj::after{content:"";position:absolute;top:9px;right:8px;width:9px;height:9px;border-radius:50%;background:var(--yel);border:2px solid var(--bg)}
 .app[data-enc="iconos"] .sechead,.app[data-enc="iconos"] .shbar{gap:4px}
-.app[data-enc="iconos"] .sechead>.h1,.app[data-enc="iconos"] .shbar .shtit{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.app[data-enc="iconos"] .sechead>.h1,.app[data-enc="iconos"] .shbar .shtit{flex:1;min-width:0;overflow:hidden;text-overflow:clip;white-space:nowrap}   /* T-R v191: sin "…"; fitTit (comun.js) lo achica si no entra */
 .app[data-enc="iconos"] .shbar .cuentac{margin-left:0}
 .app[data-enc="iconos"] .shbar .encic{margin-left:auto}
 /* Social: con los íconos, el "+" deja el encabezado y flota arriba de la barra, a la derecha (lienzo T33); lo mueve el bloque 354 */

@@ -319,6 +319,26 @@
 .tmhit .rtrow span.fut{opacity:.55}
 .tmhit .rtn span{min-height:18px;display:flex;justify-content:center;align-items:center;gap:3px}
 .tstoca{font-size:15px;font-weight:700;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+/* T-R v191 (13/12, curado): TU SEMANA, el período al lado del título y un renglón por día con el mismo nombre que el día */
+.tscard .tsh{align-items:baseline;justify-content:flex-start}
+.tscard .tsh .vdet{margin-left:auto}
+.tsper{font-size:14px;color:var(--muted);white-space:nowrap}
+.tscard .tssub{font-size:13px;color:var(--muted);margin-top:-4px}
+.tscard .tssub:has(+ .small){font-size:15px;color:var(--txt);margin-top:0}   /* sin rutina: es el contenido, no una nota */
+.tslist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.tsd{display:grid;grid-template-columns:22px minmax(0,1fr) auto;column-gap:12px;align-items:center;min-height:36px;padding:4px 0;border-top:1px solid var(--line)}
+.tsd:first-child{border-top:0}
+.tsm{width:20px;height:20px;border-radius:50%;border:1.5px solid #636d80;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:700;color:#fff;box-sizing:border-box}
+.tsd.hecho .tsm{background:var(--dat);border-color:var(--dat)}
+.tsd.hoy .tsm,.tsd.prox .tsm{border:2px solid var(--txt)}
+.app[data-mode="light"] .tsm{border-color:#8a93a3}   /* 3:1 sobre la caja (WCAG 1.4.11), también en el tono oscuro de la marca */
+.tsd.hoy .tsm::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--txt)}
+.tsn{font-size:15px;line-height:1.3;color:var(--muted);min-width:0}
+.tsd.hecho .tsn,.tsd.prox .tsn{color:var(--txt)}
+.tsd.hoy .tsn{font-size:17px;font-weight:700;color:var(--txt)}
+.tsn small{display:block;font-size:13px;font-weight:400;color:var(--muted);margin-top:2px}
+.tsr{font-size:13px;color:var(--muted);white-space:nowrap}
+.tsd.hoy .tsr{color:var(--txt);font-weight:700}
 .tsmeta{font-size:13px;color:var(--muted);margin-top:-4px}
 .tschips{display:flex;gap:6px;flex-wrap:nowrap}
 .tsch{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:3px;min-height:30px;padding:0 4px;border-radius:15px;border:1px solid rgba(255,255,255,.28);font-size:12px;font-weight:700;color:var(--muted);white-space:nowrap;overflow:hidden}

@@ -19,19 +19,19 @@
     </div>
     <!-- T-R v73: "Tu sesión hoy" y "Tu rutina hoy" en una sola tarjeta, debajo de Tu cuerpo hoy: primero el día (partes, cambiar de día, versión corta), después la lista -->
     <!-- T47 (10/12): "Tu rutina hoy" (el día, Cambiar, la firma, el último) y "Tu sesión" (Activación · Fuerza · Cardio, desplegables) -->
+    <!-- T-R v191 (13/12, curado): una sola caja. Arriba el día entero y una línea de datos con Cambiar; después las etapas; al pie, chico, el último y quién ve lo que anotás (la fecha de la firma vive en Rutinas) -->
     <div class="card hrut" id="hRut">
       <div class="between hrcab"><span class="wktit"><span class="sig"><b>Tu</b> <i>rutina hoy</i></span></span></div>
-      <div class="hdrow"><span class="stack" style="gap:2px;min-width:0"><span class="tdname" id="hName"></span><span class="hleg" id="hMeta"></span></span><button class="hcamb" id="hCamb" data-hcambiar="1">Cambiar</button></div>
-      <div class="hleg" id="hFirma"></div>
+      <span class="tdname" id="hName"></span>
+      <div class="hdrow"><span class="hleg" id="hMeta"></span><button class="hcamb" id="hCamb" data-hcambiar="1">Cambiar</button></div>
       <div class="hleg" id="hEst" hidden></div>
-      <div class="hult" id="hUlt" hidden></div>
-    </div>
-    <div class="card hsesn" id="hSes">
-      <span class="wktit"><span class="sig"><b>Tu</b> <i>sesión</i></span></span>
+    <div class="hsesn" id="hSes">
       <p class="hleg" id="hGuia" hidden>Te guiamos en este orden, uno por vez.</p>
       <div id="hEt"></div>
       <div id="hRutAdd"></div>
       <label class="swrow" for="anotarYo" hidden style="padding:8px 0 0;border-top:1px solid var(--line)"><span class="stack" style="gap:2px;flex:1"><span>Prefiero anotar yo</span><span class="small muted">Sin cronómetro: marcás vos las series; el descanso lo arrancás si lo querés.</span></span><input type="checkbox" class="sw" id="anotarYo"></label>
+    </div>
+      <div class="hpie" id="hPie"><div class="hult" id="hUlt" hidden></div><div class="hleg" id="hFirma"></div></div>
     </div>
   </div>
   <div class="accbar hacc"><button class="accbtn go" id="hEmpezar"></button></div>

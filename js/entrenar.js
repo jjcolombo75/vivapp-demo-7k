@@ -666,11 +666,13 @@
     $('#hRut').classList.toggle('sinrut', nada); $('#hSes').hidden = nada;
     $('#hName').textContent = diaEtq(r, r.next);
     $('#hCamb').hidden = ses || nada || r.dias.length < 2;
-    $('#hMeta').innerHTML = nada ? '' : (ses ? 'En curso desde <span class="hv">' + horaIni() + '</span> · ' : '') + '<span class="hv">' + tot + ' min</span>, estimada' + (CORTO ? ' · versión corta' : '');
-    $('#hFirma').innerHTML = nada ? '' : RE.ia ? RL.t : RE.e === 'firmada' ? 'Firmada por <span class="hv">' + RE.firmo + '</span>' + (RE.cuando ? ' el ' + RE.cuando : '') + ' · tu profe ve lo que anotás' : 'Rutina de arranque de Viva · tu profe ve lo que anotás';
+    const nEj = P.fue.length;
+    $('#hMeta').innerHTML = nada ? '' : (ses ? 'En curso desde <span class="hv">' + horaIni() + '</span> · ' : '<span class="hv">' + nEj + '</span>' + (nEj === 1 ? ' ejercicio' : ' ejercicios') + ' · ') + '<span class="hv">' + tot + ' min</span>' + (ses ? '' : ' estimados') + (CORTO ? ' · versión corta' : '');
+    // T-R v191: la firma (quién y cuándo) vive en Rutinas; acá queda, al pie, quién ve lo que anotás (es el aviso de privacidad, no la firma)
+    $('#hFirma').innerHTML = nada ? '' : RE.ia ? RL.t : RE.e === 'firmada' ? '<span class="hv">' + RE.firmo + '</span> ve lo que anotás.' : 'Rutina de arranque de Viva · tu profe ve lo que anotás.';
     $('#hEst').innerHTML = nada ? hoySinRut() : RL.sub; $('#hEst').hidden = !$('#hEst').innerHTML;
     const ab = ULT_AB === 'hoy', det = ab && u ? ultHtml('hoy').replace(/<button class="ultb"[\s\S]*?<\/button>/, '') : '', sub = ab && u ? ultSubio() : '';
-    $('#hUlt').innerHTML = !u || nada ? '' : '<div class="hultr"><span class="hleg">Último: <span class="hd">' + diaCortoDa(u.da) + ' · ' + u.dn + (estuvoDe(u.da) ? ' · ' + estuvoDe(u.da).por + ' estuvo con vos' : '') + '</span></span><button class="hver" type="button" data-ult="hoy" aria-expanded="' + ab + '">' + (ab ? 'Ocultar' : 'Ver') + '</button></div>' + (ab ? (sub ? '<p class="hleg">' + sub + '</p>' : '') + det : '');
+    $('#hUlt').innerHTML = !u || nada ? '' : '<div class="hultr"><span class="hleg">Último: <span class="hv">' + diaCortoDa(u.da) + ' · ' + u.dn + (estuvoDe(u.da) ? ' · ' + estuvoDe(u.da).por + ' estuvo con vos' : '') + '</span></span><button class="hver" type="button" data-ult="hoy" aria-expanded="' + ab + '">' + (ab ? 'Ocultar' : 'Ver') + '</button></div>' + (ab ? (sub ? '<p class="hleg">' + sub + '</p>' : '') + det : '');
     $('#hUlt').hidden = !$('#hUlt').innerHTML;
     $('#hGuia').hidden = !(exArr() && !nada);
     $('#hCuida').hidden = !CUIDA; if (CUIDA) $('#hCuida').textContent = CUIDA === 'Hombro' && PEOR ? 'Hoy tu hombro descansa: sacamos el remo y el jalón y sumamos 8 minutos de cardio.' : CUIDA === 'Hombro' ? 'Hoy cuidamos tu hombro: cambiamos el jalón por remo con apoyo de pecho y la carga no sube.' : CUIDA === 'Otra' ? 'Hoy cuidamos lo que nos contaste: si algo molesta, pará y avisale a tu profe.' : 'Hoy cuidamos ' + zonaTxt(CUIDA) + ': evitamos los ejercicios que la cargan.';
@@ -714,15 +716,15 @@
       et('fue', 'Fuerza', ses ? hF + ' de ' + nF + ' · ~' + (nF - hF) * 8 + ' min' : nF + (nF === 1 ? ' ejercicio' : ' ejercicios') + ' · ~' + nF * 8 + ' min', ses && hF >= nF && nF > 0, fue, 'fue') +
       (carOff ? '' : et('car', 'Cardio', (carOk ? (ses && S.carDesp ? 'anotado después · ' : 'hecho · ') : '') + P.car.min + ' min', carOk, car, 'car'));
   }
-  // Una fila por ejercicio: nombre (una línea), dosis, "La vez pasada" con una cifra por serie, la nota del profe, "Series ⌄" y el círculo de "todas hechas".
+  // Una fila por ejercicio: nombre (una línea) con una flecha chica (tocar el renglón abre las series), dosis, "La vez pasada" en gris, la nota del profe y un solo control, el círculo de "todas hechas" (T-R v191).
   function hoyFila(f, F, i, ses, nuevo, cambiado){
     const kb = kBase(f.k), L = kb ? lib[kb] : null, op = HR === i, hechas = ses ? F.sets.filter(Boolean).length : 0, todas = ses && F.sets.length > 0 && hechas === F.sets.length, vez = vezHoy(f, F), cam = cambiado || f.cambiado;
-    return '<div class="hrep hrw' + (todas ? ' done' : '') + (hoyDesde(f, F, i, ses, nuevo) ? ' condesde' : '') + '"><button class="hrb2" data-hr="' + i + '" aria-expanded="' + op + '"><span class="hrt"><span class="hrnm">' + f.n + '</span><span class="hrser">Series ' + hch(op) + '</span></span>' +
+    return '<div class="hrep hrw' + (todas ? ' done' : '') + '"><button class="hrb2" data-hr="' + i + '" aria-expanded="' + op + '" aria-label="' + f.n + ': ' + (op ? 'cerrar las series' : 'ver las series') + '"><span class="hrt"><span class="hrnm">' + f.n + '</span><span class="hrser" aria-hidden="true">' + hch(op) + '</span></span>' +
       '<span class="hrdos' + (todas ? ' hd' : '') + '">' + (todas ? 'Hecho: ' + dosisHecha(f, F) : dosisHoy(f, F)) + '</span>' +
       (f.cam ? '<span class="hleg rcam">' + f.cam + '</span>' : cam ? '<span class="hleg">Solo por hoy, en lugar de ' + String(cam).toLowerCase() + '</span>' : '') +
       (hechas && !todas ? '<span class="hleg"><span class="hd">' + hechas + ' de ' + F.sets.length + ' series hechas</span></span>' : '') +
-      (vez ? '<span class="hleg">La vez pasada: <span class="hd">' + vez + '</span></span>' : '') + '</button>' +
-      (nuevo ? '' : '<button class="hall" data-hall="' + i + '" aria-pressed="' + todas + '" aria-label="' + f.n + ': todas las series hechas"><i></i></button>') + hoyDesde(f, F, i, ses, nuevo) +
+      (vez ? '<span class="hleg">La vez pasada: ' + vez + '</span>' : '') + '</button>' +
+      (nuevo ? '' : '<button class="hall" data-hall="' + i + '" aria-pressed="' + todas + '" aria-label="' + f.n + ': todas las series hechas"><i></i></button>') +
       notaFila(f) + (op ? hrDet(f, F, i, L, ses) : '') + '</div>';
   }
   // T-R v183 · "Empezar acá" y "Hacer ahora" (decisiones.md 12/12; tanda "Empezar por este"). Adaptar el orden del día no cambia la rutina (10/12).
@@ -732,7 +734,7 @@
     if (nuevo || esMenor() || f.grp) return '';
     if (!ses) return i === 0 ? '' : '<button class="hdesde" data-hdesde="' + i + '" aria-label="Empezar acá: ' + f.n + '">Empezar acá</button>';
     const S = SALA, c = curF(); if (c < 0 || i === c || F.done || F.salteado) return '';
-    return '<button class="hdesde" data-hdesde="' + i + '" aria-label="Hacer ahora: ' + fx(i).n + '">Hacer ahora</button>';
+    return '<button class="hdesde" data-hdesde="' + i + '" aria-label="Hacer ahora: ' + fx(i).n + '">Hacer ahora</button>';   // T-R v191: va adentro del renglón abierto (hrDet), no en la fila
   }
   // Pone el ejercicio x adelante: al principio de la fuerza ('empezar') o antes del que está en curso ('ahora'; si el que está en curso es de un grupo, antes del grupo).
   // Mueve el ejercicio y sus series anotadas juntos (lo que hacía "Otro de tu rutina", data-bcam). Devuelve el lugar nuevo, o -1.
@@ -1769,7 +1771,8 @@
     if (hayProbar) h += '<p class="hleg">La carga, a probar: empezá liviano. La primera vez la elegís de la lista; después, con − y +.</p>';
     if (false) h += '<div class="hprow"><span>Series · descanso</span><span class="sadj"><button class="opt" data-hsr="' + i + ':-1" aria-label="Una serie menos">−</button><b>' + f.sr + '</b><button class="opt" data-hsr="' + i + ':1" aria-label="Una serie más">+</button></span><span class="sadj"><button class="opt" data-hds="' + i + ':-15" aria-label="Menos descanso">−</button><b>' + (f.grp ? (f.descG || 90) : (f.desc != null ? f.desc : 90)) + ' s</b><button class="opt" data-hds="' + i + ':15" aria-label="Más descanso">+</button></span><span class="spgap"></span></div>';
     const cb = '<button class="sacb" data-hpan="como" aria-expanded="' + (HPAN === 'como') + '">Cómo se hace ›</button>', cp = '<button class="sacb" data-hpan="cambiar" aria-expanded="' + (HPAN === 'cambiar') + '">Cambiar por otro</button>';
-    h += nuevo ? '<div class="hacc2"><button class="sacb go" data-hstart="' + i + '">Empezar acá</button>' + cb + '</div><div class="hacc1">' + cp + '</div>' : '<div class="hacc2">' + cb + cp + '</div>';
+    const dz = hoyDesde(f, F, i, ses, nuevo);   // T-R v191: "Empezar acá" / "Hacer ahora", primer botón del renglón abierto (como el del socio nuevo)
+    h += nuevo ? '<div class="hacc2"><button class="sacb go" data-hstart="' + i + '">Empezar acá</button>' + cb + '</div><div class="hacc1">' + cp + '</div>' : (dz ? '<div class="hacc1 hdz">' + dz + '</div>' : '') + '<div class="hacc2">' + cb + cp + '</div>';
     if (HPAN === 'como') h += '<div class="span"><span class="spt">Qué mirar</span><ul class="smira">' + (miraDe(f).length ? miraDe(f) : ['Tu profe te lo muestra en la sala.']).map(x => '<li>' + x + '</li>').join('') + '</ul>' + (men ? '<p class="shint">Tu profe te lo muestra en la sala.</p>' : '') + '<div class="svid"><span class="sfoto">Video de tu profe · muestra</span><svg width="44" height="44" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 8v8l6-4z" fill="currentColor"/></svg><span class="small">' + f.n + ' · 20 s, guardado en el teléfono</span></div>' +
       (L ? '<span class="spt">Qué trabaja</span><div class="smus"><svg class="bmap" viewBox="0 0 160 150" role="img" aria-label="Músculos que trabaja" data-mini="1" data-hoy="' + L.mus.join(',') + '" data-rec="' + L.sec.join(',') + '">' + bmapSvg(L.mus, L.sec, []) + '</svg><div class="stack" style="gap:6px"><span><b>Principal:</b> ' + L.mus.map(k => musName[k]).join(' · ') + '</span>' + (L.sec.length ? '<span class="muted">También: ' + L.sec.map(k => musName[k]).join(' · ') + '</span>' : '') + '<button class="link lime hcver" data-vercuerpo="ficha" data-tipo="mus" data-titulo="' + f.n + '" data-hoy="' + L.mus.join(',') + '" data-rec="' + L.sec.join(',') + '">Ver</button></div></div>' : '') + (bibFichaId(f) ? '<button class="link lime" data-bibficha="' + bibFichaId(f) + '">Ver la ficha completa ›</button>' : '') + '</div>';
     if (HPAN === 'cambiar') { const al = (f.alt || []).map((a, x) => '<button class="scmb" data-halt="' + i + ':' + x + '"><b>' + a.n + '</b><span>Usar hoy · mismas series y repeticiones, la carga a probar</span></button>').join('');
