@@ -2319,8 +2319,8 @@
 //#bloque 312
   // ===== T18 · Llamar a mi profe (docs/tickets/T18-llamar-a-mi-profe.md) =====
   // Un botón con palabra: en la sesión es el tercer botón de la caja ("Profe"); en Hoy, flotante, con la sesión abierta o la sala (no depende de la entrada: llega con 3 a 27 h de atraso).
-  // T36 · tanda 3 (filas 32 a 34): el pedido les llega a los profes que están en la sala, en su tablet (dato de Viva Gestión); recepción no,
-  // tampoco "Necesito ayuda ya" (Juanjo, 1/12). El socio lee a quién le llegó, con su cara, y quién lo tomó; si nadie, lo dice. Nunca minutos.
+  // T36 · tanda 3 (filas 32 a 34): el pedido les llega a los profes que están en la sala, en su tablet (dato de Viva Gestión); recepción no.
+  // "Necesito ayuda ya" les llega a los profes de la sala y también a recepción (Juanjo, 13/12; reemplaza la del 1/12; recepción no tiene pantalla en el prototipo: es de Viva Gestión). El socio lee a quién le llegó, con su cara, y quién lo tomó; si nadie, lo dice. Nunca minutos.
   // Sin el dato de quién está en la sala, no se afirma ningún aviso: dice dónde encontrar a un profe. El estado vive en el botón y en la caja.
   var PF = null, PF_RESP = 'tomado';
   var PF_MOT = [['mirar', '¿Me mirás?', 'Que te mire cómo lo hacés'], ['busco', 'No encuentro algo', 'Una máquina, un accesorio'], ['anda', 'No funciona', 'Una máquina o un accesorio que no anda'], ['molesta', 'Me molesta', 'Algo duele o molesta']];
@@ -2359,7 +2359,7 @@
     $('#salaSheetIn').innerHTML = '<span class="h2">Llamar a un profe</span>' +
       '<span class="small muted">Le llega a quienes están en la sala ahora</span><span class="caras">' + L.map(p => '<span class="carai">' + caraHtml(p.n) + p.n + '</span>').join('') + '</span>' +
       PF_MOT.map(m => '<button class="scmb" data-pfm="' + m[0] + '"><b>' + m[1] + '</b><span>' + m[2] + '</span></button>').join('') +
-      '<button class="pfemerg" data-pfm="emerg"><b>Necesito ayuda ya</b><span>Dolor de pecho, mareo o falta de aire: pará y avisá ya. Les llega a los profes de la sala.</span></button>' +
+      '<button class="pfemerg" data-pfm="emerg"><b>Necesito ayuda ya</b><span>Dolor de pecho, mareo o falta de aire: pará y avisá ya. Les llega a los profes de la sala y a recepción.</span></button>' +
       '<span class="small muted pfsim">En la demo, la respuesta de los profes es simulada.</span>' +
       '<button class="btn ghost" data-close>Ahora no</button>';
     $('#salaSheet').hidden = false;
@@ -2370,9 +2370,9 @@
     $('#salaSheet').hidden = false;
   }
   function pfEmergHoja(){
-    $('#salaSheetIn').innerHTML = '<div class="pfem pfest" id="pfemAlert" role="alert" tabindex="-1"><span class="h2">' + (PF.quien ? 'Lo tomó ' + PF.quien : 'Le llegó a los profes de la sala') + '</span>' +
+    $('#salaSheetIn').innerHTML = '<div class="pfem pfest" id="pfemAlert" role="alert" tabindex="-1"><span class="h2">' + (PF.quien ? 'Lo tomó ' + PF.quien : 'Le llegó a los profes y a recepción') + '</span>' +
       '<span class="caras">' + (PF.quien ? [PF.quien] : PF.a.map(p => p.n)).map(n => '<span class="carai">' + caraHtml(n) + n + '</span>').join('') + '</span>' +
-      '<span>' + (PF.quien ? PF.quien + ' va para donde estás' : 'Le llegó a ' + nombresY(PF.a) + ', en su tablet') + (pfEnSesion() ? '. Tu sesión quedó en pausa' : '') + '.</span>' +
+      '<span>' + (PF.quien ? PF.quien + ' va para donde estás' : 'Le llegó a ' + nombresY(PF.a) + ', en su tablet, y a recepción') + (pfEnSesion() ? '. Tu sesión quedó en pausa' : '') + '.</span>' +
       '<p>Con dolor de pecho, mareo o falta de aire: pará y avisá ya a quien tengas cerca.</p></div>' +
       '<button class="btn" data-pfx="bien">Ya estoy bien</button><button class="link" data-pfx="cancel" style="min-height:44px">Fue sin querer</button>';
     $('#salaSheet').hidden = false; { const a = $('#pfemAlert'); if (a) a.focus(); }   // T38: foco al abrir (el aviso se lee y la hoja no se pierde)
@@ -2692,6 +2692,18 @@
   function camGuardar(){ try { if (typeof USO !== 'undefined' && USO.on && typeof usoGuardar === 'function') usoGuardar(); } catch (e) {} }
 
   // ---- Rutinas: el día abierto, con "Cambiar este día" ----
+  // El esquema que la sesión hace, dicho igual en Rutinas (T-R v190, 13/12; misma fuente: VARIANTES, como varOverlay): pirámide y drop set.
+  // Devuelve null si el ejercicio es de series simples (ahí vale "3 × 12 · 42,5 kg") y, si no, la línea y las repeticiones en texto.
+  function rutEsq(dk, f){
+    const v = nvVer('variantes') && (VARIANTES[dk] || {})[f.k]; if (!v || f.seg) return null;
+    const n = f.sr, at = (a, j) => a[Math.min(j, a.length - 1)], kgs = v.kgs ? Array.from({ length:n }, (_, j) => at(v.kgs, j)) : null;
+    const reps = v.repsS ? Array.from({ length:n }, (_, j) => at(v.repsS, j)) : null, piram = !!(kgs && kgs.some(x => x !== kgs[0])), drop = v.esq === 'drop' && v.drop;
+    if (!piram && !drop) return null;
+    const rt = reps ? reps.join(' · ') : String(v.rep != null ? v.rep : f.rep), ser = n + (n === 1 ? ' serie' : ' series');
+    if (drop) return { txt:ser + ' · ' + rt + ' reps · ' + fmtKg(f.kg != null ? f.kg : v.kg) + ' kg · última, drop set: ' + [f.kg != null ? f.kg : v.kg].concat(v.drop).map(fmtKg).join(' → ') + ' kg', reps:rt };
+    const mn = Math.min.apply(null, kgs), mx = Math.max.apply(null, kgs), baja = kgs[kgs.length - 1] < kgs[0];
+    return { txt:ser + ' · ' + (baja ? 'pirámide inversa de ' + fmtKg(mx) + ' a ' + fmtKg(mn) : 'pirámide de ' + fmtKg(mn) + ' a ' + fmtKg(mx)) + ' kg · ' + (reps ? rt : rt + ' reps'), reps:rt };
+  }
   const rutDetalle0 = rutDetalle;
   rutDetalle = function(rid, i){
     const r = rutinas[rid], RE = rutEstado(rid), puede = camPuede() && rid === actual && (RE.e === 'firmada' || RE.e === 'propia') && !RE.ia;
@@ -2700,10 +2712,10 @@
     let h = '<div class="rdet"><span class="rdt">' + d.n + '</span>';
     if (!L.length) h += '<span class="small muted">Todavía no tiene ejercicios.</span>';
     h += L.map((f, x) => {
-      const dos = f.sr + ' × ' + (f.obj === 'rango' && f.rango ? f.rango.join('–') : f.rep) + (f.seg ? ' s' : '') + (f.kg != null && !f.seg ? ' · ' + fmtKg(f.kg) + ' kg' : '');
+      const esq = rutEsq(d.k, f), dos = esq ? esq.txt : f.sr + ' × ' + (f.obj === 'rango' && f.rango ? f.rango.join('–') : f.rep) + (f.seg ? ' s' : '') + (f.kg != null && !f.seg ? ' · ' + fmtKg(f.kg) + ' kg' : '');
       let o = '<div class="rdex' + (ed ? ' rded' : '') + '"><span class="rdn rdn2"><b>' + f.n + '</b><span class="small muted">' + dos + '</span>' + (f.cam ? '<span class="hleg rcam">' + f.cam + '</span>' : '') + '</span>';
       if (ed) o += '<span class="rcrow"><span class="rclb">Series</span><span class="sadj"><button class="opt" data-rsr="' + x + ':-1" aria-label="Una serie menos en ' + f.n + '">−</button><b>' + f.sr + '</b><button class="opt" data-rsr="' + x + ':1" aria-label="Una serie más en ' + f.n + '">+</button></span></span>' +
-        '<span class="rcrow"><span class="rclb">' + (f.seg ? 'Segundos' : 'Repeticiones') + '</span><span class="sadj"><button class="opt" data-rrp="' + x + ':-1" aria-label="Menos ' + (f.seg ? 'segundos' : 'repeticiones') + ' en ' + f.n + '">−</button><b>' + f.rep + '</b><button class="opt" data-rrp="' + x + ':1" aria-label="Más ' + (f.seg ? 'segundos' : 'repeticiones') + ' en ' + f.n + '">+</button></span></span>' +
+        (esq ? '<span class="rcrow"><span class="rclb">Repeticiones</span><b class="rcesq">' + esq.reps + '</b></span>' : '<span class="rcrow"><span class="rclb">' + (f.seg ? 'Segundos' : 'Repeticiones') + '</span><span class="sadj"><button class="opt" data-rrp="' + x + ':-1" aria-label="Menos ' + (f.seg ? 'segundos' : 'repeticiones') + ' en ' + f.n + '">−</button><b>' + f.rep + '</b><button class="opt" data-rrp="' + x + ':1" aria-label="Más ' + (f.seg ? 'segundos' : 'repeticiones') + ' en ' + f.n + '">+</button></span></span>') +
         '<span class="rcbt"><button class="btn ghost sm" data-rsw="' + x + '">Cambiar</button><button class="btn ghost sm" data-rq="' + x + '">Sacar</button></span>';
       return o + '</div>'; }).join('');
     if (ed) h += '<button class="link lime rcadd" data-radd="1">+ Agregar un ejercicio</button><span class="small muted">' + (pro ? 'Es tu rutina: la armaste vos, sin validar por un profe.' : 'Lo que cambies queda marcado con la fecha, sin validar, y ' + pN() + ' lo ve en su app.') + '</span><button class="btn sm" data-red="">Listo</button>';

@@ -508,7 +508,7 @@
     try { const s = $('#salaSheetIn'), t = s.querySelector('.h2');
       s.querySelectorAll('.caras, .pfsim').forEach(x => x.remove());
       Array.prototype.forEach.call(s.querySelectorAll('.small.muted'), x => { if (/Le llega a quienes/.test(x.textContent)) x.remove(); });
-      Array.prototype.forEach.call(s.querySelectorAll('.pfemerg span'), x => { x.textContent = x.textContent.replace(' Les llega a los profes de la sala.', ' Avisale a quien tengas cerca.'); });
+      Array.prototype.forEach.call(s.querySelectorAll('.pfemerg span'), x => { x.textContent = x.textContent.replace(' Les llega a los profes de la sala y a recepción.', ' Avisale a quien tengas cerca.'); });
       if (t && !s.querySelector('.usopf')) t.insertAdjacentHTML('afterend', '<p class="usopf" role="note">' + USO_PF_AV + '</p>'); } catch (_) {}
     return r;
   };
