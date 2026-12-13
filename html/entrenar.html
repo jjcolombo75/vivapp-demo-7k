@@ -60,9 +60,10 @@
   <div class="body" style="padding-top:28px">
     <h1 class="h1">Entrenar</h1>
     <div class="tabs t3" role="tablist" aria-label="Entrenar"><button role="tab" aria-selected="false" data-go="hoy">Hoy</button><button role="tab" aria-selected="true">Rutinas</button><button role="tab" aria-selected="false" data-go="progreso">Progreso</button></div>
-    <div class="tabs" role="tablist">
+    <div class="tabs" role="tablist" id="segRut" aria-label="Rutinas">
       <button role="tab" aria-selected="true" data-tab="act">Activas</button>
       <button role="tab" aria-selected="false" data-tab="hist">Historial</button>
+      <button role="tab" aria-selected="false" data-tab="bib" id="tabBib" hidden>Biblioteca</button>
     </div>
 
     <div class="stack" id="tab-act" style="gap:12px">
@@ -84,6 +85,9 @@
       <div><span class="stack" style="gap:2px;flex:1"><span style="font-weight:700">Fuerza base · 3 días</span><span class="small muted">Prof. Lucas · jun a ago</span></span><span class="small muted">Finalizada</span></div>
       <div><span class="stack" style="gap:2px;flex:1"><span style="font-weight:700">Adaptación · 3 días</span><span class="small muted">Prof. Carla · abr a may</span></span><span class="small muted">Finalizada</span></div>
     </div>
+
+    <!-- T-R v189 (13/12): el tercer segmento, la biblioteca de Viva (bibnav.js, modo 'pag'); solo habitual y avanzado -->
+    <div class="stack" id="tab-bib" hidden><div class="stack bibpag" id="bibPag" style="gap:12px"></div></div>
 
     <!-- T37 (fila 44): sin "Generar rutina con IA" en el beta. La pantalla #ia queda para la captación (Probá primero). -->
   </div>

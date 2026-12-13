@@ -229,7 +229,7 @@
   U.val = U.val || { cam: {}, propia: null, hablar: null }; U.ped = U.ped || {};
   function yoN() { var p = a.persona(T2.S.persona); return p ? p.nombre : 'Tu profe'; }
   function camPend() { var so = U.socio; return so && so.cambios ? so.cambios.filter(function (c) { return !c.val && !U.val.cam[c.id]; }) : []; }
-  function propPend() { var p = U.socio && U.socio.propia; return p && !p.val && !(U.val.propia && U.val.propia.de >= p.en) ? p : null; }
+  function propPend() { var p = U.socio && U.socio.propia; return p && !p.val && !(U.val.propia && U.val.propia.de >= (p.mod || p.en)) ? p : null; }   // T-R v189 (12b): se valida contra el último cambio (mod), no contra cuándo se armó (en)
   function camFecha(t) { return t ? a.fch(new Date(t).toISOString().slice(0, 10)) : ''; }
   // Los pedidos que trajo su app, en el Buzón (uno por pedido; su estado acá se guarda en este equipo)
   var RESP = { sigue_igual: 'Sigue igual: te cuento por qué', lo_vemos_en_la_sala: 'Lo vemos en tu próxima visita', cambie_la_rutina: 'Te cambié la rutina', si_dale: 'Sí, dale', mejor_no: 'Mejor no: te cuento por qué', no_sigue: 'No sigue en el gimnasio' };
@@ -280,7 +280,7 @@
   a.A.t52Val = function () {
     var t = Date.now(), n = 0;
     camPend().forEach(function (c) { U.val.cam[c.id] = { por: yoN(), en: t }; n++; });
-    var pp = propPend(); if (pp) U.val.propia = { por: yoN(), en: t, de: pp.en };
+    var pp = propPend(); if (pp) U.val.propia = { por: yoN(), en: t, de: pp.mod || pp.en };
     guardarLS(); mandarSolo(pp ? 'Validaste la rutina que armó.' : n === 1 ? 'Validaste su cambio.' : 'Validaste sus ' + n + ' cambios.');
   };
   a.A.t52Hab = function () { U.val.hablar = { por: yoN(), en: Date.now() }; guardarLS(); mandarSolo('Le avisa que lo ven en la sala.'); };

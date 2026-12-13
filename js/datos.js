@@ -59,7 +59,7 @@
       const r = rutinas[rid], cur = rid === actual;
       // T37 (fila 43): la rutina dice quién la firmó y cuándo, su semana y su vencimiento, con el mismo estado que Hoy (rutEstado / rutLinea, R5)
       let RE = null, RL = null; try { RE = rutEstado(rid); RL = rutLinea(rid); } catch (_) {}
-      if (RE && r.tipo === 'profe' && RE.e === 'nada') return '<div class="card rut"><span class="h2">' + RL.t + '</span><span class="small muted" style="line-height:1.45">' + RL.sub + '</span></div>';
+      if (RE && r.tipo === 'profe' && RE.e === 'nada') return '<div class="card rut"><span class="h2">' + RL.t + '</span><span class="small muted" style="line-height:1.45">' + RL.sub + '</span>' + (typeof camPuede === 'function' && EXP === 'avanzado' && camPuede() ? '<button class="btn ghost sm" data-hrut="armar">Armar la mía</button>' : '') + '</div>';
       const venc = !!(RE && RE.vencida), subR = RE && (r.tipo === 'profe' || r.tipo === 'propia') ? (RE.e === 'firmada' ? (venc ? RL.sub : 'Semana ' + RE.sem + ' de ' + PLAN_SEM + ' · vence el ' + RE.vence) : RL.sub) : r.sub;
       const head = r.tipo === 'profe' || r.tipo === 'propia'
         ? '<span class="stack" style="gap:0;flex:1"><span style="font-size:14px;font-weight:700">' + (RL ? RL.t : '') + '</span></span>'
@@ -67,7 +67,7 @@
       const days = r.dias.map((d, i) => {
         const st = i < r.next ? 'done' : i === r.next ? (cur ? 'today' : 'nextd') : '';
         const lab = i < r.next ? 'Hecho' : i === r.next ? (cur ? 'Hoy' : 'Sigue') : d.lbl;
-        return '<button class="day ' + st + (RUT_VER === rid + ':' + i ? ' sel' : '') + '" data-ver="' + rid + ':' + i + '" aria-expanded="' + (RUT_VER === rid + ':' + i) + '" aria-label="' + d.n + '"><b>' + diaChip(d) + '</b><span>' + lab + '</span></button>';
+        return '<button class="day ' + st + (RUT_VER === rid + ':' + i ? ' sel' : '') + '" data-ver="' + rid + ':' + i + '" aria-expanded="' + (RUT_VER === rid + ':' + i) + '" aria-label="' + d.n + '"><b>' + d.n + '</b><span>' + lab + '</span></button>';
       }).join('');
       return '<div class="card rut' + (cur ? ' cur' : '') + '">' +
         '<div style="display:flex;align-items:center;gap:10px">' + head + (venc ? '<span class="pill gris">VENCIDA</span>' : typeof camPill === 'function' && camPill(rid, cur) ? camPill(rid, cur) : cur ? '<span class="pill">EN CURSO</span>' : '<span class="pill gris">ACTIVA</span>') + '</div>' +

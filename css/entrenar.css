@@ -659,3 +659,21 @@ img.bibimg{object-fit:cover}
 .bibq{min-height:48px;padding:0 14px;border-radius:14px;font-size:16px}
 .rcgr.bibfil{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -18px;padding:0 18px}.rcgr.bibfil .opt{flex:0 0 auto;white-space:nowrap}
 .bibimg.big{aspect-ratio:1/1;max-width:280px;align-self:center}
+/* T-R v189 (13/12) · Biblioteca del socio: el tercer segmento de Rutinas (bibnav.js, modo "pag"). Grilla de 3 × 3 por músculo, dos columnas por equipo, "Sumar a mi rutina" */
+.bibpag{margin-top:2px}
+.bibintro{margin:0;line-height:1.4}
+.bibgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.bibg{display:flex;flex-direction:column;align-items:center;gap:1px;padding:4px 4px 7px;border-radius:14px;border:1px solid var(--line2);background:var(--panel);color:var(--txt);font:inherit;cursor:pointer;min-width:0}
+.bibg b{font-size:13.5px;line-height:1.2;max-width:100%;overflow-wrap:anywhere}.bibg span{font-size:11.5px;color:var(--muted);line-height:1.2}
+.bibpic{display:block;width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:10px;background:var(--panel2)}
+.bibg .bibpic{max-width:68px}
+.bibeq2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.bibeqb{display:flex;align-items:center;gap:10px;min-height:48px;padding:3px 8px 3px 3px;border-radius:14px;border:1px solid var(--line2);background:var(--panel);color:var(--txt);font:inherit;text-align:left;cursor:pointer;min-width:0}
+.bibeqb .bibpic{width:42px;flex:0 0 42px}.bibeqb .bibrt b{font-size:14px;line-height:1.15}.bibeqb .bibrt>span{font-size:12px}
+.bibeqb.ancho{grid-column:1/-1;width:100%}
+img.bibimg.port,img.bibpic{object-fit:contain;padding:2px}
+.bibimg.big.port{object-fit:contain}
+.bibsum{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.bibsum .btn{width:100%}
+.bibsy{font-size:14px;color:var(--txt)}
+.app .day b{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
