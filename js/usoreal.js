@@ -226,7 +226,7 @@
     const app = $('.app'), b = document.createElement('button');
     b.className = 'usoanot'; b.id = 'usoAnotar'; b.type = 'button'; b.textContent = 'Anotar'; b.hidden = true; b.setAttribute('aria-label', 'Anotar algo para la bitácora de la prueba');
     app.appendChild(b); b.addEventListener('click', usoAnotarAbrir);
-    const sh = document.createElement('div'); sh.className = 'sheet'; sh.id = 'usoSheet'; sh.hidden = true; sh.style.zIndex = 30; sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-labelledby', 'usoT');
+    const sh = document.createElement('div'); sh.className = 'sheet'; sh.id = 'usoSheet'; sh.hidden = true; sh.style.zIndex = 30; sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-modal', 'true'); sh.setAttribute('aria-labelledby', 'usoT');
     sh.innerHTML = '<div class="sheetin" id="usoIn"></div>'; $('#arrSheet').parentNode.appendChild(sh);
     document.addEventListener('click', e => { if (!USO.on || !e.target.closest('[data-usoanot]')) return; const s2 = $('#salaSheet'); if (s2) s2.hidden = true; usoAnotarAbrir(); });   // T-R v178 (6): "Anotar" desde Más, en la sesión
     sh.addEventListener('click', e => { if (USO_NOM_PIDE) { if (e.target.closest('[data-usonom]')) usoNombreGuardar(); return; } if (e.target === sh || e.target.closest('[data-usox]')) { sh.hidden = true; USO_PEND = null; return; } const c = e.target.closest('[data-usocal]'); if (c) usoAnotar(c.dataset.usocal); });

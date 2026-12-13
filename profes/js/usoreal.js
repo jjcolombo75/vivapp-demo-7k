@@ -11,7 +11,14 @@
   // T-R v182 (ítem 1, el profe referente): el socio de prueba se llama como quiera quien prueba. Por defecto, Juanjo Colombo. Vive en este equipo (U.nom).
   function NOM() { return (U.on && U.nom) || 'Juanjo'; }
   function limpio(t) { return String(t || '').replace(/[<>&"'`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 20); }
-  function poneNombre() { var s = a.socio(JID); if (!s) return; var n = NOM(); s.nombre = n; s.apellido = n === 'Juanjo' ? 'Colombo' : ''; }
+  function poneNombre() { var s = a.socio(JID); if (!s) return; var n = NOM(); s.nombre = n; s.apellido = n === 'Juanjo' ? 'Colombo' : ''; poneYo(); }
+  // T-R v187 (ítem 1): en Uso real, el profe que prueba (el que entró en este equipo) se llama como el apodo de "¿Cómo te llamamos?" y firma con él, en las dos apps. Los otros profes siguen con su nombre.
+  var ORIG = {};
+  function poneYo() {
+    if (U.on && U.nom && T2.S && T2.S.persona) U.yo = T2.S.persona;
+    Object.keys(ORIG).forEach(function (id) { var p = a.persona(id); if (p && !(U.on && U.nom && U.yo === id)) { p.nombre = ORIG[id][0]; p.apellido = ORIG[id][1]; delete ORIG[id]; } });
+    if (U.on && U.nom && U.yo) { var p = a.persona(U.yo); if (p) { if (!ORIG[U.yo]) ORIG[U.yo] = [p.nombre, p.apellido]; p.nombre = U.nom; p.apellido = ''; } }
+  }
   function guardarLS() { try { localStorage.setItem(LS, JSON.stringify(U)); } catch (e) {} }
   function J() { return a.socio(JID); }
   function D() { return T2.D; }
@@ -100,14 +107,14 @@
     var r = firmarOk(d, b);
     if (esJ) {
       tomar(); var P = paquete();
-      if (P) copiar(enlace(P), function () { a.toast('Firmada. El enlace quedó copiado: pegalo en la app del socio.'); }, function () { a.toast('Firmada. Tocá “Mandarle la rutina”, acá abajo, para llevarla a la app del socio.'); });
+      if (P) copiar(enlace(P), function () { T2.copiado = true; a.toast('Firmada. El enlace quedó copiado: pegalo en la app del socio.'); }, function () { T2.copiado = false; a.toast('Firmada. Tocá “Mandarle la rutina”, acá abajo, para llevarla a la app del socio.'); });
     }
     return r;
   };
 
   // ---------- Lo del socio: su app copia un enlace con lo que hizo ----------
   function recibir(o) {
-    if (!o || o.t !== 'socio' || o.socio !== JID) return 'Eso no es lo de la app de ' + NOM() + '. Copialo de nuevo desde su app: Demo · Herramientas · Uso real · Copiar para el profe.';
+    if (!o || o.t !== 'socio' || o.socio !== JID) return 'Eso no es lo de la app de ' + NOM() + '. Copialo de nuevo desde su app: al cerrar la sesión, tocá “Copiar para el profe”.';
     U.socio = { perfil: o.perfil || null, onboardingEn: o.onboardingEn || null, entradas: o.entradas || [], sesiones: o.sesiones || [], copiado: o.copiado || null };
     guardarLS(); poner(); a.render();
     return 'Listo: ' + o.sesiones.length + (o.sesiones.length === 1 ? ' sesión' : ' sesiones') + ' y ' + (o.entradas || []).length + (o.entradas && o.entradas.length === 1 ? ' entrada' : ' entradas') + ' de ' + NOM() + '.';
@@ -130,7 +137,7 @@
       if (r) o += '<div class="fl"><button class="btn pri" data-a="uCopiar">Copiar para la app del socio</button></div>';
       o += '<span class="lbl">Lo de su app</span><p>' + (so ? (so.sesiones.length + (so.sesiones.length === 1 ? ' sesión' : ' sesiones') + ' y ' + so.entradas.length + (so.entradas.length === 1 ? ' entrada' : ' entradas') + (so.copiado ? ', copiadas el ' + a.fch(so.copiado.slice(0, 10)) : '') + '.') : 'Todavía nada.') + ' En su app: Demo · Uso real · Copiar para el profe.</p>';
       o += '<div class="fl"><button class="btn" data-a="uPegar">Pegar lo del socio</button></div>';
-      if (PEGA.abierto) o += '<textarea id="uTxt" rows="3" aria-label="El enlace que copió su app" placeholder="Pegá acá el enlace que copió su app"></textarea><div class="fl"><button class="btn pri" data-a="uTomar">Tomar</button></div>';
+      if (PEGA.abierto) o += '<textarea id="uTxt" rows="3" aria-label="El enlace que copió su app" placeholder="Pegá acá el enlace que copió su app"></textarea><div class="fl"><button class="btn pri" data-a="uTomar">Usar el enlace</button></div>';
       if (PEGA.msg) o += '<p role="status">' + h(PEGA.msg) + '</p>';
       o += '<span class="lbl">Borrar</span><div class="fl"><button class="btn" data-a="uBorrar">Borrar lo guardado en este equipo</button></div>';
     }
@@ -155,7 +162,7 @@
   AD.uTomar = function () { var o = decodificar(($('#uTxt') || {}).value); PEGA.msg = o ? recibir(o) : 'No es un enlace de la app del socio.'; if (o) PEGA.abierto = false; a.pintarDemo(); };
   AD.uBorrar = function (d, b) {
     if (!confirmar(b)) return true;
-    try { localStorage.removeItem(LS); } catch (e) {} U = {}; PEGA = { abierto: false, msg: 'Borrado. La demo vuelve a ser la de siempre.' };
+    try { localStorage.removeItem(LS); } catch (e) {} U = {}; poneYo(); PEGA = { abierto: false, msg: 'Borrado. La demo vuelve a ser la de siempre.' };
     a.AD.dReset(); a.render(); return true;
   };
   function confirmar(b) {   // dos toques: el primero pide confirmación en el mismo botón (sin ventanas del navegador)
@@ -170,10 +177,10 @@
   T2.alumnoPrueba = function (s) {
     if (!U.on || s.socioEvoId !== JID) return '';
     var r = a.rutFirmada(s), so = U.socio, ult = so && so.sesiones && so.sesiones.length ? so.sesiones.slice().sort(function (x, y) { return x.fecha < y.fecha ? 1 : -1; })[0] : null;
-    var n = h(NOM()), o = '<div class="caja prueba"><span class="lbl">Prueba con ' + n + ' · sin servidor</span><p class="fuente">Si la app del socio está en este mismo teléfono, el enlace queda copiado: pegalo allá, en Demo · Herramientas · Uso real · Recibir rutina · Pegar.</p>';
+    var n = h(NOM()), o = '<div class="caja prueba"><span class="lbl">Prueba con ' + n + ' · sin servidor</span><p class="fuente">Si la app del socio está en este mismo teléfono, el enlace queda copiado: abrí una pestaña nueva del navegador y pegalo en la barra de direcciones.</p>';
     o += '<div class="pf"><span class="ft"><b>Su rutina, para su app</b><span>' + (r ? 'Firmada por ' + h(a.nom(a.persona(r.personaId))) + ' el ' + a.fch(r.fecha) + '. Le llega como un enlace por WhatsApp.' : 'Todavía no le firmaste una rutina.') + '</span></span>' + (r ? '<button class="btn pri" data-a="uMandar">Mandarle la rutina</button>' : '') + '</div>';
     o += '<div class="pf"><span class="ft"><b>Lo que hizo, desde su app</b><span>' + (so ? so.sesiones.length + (so.sesiones.length === 1 ? ' sesión' : ' sesiones') + (ult ? ', la última el ' + a.fch(ult.fecha) : '') + (so.copiado ? ' · te lo mandó el ' + a.fch(so.copiado.slice(0, 10)) + ' a las ' + so.copiado.slice(11, 16) : '') : 'Todavía nada. Cuando ' + n + ' te mande su enlace, copialo y tocá Pegar.') + '</span></span><button class="btn" data-a="uPegarF">Pegar lo que te mandó</button></div>';
-    if (PF.abierto) o += '<textarea id="uTxtF" rows="3" aria-label="El enlace que te mandó ' + n + '" placeholder="Pegá acá el enlace que te mandó ' + n + '"></textarea><button class="btn pri" data-a="uTomarF">Tomar</button>';
+    if (PF.abierto) o += '<textarea id="uTxtF" rows="3" aria-label="El enlace que te mandó ' + n + '" placeholder="Pegá acá el enlace que te mandó ' + n + '"></textarea><button class="btn pri" data-a="uTomarF">Usar el enlace</button>';
     if (PF.msg) o += '<p role="status" class="fuente">' + h(PF.msg) + '</p>';
     return o + '</div>';
   };
@@ -209,7 +216,7 @@
     U.nom = limpio((document.getElementById('uNomIn') || {}).value) || 'Juanjo'; PIDE = false; guardarLS(); poneNombre();
     document.getElementById('uNom').hidden = true; a.toast('Listo, ' + U.nom); a.render();
   }
-  setInterval(function () { if (U.on && !U.nom && !PIDE && T2.S && T2.S.persona) pedirNombre(); }, 400);
+  setInterval(function () { if (U.on && !U.nom && !PIDE && T2.S && T2.S.persona) pedirNombre(); if (U.on && U.nom && T2.S && T2.S.persona && U.yo !== T2.S.persona) { poneYo(); guardarLS(); a.render(); } }, 400);
   window.VPuso = { U: function () { return U; }, paquete: paquete, codificar: codificar, decodificar: decodificar, recibir: recibir };   // para las pruebas
 
   poner(); a.render();
@@ -395,7 +402,7 @@
     if (D.rutinas.some(function (r) { return r.socioEvoId === JID && r.estado === 'firmada' && r.fecha === hoy && r.firmadaEn >= T0; })) hecha('rutina');
     if (D.pedidos.some(function (p) { return p.tipo === 'mensaje' && p.estado === 'cerrado' && p.cerradoEn >= T0; })) hecha('mensaje');
     if (D.pedidos.some(function (p) { return (p.tipo === 'llamado' || p.tipo === 'ayuda_ya') && p.tomadoEn && p.tomadoEn >= T0; })) hecha('llamado');
-    if (nuevo) { guardar(); a.toast('Tarea hecha. Si querés, contá qué te pareció en "Tu opinión".'); pintarBoton(); }
+    if (nuevo) { guardar(); a.toast('Tarea hecha.' + (nuevo === 'rutina' ? (T2.copiado ? ' El enlace de la rutina quedó copiado: pegalo en la app del socio.' : ' Para llevarla a la app del socio, tocá “Mandarle la rutina”.') : '') + ' Si querés, contá qué te pareció en "Tu opinión".'); pintarBoton(); }
   }
 
   // ---- El botón: en el menú, arriba de Demo; en la entrada, chico y abajo a la derecha ----

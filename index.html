@@ -3,13 +3,13 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap">
-<link rel="stylesheet" href="css/base.css?v=187">
-<link rel="stylesheet" href="css/marca.css?v=187">
-<link rel="stylesheet" href="css/inicio.css?v=187">
-<link rel="stylesheet" href="css/entrenar.css?v=187">
-<link rel="stylesheet" href="css/fondos.css?v=187">
-<link rel="stylesheet" href="css/sistema.css?v=187">
-<link rel="stylesheet" href="css/layout.css?v=187">
+<link rel="stylesheet" href="css/base.css?v=188">
+<link rel="stylesheet" href="css/marca.css?v=188">
+<link rel="stylesheet" href="css/inicio.css?v=188">
+<link rel="stylesheet" href="css/entrenar.css?v=188">
+<link rel="stylesheet" href="css/fondos.css?v=188">
+<link rel="stylesheet" href="css/sistema.css?v=188">
+<link rel="stylesheet" href="css/layout.css?v=188">
 <style>:root{padding-top:0!important;padding-bottom:0!important}html,body{height:100vh}@supports (height:100dvh){html,body{height:100dvh}}@media (max-width:599px){.app{padding-top:env(safe-area-inset-top,0px);box-sizing:border-box}.salatop{padding-top:14px}.cierrebody{padding-top:36px!important}}</style><script>(function(){var d=document.documentElement;function f(){var st=navigator.standalone||matchMedia("(display-mode: standalone)").matches,v=matchMedia("(orientation: portrait)").matches,h=st&&v?Math.max(screen.height,innerHeight):innerHeight;d.style.height=h+"px";if(document.body)document.body.style.height=h+"px";}f();addEventListener("resize",f);addEventListener("orientationchange",function(){setTimeout(f,300)});addEventListener("DOMContentLoaded",f);})();</script>
 
 <div class="shell">
@@ -17,6 +17,7 @@
 <div class="esqFondo" aria-hidden="true"></div>
 <svg class="tramaFondo" aria-hidden="true" focusable="false"><rect width="100%" height="100%" fill="url(#patTileW)"/></svg>
 
+<main id="main" style="display:contents">
 <template data-b="h01"></template>
 <template data-b="h02"></template>
 <template data-b="h03"></template>
@@ -31,6 +32,7 @@
 <template data-b="h12"></template>
 <template data-b="h13"></template>
 <template data-b="h21"></template>
+</main>
 <button class="deudabar" id="deudaBar" hidden data-go="plan">Tenés un pago pendiente · <u>Ver</u></button>
 <nav class="nav" id="nav" hidden aria-label="Principal">
   <button data-go="inicio"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/></svg>Inicio</button>
@@ -48,7 +50,7 @@
 <template data-b="h15"></template>
 <template data-b="h16"></template>
 <!-- T31 · La hoja de arranque: el único lugar donde empieza una sesión (conceptos/estructura-unica.md, punto 5) -->
-<div class="sheet" id="arrSheet" hidden role="dialog" aria-labelledby="arrT"><div class="sheetin" id="arrIn"></div></div>
+<div class="sheet" id="arrSheet" hidden role="dialog" aria-modal="true" aria-labelledby="arrT"><div class="sheetin" id="arrIn"></div></div>
 
 <template data-b="h18"></template>
 <template data-b="h19"></template>
@@ -58,5 +60,5 @@
 </div>
 
 <template data-b="svg"></template>
-<script src="js/cargar.js?v=187"></script>
+<script src="js/cargar.js?v=188"></script>
 </body></html>

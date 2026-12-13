@@ -3,7 +3,7 @@
    Todo vive en memoria y se pierde al recargar. Los datos y su forma están en js/datos.js.
    Una regla de armado: al salir o cerrarse la sesión, #main queda vacío. Nada de un profe queda en la pantalla ni en el documento. */
 (function () {
-  var V = '15';   // versión publicada: también en index.html (?v=) y en la fila de T30 de docs/estado.md
+  var V = '16';   // versión publicada: también en index.html (?v=) y en la fila de T30 de docs/estado.md
   var PIN_DEMO = '1234';   // el ingreso (usuario, PIN, tablet compartida) lo resuelve Viva Gestión: el PIN no es un dato del modelo
   var VP = window.VP, DIA = VP.DIA, EJ = VP.EJ, MQ = VP.MAQUINAS, ymd = VP.ymd;
   var T2 = window.VPT2 = { vistas: {}, hojas: {} };   // la tanda 2 (buzón, mis alumnos, ejercicios, avisos) vive en js/tanda2.js y se engancha acá
@@ -239,11 +239,17 @@
       (nCorta(d) ? '<span class="tcorta">Versión de 30 min: ' + nCorta(d) + ' ejercicios</span>' : '') + '</div>';
   }
   var CONTEO = [['fijas', 'Fijas'], ['rango', 'Rango'], ['las_que_salgan', 'Las que salgan'], ['por_tiempo', 'Por tiempo']];
+  // T-R v187 (ítem 2, decisión del PM 12/12): "Desde su última" trae las cargas anteriores; si el socio vuelve de una pausa, se avisa arriba y no se firma sin revisarlas (las ve y las firma el profe, que es quien prescribe)
+  function vuelveCargas(e, s) { return e.rut.origen.tipo === 'ultima' ? vuelve(s) : null; }
+  function avCargas(e, s) {
+    var vu = vuelveCargas(e, s); if (!vu || e.cargasOk) return '';
+    return '<div class="avi" role="status" style="display:flex;gap:10px;align-items:center;justify-content:space-between"><span>' + (vu.semanas ? 'Vuelve después de ' + vu.semanas + ' semanas' : 'Vuelve después de una pausa') + ': revisá las cargas antes de firmar.</span><button class="btn" data-a="cargasOk">Ya las revisé</button></div>';
+  }
   function vArmar() {
     var e = S.ed, s = socio(e.socio), r = e.rut, d = r.dias[e.dia], c = cuida(s), x = d.ejercicios[e.sel], o = '', b = r.origen.tipo === 'base' ? baseDe(r.origen.id) : null, corr = b && mejorBase(s) === b, tiene = !!rutFirmada(s) || !hayBase(s);
     o += '<div class="v arm' + (TEL() && e.det && x ? ' endet' : '') + '"><div class="cab"><button class="btn atras" data-a="aAlumno" aria-label="Volver a ' + h(s.nombre) + '">‹ ' + h(s.nombre) + '</button><span class="ft"><h1>Rutina de ' + h(s.nombre) + '</h1><span>' + h(origenTxt(r)) + (corr ? ' · la que le corresponde' : '') + '</span></span>' +
       '<button class="btn" data-a="origen">' + (tiene ? 'Otro origen' : 'Otra base') + '</button><button class="btn pri" data-a="firmar">Firmar</button></div>';
-    o += '<div class="para"><span class="lbl">Para</span><span class="chs">' + chips(s) + '</span><span class="guard">Borrador guardado</span></div><div class="cols">';
+    o += '<div class="para"><span class="lbl">Para</span><span class="chs">' + chips(s) + '</span><span class="guard">Borrador guardado</span></div>' + avCargas(e, s) + '<div class="cols">';
     // Lista del día
     o += '<div class="col izq"><div class="dias" role="tablist">' + r.dias.map(function (dd, i) { return '<button class="dbtn' + (i === e.dia ? ' on' : '') + '" role="tab" aria-selected="' + (i === e.dia) + '" data-a="dia" data-i="' + i + '"><b>' + dd.clave + '</b><span>' + dd.ejercicios.length + '</span></button>'; }).join('') +
       (r.dias.length < 6 ? '<button class="dbtn mas" data-a="addDia" aria-label="Agregar un día">+ día</button>' : '') + '</div>';
@@ -395,9 +401,10 @@
     if (!H.paso) {
       if (rf && rutVigente(s)) o += op('orElige', 'actual', 'Ajustar la actual', h(nombre(rf)) + ' · firmada el ' + fch(rf.fecha), true);
       else if (rf) o += op('orElige', 'ultima', 'Desde su última', h(nombre(rf)) + ' · venció el ' + fch(rf.vigenteHasta) + ' · las cargas, a probar de nuevo', true);
-      o += op('orPaso', 'mia', 'Desde una mía', mias.length + ' guardadas') + op('orPaso', 'copia', 'Copiar la de otro alumno', 'De tus alumnos con rutina firmada') + op('orElige', 'cero', 'De cero', 'Un día vacío para empezar') + op('orPaso', 'base', 'Base de Viva', hayBase(s) ? 'Arranco y Retomo, sin validar por un profe' : 'Arranco y Retomo: ninguna es para quien ' + VP.EXPERIENCIA[s.vivapp.perfil.experiencia].toLowerCase());
+      o += op('orPaso', 'mia', 'Desde una mía', mias.length + ' guardadas') + op('orPaso', 'copia', 'Copiar la de otro alumno', 'De tus alumnos con rutina firmada') + op('orElige', 'cero', 'De cero', 'Un día vacío para empezar') + op('orPaso', 'base', 'Base de Viva', hayBase(s) ? 'Arranque y Retomo, sin validar por un profe' : 'Arranque y Retomo: ninguna es para quien ' + VP.EXPERIENCIA[s.vivapp.perfil.experiencia].toLowerCase());
     } else if (H.paso === 'base') {
       var m = mejorBase(s);
+      o += '<p class="fuente">General: para sentirse bien o estar en forma; termina con 15 min de cardio. Músculo: para ganar músculo; suma dos ejercicios por día y 5 min de cardio.</p>';
       VP.BASE.forEach(function (b) { o += op('orElige', 'base:' + b.id, b.titulo + ' · ' + b.diasPorSemana + ' días', b.bajada + (b === m ? ' · corresponde a lo que contó ' + h(s.nombre) : ''), b === m); });
     } else if (H.paso === 'mia') {
       if (!mias.length) o += '<p class="muted">Todavía no guardaste ninguna. Al firmar una rutina podés guardarla también como tuya.</p>';
@@ -460,7 +467,7 @@
     $('#espera').hidden = true; $('#espera').innerHTML = ''; $('#menu').hidden = false; $('#barra').hidden = !$('#app').classList.contains('tel');
     var p = persona(S.persona); $('#quien').innerHTML = '<span class="av">' + ini(p) + '</span><b>' + h(nom(p)) + '</b>';
     m.innerHTML = S.vista === 'alumno' ? vAlumno() : S.vista === 'armar' ? vArmar() : T2.vistas[S.vista] ? T2.vistas[S.vista]() : vHacer();
-    if (S.hoja) { hj.innerHTML = S.hoja.t === 'ej' ? hEj() : S.hoja.t === 'origen' ? hOrigen() : S.hoja.t === 'firma' ? hFirma() : T2.hojas[S.hoja.t](); hj.hidden = false; } else { hj.innerHTML = ''; hj.hidden = true; }
+    if (S.hoja) { hj.innerHTML = S.hoja.t === 'ej' ? hEj() : S.hoja.t === 'origen' ? hOrigen() : S.hoja.t === 'firma' ? hFirma() : T2.hojas[S.hoja.t](); hj.hidden = false; var tH = hj.querySelector('h2'); if (tH) { tH.id = 'hojaT'; hj.setAttribute('aria-labelledby', 'hojaT'); } else hj.removeAttribute('aria-labelledby'); } else { hj.innerHTML = ''; hj.hidden = true; }
     Array.prototype.forEach.call(document.querySelectorAll('[data-sc]'), function (n) { if (sc[n.dataset.sc]) n.scrollTop = sc[n.dataset.sc]; });
     if (S.ed && S.ed.notaEd && $('#notaTxt') && document.activeElement !== $('#notaTxt')) $('#notaTxt').focus();
     if (T2.despues) T2.despues();
@@ -589,7 +596,8 @@
     notaX: function () { S.ed.notaEd = false; },
     notaBase: function () { var x = X(); x.indicacion = null; x.indicacionPor = null; S.ed.notaEd = false; cambio(); },
     notaOk: function () { var x = X(), t = (S.ed.notaTxt || '').trim(); if (t && t !== EJ[x.ejercicioId].ind) { x.indicacion = t; x.indicacionPor = S.persona; } else { x.indicacion = null; x.indicacionPor = null; } S.ed.notaEd = false; cambio(); },
-    firmar: function () { S.ed.notaEd = false; S.hoja = { t: 'firma', sem: S.ed.rut.origen.tipo === 'base' ? 4 : 8, mia: false }; },   // de la base: vale lo que su fase (tanda 3)
+    cargasOk: function () { S.ed.cargasOk = true; guardar(); },
+    firmar: function () { if (vuelveCargas(S.ed, socio(S.ed.socio)) && !S.ed.cargasOk) { toast('Primero revisá las cargas de ' + socio(S.ed.socio).nombre + ' y tocá «Ya las revisé».'); return; } S.ed.notaEd = false; S.hoja = { t: 'firma', sem: S.ed.rut.origen.tipo === 'base' ? 4 : 8, mia: false }; },   // de la base: vale lo que su fase (tanda 3)
     vig: function (d) { S.hoja.sem = +d.v; },
     mia: function () { S.hoja.mia = !S.hoja.mia; },
     hojaX: function () { S.hoja = null; },
@@ -648,6 +656,7 @@
     var p = DEMO.prueba, rc = $('#reloj');
     rc.hidden = !(DEMO.reloj && p && p.t0); if (!rc.hidden) rc.textContent = reloj(Date.now() - p.t0);
     if (!S.persona) return;
+    if (TEL()) { $('#aviso').hidden = true; return; }   // T-R v187 (ítem 6, Juanjo 13/12): en el teléfono del profe no se cierra sola (lo protege el bloqueo del teléfono); la tablet compartida, a los 3 minutos
     var q = DEMO.cierre * 1000 - (Date.now() - uso), av = $('#aviso');
     if (q <= 0) cerrar(true);
     else if (q <= Math.min(30000, DEMO.cierre * 500)) { av.hidden = false; $('#avisoS').textContent = Math.ceil(q / 1000); }

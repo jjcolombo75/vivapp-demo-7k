@@ -750,7 +750,7 @@
         (hayCorta ? '<div class="opts g2 arrdur"><button class="opt" type="button" data-arrcorto="0" aria-pressed="' + !CORTO + '">Completa · ~' + tot + ' min</button><button class="opt" type="button" data-arrcorto="1" aria-pressed="' + CORTO + '">Corta</button></div>' : '') +
         (ex ? '<span class="arrdesde">Empezás por ' + ex + '</span>' : '') +
         molHtml() + salaAhoraHtml() +
-        '<div class="arrsws">' + sw('voz', 'Que me hable', !!VOZ) + sw('aviso', 'Avisarme cuando termina el descanso', AVISO_DESC) + '</div>' +
+        '<div class="arrsws">' + sw('voz', 'Que la app me hable', !!VOZ) + sw('aviso', 'Avisarme cuando termina el descanso', AVISO_DESC) + '</div>' +
         '<button class="accbtn go arrgo" type="button" data-arrgo>' + ICO_PLAY.replace('<svg ', '<svg width="20" height="20" ') + '<span>Comenzar</span></button>';
     }
     h = '<button class="arrcruz" type="button" data-arrx aria-label="Cerrar">✕</button>' + h;

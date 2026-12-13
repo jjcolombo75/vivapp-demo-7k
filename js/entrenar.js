@@ -1068,9 +1068,9 @@
     // T42: las tres partes. Lo indicado es lo del arranque (la versión de 30 min, si la eligió); "Acortar" no lo baja. Lo salteado por molestia sale de lo indicado.
     let hechas = 0, mol = 0; S.F.forEach(F => { const h = F.sets.filter(Boolean).length; hechas += h; if (F.mol) mol += F.sets.length - h; });
     const ind0 = S.ind0 != null ? S.ind0 : S.P.fue.reduce((a, f) => a + (f.sr || 0), 0);
-    const partes = { act:{ ind:S.P.act.on !== false, hecha:!!S.actDone, despues:!!(S.actDone && S.actDesp) },
+    const partes = { act:{ ind:S.P.act.on !== false, hecha:!!S.actDone, despues:!!(S.actDone && S.actDesp), no:!!(S.actNo && !S.actDone) },
       fue:{ ind:Math.max(0, ind0 - mol), hechas:hechas, decl:decl, declTodo:decl && !(S.recorte && S.recorte.length) && S.F.every(F => F.done || F.mol), mol:mol },
-      car:{ ind:S.P.car.on === false ? 0 : S.car0 != null ? S.car0 : S.P.car.min, min:S.carDone ? S.carReal || 0 : 0, afuera:S.carAfuera ? 'pend' : null, cuando:S.carAfuera && CAR_PEND ? CAR_PEND.cuando : null, despues:!!(S.carDone && S.carDesp) } };
+      car:{ ind:S.P.car.on === false ? 0 : S.car0 != null ? S.car0 : S.P.car.min, min:S.carDone ? S.carReal || 0 : 0, no:!!(S.carNo && !S.carDone && !S.carAfuera), afuera:S.carAfuera ? 'pend' : null, cuando:S.carAfuera && CAR_PEND ? CAR_PEND.cuando : null, despues:!!(S.carDone && S.carDesp) } };
     const s = { da:0, dk:d.k, dn:d.n, modo:ej.length || !decl ? 'guiada' : 'solo', ej:ej, partes:partes, corto:!!S.corto, ini:S.tIni || null, fin:Date.now() };
     REG_HOY.push(s); return s;
   }
@@ -1090,18 +1090,18 @@
     o = o || {}; const p = s.partes, R = [];
     const row = (k, n, bar, v, sr, extra, cls) => '<div class="cmrow" data-cmk="' + k + '"><span class="cmn">' + n + '</span><span class="cmbar">' + bar + '</span><span class="cmv' + (cls ? ' ' + cls : '') + '" style="color:' + medColT(k) + '">' + v + (sr ? '<span class="vh">' + sr + '</span>' : '') + '</span>' + (extra || '') + '</div>';
     if (COMO_COL) { const B = [];
-      if (p.act.ind) B.push({ k:'act', n:'Activación', N:1, on:p.act.hecha ? 1 : 0, val:0, meta:1, txt:p.act.hecha ? 'Hecha' : '' });
+      if (p.act.ind) B.push({ k:'act', n:'Activación', N:1, on:p.act.hecha ? 1 : 0, val:0, meta:1, txt:p.act.hecha ? 'Hecha' : p.act.no ? 'Hoy no' : '' });
       if (p.fue.decl) B.push({ k:'fue', n:'Fuerza', N:1, on:1, val:0, meta:1, txt:'Declarada' }); else if (p.fue.ind) B.push({ k:'fue', n:'Fuerza', N:Math.min(p.fue.ind, 15), on:Math.round(Math.min(1, p.fue.hechas / p.fue.ind) * Math.min(p.fue.ind, 15)), val:p.fue.hechas, meta:p.fue.ind, txt:p.fue.hechas ? Math.min(p.fue.hechas, p.fue.ind) + ' de ' + p.fue.ind : '' });
-      if (p.car.ind) { const c = p.car, N = carN(c.ind), m = Math.min(c.min, c.ind); B.push({ k:'car', n:'Cardio', N:N, on:c.afuera === 'si' ? N : c.ind <= 20 ? m : m ? Math.max(1, Math.floor(m / 5)) : 0, val:m, meta:c.ind, txt:c.afuera === 'si' ? 'Afuera' : c.afuera === 'pend' ? 'Pendiente' : m ? m + '/' + c.ind + ' min' : '' }); }
+      if (p.car.ind) { const c = p.car, N = carN(c.ind), m = Math.min(c.min, c.ind); B.push({ k:'car', n:'Cardio', N:N, on:c.afuera === 'si' ? N : c.ind <= 20 ? m : m ? Math.max(1, Math.floor(m / 5)) : 0, val:m, meta:c.ind, txt:c.afuera === 'si' ? 'Afuera' : c.afuera === 'pend' ? 'Pendiente' : m ? m + '/' + c.ind + ' min' : c.no ? 'Hoy no' : '' }); }
       return '<div class="cmcols">' + eqSemanaSvg(B, { est:EQ_EST, col:MED_UNO ? 'var(--m-uno)' : 'var(--z3)', reg:true, nums:true, sinRayo:true, p:'cm' + (++eqUid) + '_' }) + (p.car.afuera === 'pend' && o.confirmar ? '<div class="cmpend"><span>¿Hiciste el cardio afuera?</span><button class="cmsi" data-afsi="1">Sí</button></div>' : '') + '</div>'; }
-    if (p.act.ind) R.push(row('act', 'Activación', eqFila(1, p.act.hecha ? 1 : 0, medCol('act')), p.act.hecha ? 'Hecha' : '', p.act.hecha ? '' : 'sin registrar'));
+    if (p.act.ind) R.push(row('act', 'Activación', eqFila(1, p.act.hecha ? 1 : 0, medCol('act')), p.act.hecha ? 'Hecha' : p.act.no ? 'Hoy no' : '', p.act.hecha || p.act.no ? '' : 'sin registrar'));
     if (p.fue.decl) R.push(row('fue', 'Fuerza', eqFila(1, 1, medCol('fue'), 8, true), 'Declarada'));
     else if (p.fue.ind) { const n = Math.min(p.fue.hechas, p.fue.ind); R.push(row('fue', 'Fuerza', eqFila(p.fue.ind, n, medCol('fue')), n ? n + ' de ' + p.fue.ind + ' series' : '', n ? '' : 'sin registrar')); }
     if (p.car.ind) { const c = p.car, N = carN(c.ind);
       if (c.afuera === 'si') R.push(row('car', 'Cardio', eqFila(1, 1, medCol('car'), 8, true), 'Afuera'));
-      else if (c.afuera === 'pend') R.push(row('car', 'Cardio', eqFila(N, 0, medCol('car')), 'Afuera · por confirmar', ({ ahora:': al salir', tarde:': más tarde hoy', otro:': otro día' }[c.cuando] || ': el cardio, afuera'), o.confirmar ? '<div class="cmpend"><span>Cardio afuera · ' + c.ind + ' min</span><button class="cmsi" data-afsi="1" aria-label="Lo hice: el cardio afuera, ' + c.ind + ' minutos">Lo hice</button></div>' : '', 'pend'));
+      else if (c.afuera === 'pend') R.push(row('car', 'Cardio', eqFila(N, 0, medCol('car')), 'Afuera · por confirmar', ({ ahora:', al salir', tarde:', más tarde hoy', otro:', otro día' }[c.cuando] || ', el cardio, afuera'), o.confirmar ? '<div class="cmpend"><span>Cardio afuera · ' + c.ind + ' min</span><button class="cmsi" data-afsi="1" aria-label="Lo hice: el cardio afuera, ' + c.ind + ' minutos">Lo hice</button></div>' : '', 'pend'));
       else { const m = Math.min(c.min, c.ind), on = c.ind <= 20 ? m : m > 0 ? Math.max(1, Math.min(N, Math.floor(m / 5))) : 0;
-        R.push(row('car', 'Cardio', eqFila(N, on, medCol('car')), m ? m + ' de ' + c.ind + ' min' : '', m ? '' : 'sin registrar')); } }
+        R.push(row('car', 'Cardio', eqFila(N, on, medCol('car')), m ? m + ' de ' + c.ind + ' min' : c.no ? 'Hoy no' : '', m || c.no ? '' : 'sin registrar')); } }
     return '<div class="cmrows">' + R.join('') + '</div>';
   }
   function comoHtml(s, o){
