@@ -750,7 +750,7 @@
   function hoyHacerAhora(x){
     const S = SALA, c = salaAdelante(x, 'ahora'); if (c < 0) return;
     S.F[c].go = true; S.step = steps().indexOf('f' + c); S.pan = null; S.saludo = false; HR = -1; HPAN = null; HGRID = null;
-    toast('Ahora: ' + fx(c).n.toLowerCase());
+    toast('Ahora: ' + fx(c).n.toLowerCase()); avisoSoloHoy();
     cajaAbrir(); renderSala(); renderEntHoy();
   }
   $('section#hoy').addEventListener('click', hoyClick);
@@ -912,8 +912,8 @@
     if (mz) { $('#salaSheet').hidden = true; CUIDA = null; chkFin('menor'); if (mz.dataset.mz === 'avisa') { if (enSala()) pfPedir('molesta', true); else toast('Listo. Le dejamos el aviso a ' + pN()); } return close(); }
     if (e.target.closest('[data-guardar]')) { MOLESTIA = { zona:CUIDA, bien:0 }; toast('Guardado. La próxima te preguntamos cómo está ' + zonaTxt(CUIDA)); return close(); }
     if (e.target.closest('[data-noguardar]')) { CUIDA = null; toast('No lo guardamos. Era por hoy'); return close(); }
-    const ak = e.target.closest('[data-ak]'); if (ak) { const F = S.F[curF()]; kgsShift(F, +ak.dataset.ak); return salaAjustar(); }
-    const ar = e.target.closest('[data-ar]'); if (ar) { const [j, d] = ar.dataset.ar.split(':').map(Number), F = S.F[curF()]; F.reps[j] = Math.max(1, F.reps[j] + d); return salaAjustar(); }
+    const ak = e.target.closest('[data-ak]'); if (ak) { const F = S.F[curF()]; kgsShift(F, +ak.dataset.ak); if (difiereHoy(S.P.fue[curF()], F)) avisoSoloHoy(); return salaAjustar(); }
+    const ar = e.target.closest('[data-ar]'); if (ar) { const [j, d] = ar.dataset.ar.split(':').map(Number), F = S.F[curF()]; F.reps[j] = Math.max(1, F.reps[j] + d); if (difiereHoy(S.P.fue[curF()], F)) avisoSoloHoy(); return salaAjustar(); }
     const cm = e.target.closest('[data-cm]'); if (cm) { S.carMin = Math.max(5, S.carMin + +cm.dataset.cm); $('#sCarMin').textContent = S.carMin + ' min'; return; }
     const c2 = e.target.closest('[data-cm2]');
     if (c2) { const f = fx(curF()), base = S.P.fue[curF()], v = c2.dataset.cm2;
@@ -921,7 +921,7 @@
       if (v === 'ocupada-old') { $('#salaSheetIn').innerHTML = '<span class="h2">Otras de tu sede</span><span class="small muted">Trabajan lo mismo. Es solo por hoy y el registro sigue.</span>' + base.alt.map((a, i) => '<button class="scmb" data-alt="' + i + '"><b>' + a.n + '</b><span>' + [zonaSede(a.zona), ALT_KG && a.kg ? fmtKg(a.kg) + ' kg' : ''].filter(Boolean).join(' · ') + '</span></button>').join(''); return; }
       if (v === 'molesta') { $('#salaSheetIn').innerHTML = '<span class="h2">Si duele, pará</span><span class="muted" style="line-height:1.45">No hace falta forzar. Una alternativa te la da un profe: en la app solo aparecen las que un profe validó para este ejercicio.</span>' + (salaProfes().length ? '<button class="btn" data-avisa="1">Avisarle a un profe</button>' : '<span class="small muted">Buscá a un profe en la sala o acercate al mostrador.</span>') + '<button class="btn ghost" data-cm2="saltear-mol">Saltear este ejercicio</button>'; return; }   // T36 fila 30
       if (v === 'saltear' || v === 'saltear-mol') { const F = S.F[curF()]; F.salteado = true; F.mol = v === 'saltear-mol'; /* T42: lo salteado por molestia sale de la cuenta */ if (S.F.every(x => x.done || x.salteado) && !S.fueSumada && S.F.some(x => x.done)) { S.fueSumada = true; WK.fue++; } S.step = Math.min(steps().length - 1, S.step + 1); toast('Salteado. Seguimos'); renderForma(); return close(); } }
-    const al = e.target.closest('[data-alt]'); if (al) { const F = S.F[curF()], a = S.P.fue[curF()].alt[+al.dataset.alt]; F.swap = a; F.kg = ALT_KG ? a.kg : null; toast('Listo: hoy hacés ' + a.n.toLowerCase() + (ALT_KG ? '' : '. La carga la anotás después de la serie')); return close(); }
+    const al = e.target.closest('[data-alt]'); if (al) { const F = S.F[curF()], a = S.P.fue[curF()].alt[+al.dataset.alt]; F.swap = a; F.kg = ALT_KG ? a.kg : null; avHoyMarca(); toast('Listo: hoy hacés ' + a.n.toLowerCase() + (ALT_KG ? '' : '. La carga la anotás después de la serie') + '. Solo hoy · tu rutina, en Rutinas'); return close(); }
     if (e.target.closest('[data-avisa]')) { close(); pfPedir('molesta', true); return; }   // T18: un pedido con respuesta, no un "Listo" sin nadie del otro lado
     if (e.target.closest('[data-como]')) { S.pan = 'como'; S.panStep = S.step; return close(); }
     if (e.target.closest('[data-fin]')) { $('#salaSheet').hidden = true; return salaCerrar(); }
@@ -1432,7 +1432,7 @@
   const baseK = i => { const k = SALA.P.fue[i].k; return lib[k] ? k : lib[k.replace(/H$/, '')] ? k.replace(/H$/, '') : null; };
   const exLib = i => { const k = baseK(i); return k ? lib[k] : null; };
   const exArr = () => EXP === 'arranco' || esMenor();
-  const tempoTxt = t => 'Bajá en ' + t[0] + ' s' + (t[1] ? ' · pausa ' + t[1] : '') + ' · subí en ' + t[2] + (t[3] ? ' · pausa ' + t[3] : '');
+  const tempoTxt = t => 'Bajá en ' + t[0] + ' s' + (t[1] ? ' · pausa ' + t[1] + ' s' : '') + ' · subí en ' + t[2] + ' s' + (t[3] ? ' · pausa ' + t[3] + ' s' : '');   // T-R v192: con su unidad (nada tácito)
   function bmapSvg(p, s, r){
     const g = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); g.innerHTML = BMAP;
     g.querySelectorAll('.m').forEach(m => { const k = m.getAttribute('data-m'); m.setAttribute('class', 'm' + (p.includes(k) ? ' p' : s.includes(k) ? ' s' : r.includes(k) ? ' r' : '')); });
@@ -1755,7 +1755,8 @@
     const av = EXP === 'avanzado' && !esMenor(), men = esMenor(), bloq = zonaBloq(f), RE = rutEstado(), prof = RE.e === 'firmada' && !RE.ia ? RE.firmo : null, nuevo = exArr(), ed = !bloq && !F.done;
     const dsc = f.grp ? (f.descG || 90) + ' s al terminar el grupo' : (f.desc != null ? f.desc : 60) + ' s', cam = (ses && F.swap) || f.cambiado;
     const rp = 'de ' + (f.obj === 'rango' ? f.rango[0] + ' a ' + f.rango[1] : (F.ind0 || F).reps.every((x, _, A) => x === A[0]) ? (F.ind0 || F).reps[0] : (F.ind0 || F).reps.join('/')) + (f.seg ? ' s' : ' rep');
-    let h = '<div class="hrd"><p class="hleg"><span class="hv">' + (prof ? prof + ' indicó' : 'La rutina indica') + ':</span> ' + f.sr + (f.gt === 'circuito' ? ' vueltas' : ' series') + ' ' + rp + ' · descanso ' + dsc + (f.tempo ? ' · ' + tempoTxt(f.tempo).toLowerCase() : '') + (f.fallo && !exArr() ? ' · al fallo' : '') + '</p>';
+    const ind = ['descanso ' + dsc].concat(f.tempo ? [tempoTxt(f.tempo).toLowerCase()] : [], f.fallo && !exArr() ? ['al fallo'] : []);   // T-R v192: las series y las repeticiones ya están en el renglón y en la grilla; acá, lo que no
+    let h = '<div class="hrd">' + (ind.length ? '<p class="hleg"><span class="hv">' + (prof ? prof + ' indicó' : 'La rutina indica') + ':</span> ' + ind.join(' · ') + '</p>' : '');
     if (bloq) h += '<p class="hlock">Hoy cuidamos ' + zonaTxt(CUIDA) + ': este ejercicio no se toca.</p>';
     h += '<div class="hgh"><span>Serie</span><span>Peso, kg</span><span>Repeticiones' + (f.obj === 'rango' ? ', ' + f.rango[0] + ' a ' + f.rango[1] : '') + '</span></div>';
     let hayProbar = false;
@@ -1778,7 +1779,7 @@
     if (HPAN === 'cambiar') { const al = (f.alt || []).map((a, x) => '<button class="scmb" data-halt="' + i + ':' + x + '"><b>' + a.n + '</b><span>Usar hoy · mismas series y repeticiones, la carga a probar</span></button>').join('');
       const volver = cam && !(ses && F.sets.some(Boolean)) ? '<button class="scmb" data-hvolver="' + i + '"><b>Volver a ' + String(ses ? S_N(i) : f.cambiado).toLowerCase() + '</b><span>El de tu rutina</span></button>' : '';
       h += '<div class="span"><span class="spt">Otras de tu sede · trabajan lo mismo</span>' + (al || '<span class="hleg">Ahora no hay otra cargada para este ejercicio.</span>') + volver + '<span class="hleg">Tu rutina no cambia: es solo por hoy.' + (actual === 'profe' && RE.e !== 'nada' ? ' Si ninguna sirve, <button class="link lime hlk" data-hpide="' + i + '">preguntale a ' + pN() + '</button>.' : '') + '</span></div>'; }
-    h += '<span class="hleg">' + (men ? 'Hoy ajustás solo el peso. Lo demás, con tu profe en la sala.' : camPuede() ? 'Lo de hoy lo ajustás vos: peso, repeticiones, el orden y, si hace falta, otro ejercicio. Tu rutina, en Rutinas › Cambiar este día.' : 'Lo de hoy lo ajustás vos: peso, repeticiones, el orden y, si hace falta, otro ejercicio. Tu rutina la cambia tu profe: pedíselo y queda pendiente acá.') + '</span>';
+    if (men) h += '<span class="hleg">Hoy ajustás solo el peso. Lo demás, con tu profe en la sala.</span>';   // T-R v192: sale el párrafo de los adultos; el aviso "Solo hoy" sale en el momento del cambio (avisoSoloHoy)
     if (false) {}   // T52: "Sacar de hoy" y "Series · descanso" salen de Hoy: la rutina se cambia en Rutinas › Cambiar este día
     else if (!av && actual === 'profe' && RE.e !== 'nada') h += '<button class="link lime hlk" data-hpide="' + i + '">Pedirle un cambio a ' + pN() + ' ›</button>';
     return h + '</div>';
@@ -1826,11 +1827,17 @@
       return '<button class="scmb' + (i === r.next ? ' sel' : '') + '" data-hdia="' + i + '" aria-pressed="' + (i === r.next) + '"><b>' + diaEtq(r, i) + '</b><span>' + (i === toca ? 'Te toca · ' : '') + (s ? 'Último: ' + diaCortoDa(s.da) : 'Todavía no lo hiciste') + '</span></button>'; }).join('');
     $('#salaSheet').hidden = false;
   }
+  // T-R v192 · "Solo hoy": el aviso en el momento en que el socio cambia algo de lo indicado (peso, repeticiones, el orden, otro ejercicio). Una vez por sesión.
+  var AV_HOY = null;
+  function avHoyMarca(){ AV_HOY = SALA || 'dia'; }
+  function avisoSoloHoy(){ if (AV_HOY === (SALA || 'dia')) return; avHoyMarca(); toast('Solo hoy · tu rutina, en Rutinas'); }
+  function ef(F, n, k, uno){ return Array.from({ length:n }, (_, j) => F[k] ? F[k][j] : uno); }
+  function difiereHoy(f, F){ const o = fNuevo(f), n = F.reps.length; return ef(F, n, 'kgs', F.kg).join() !== ef(o, n, 'kgs', o.kg).join() || F.reps.join() !== o.reps.join(); }
   function hoyAlt(i, x){
     const dk = rutinas[actual].dias[rutinas[actual].next].k; let a;
     if (esSes()) { const F = SALA.F[i]; a = SALA.P.fue[i].alt[x]; F.swap = a; F.kg = ALT_KG ? a.kg : null; F.kgs = null; F.pideKg = F.kg == null; }
     else { const f = planHoy().fue[i]; a = f.alt[x]; HSW[dk + ':' + f.k] = a; }
-    HPAN = null; HGRID = null; $('#salaSheet').hidden = true; renderEntHoy(); toast('Listo: hoy hacés ' + a.n.toLowerCase() + '. Tu rutina no cambia');
+    HPAN = null; HGRID = null; $('#salaSheet').hidden = true; renderEntHoy(); avHoyMarca(); toast('Listo: hoy hacés ' + a.n.toLowerCase() + '. Solo hoy · tu rutina, en Rutinas');
   }
   function hoyVolver(i){
     const dk = rutinas[actual].dias[rutinas[actual].next].k;
@@ -1846,7 +1853,7 @@
     const r = e.target.closest('[data-hr]'); if (r) { HR = HR === +r.dataset.hr ? -1 : +r.dataset.hr; HPAN = null; HGRID = null; renderEntHoy(); return true; }
     const pn = e.target.closest('[data-hpan]'); if (pn) { HPAN = HPAN === pn.dataset.hpan ? null : pn.dataset.hpan; renderEntHoy(); return true; }
     const dd = e.target.closest('[data-hdia]'); if (dd) { hoyDia(+dd.dataset.hdia); return true; }
-    const hd = e.target.closest('[data-hdesde]'); if (hd) { const i = +hd.dataset.hdesde; if (esSes()) hoyHacerAhora(i); else if (estUni()) arrAbrir({ ex:i, por:'fila' }); else { salaStart(); salaAdelante(i, 'empezar'); renderSala(); renderEntHoy(); } return true; }
+    const hd = e.target.closest('[data-hdesde]'); if (hd) { const i = +hd.dataset.hdesde; if (esSes()) hoyHacerAhora(i); else if (estUni()) arrAbrir({ ex:i, por:'fila' }); else { salaStart(); salaAdelante(i, 'empezar'); renderSala(); renderEntHoy(); avisoSoloHoy(); } return true; }
     const st = e.target.closest('[data-hstart]'); if (st) { const i = +st.dataset.hstart; if (estUni()) { arrAbrir({ ex:i }); return true; } salaStart(); if (SALA) { SALA.step = Math.max(0, steps().indexOf('f' + i)); SALA.saludo = false; renderSala(); } return true; }
     const het = e.target.closest('[data-het]'); if (het) { const k = het.dataset.het, ab = HET[k] != null ? HET[k] : hoyTocaAbre(k); HET[k] = !ab; renderEntHoy(); return true; }
     if (e.target.closest('[data-hcambiar]')) { hoyDiaHoja(); return true; }
@@ -1858,8 +1865,8 @@
     const hal = e.target.closest('[data-halt]'); if (hal) { const [i, x] = hal.dataset.halt.split(':').map(Number); hoyAlt(i, x); return true; }
     const hrt = e.target.closest('[data-hrut]'); if (hrt) { if (hrt.dataset.hrut === 'pedir') { PEDIDOS.push({ id:Date.now(), k:null, n:'', dia:null, tipo:'rutina', txt:'una rutina', fecha:hoyLbl, estado:'pendiente' }); renderEntHoy(); toast('Pedido a ' + pN() + ': queda pendiente acá'); } else toast('Armar tu rutina todavía no se puede desde acá: pedísela a un profe'); return true; }
     const P = planHoy(), ses = esSes(), dk = rutinas[actual].dias[rutinas[actual].next].k;
-    const hk = e.target.closest('[data-hk]'); if (hk) { const [i, j, d] = hk.dataset.hk.split(':').map(Number), f = P.fue[i]; if (ses) { const F = SALA.F[i]; if (!F.kgs) F.kgs = Array(f.sr).fill(F.kg); F.kgs[j] = Math.max(0, F.kgs[j] + d); F.kg = F.kgs[0]; const h = F.hecho && F.hecho[j]; if (h) { h.kg = F.kgs[j]; h.corr = true; } } else { const a = ajusteDia(f, fNuevo(f)); a.kgs[j] = Math.max(0, a.kgs[j] + d); } renderEntHoy(); return true; }
-    const hr = e.target.closest('[data-hrp]'); if (hr) { const [i, j, d] = hr.dataset.hrp.split(':').map(Number), f = P.fue[i], paso = f.seg ? 5 : 1; if (ses) { const F = SALA.F[i]; F.reps[j] = Math.max(1, F.reps[j] + d * paso); const h = F.hecho && F.hecho[j]; if (h) { h.reps = F.reps[j]; h.corr = true; } } else { const a = ajusteDia(f, fNuevo(f)); a.reps[j] = Math.max(1, a.reps[j] + d * paso); } renderEntHoy(); return true; }
+    const hk = e.target.closest('[data-hk]'); if (hk) { const [i, j, d] = hk.dataset.hk.split(':').map(Number), f = P.fue[i]; if (ses) { const F = SALA.F[i]; if (!F.kgs) F.kgs = Array(f.sr).fill(F.kg); F.kgs[j] = Math.max(0, F.kgs[j] + d); F.kg = F.kgs[0]; const h = F.hecho && F.hecho[j]; if (h) { h.kg = F.kgs[j]; h.corr = true; } } else { const a = ajusteDia(f, fNuevo(f)); a.kgs[j] = Math.max(0, a.kgs[j] + d); if (difiereHoy(f, { kg:a.kgs[0], kgs:a.kgs, reps:a.reps })) avisoSoloHoy(); } if (ses && difiereHoy(f, SALA.F[i])) avisoSoloHoy(); renderEntHoy(); return true; }
+    const hr = e.target.closest('[data-hrp]'); if (hr) { const [i, j, d] = hr.dataset.hrp.split(':').map(Number), f = P.fue[i], paso = f.seg ? 5 : 1; if (ses) { const F = SALA.F[i]; F.reps[j] = Math.max(1, F.reps[j] + d * paso); const h = F.hecho && F.hecho[j]; if (h) { h.reps = F.reps[j]; h.corr = true; } } else { const a = ajusteDia(f, fNuevo(f)); a.reps[j] = Math.max(1, a.reps[j] + d * paso); if (difiereHoy(f, { kg:a.kgs ? a.kgs[0] : fNuevo(f).kg, kgs:a.kgs, reps:a.reps })) avisoSoloHoy(); } if (ses && difiereHoy(f, SALA.F[i])) avisoSoloHoy(); renderEntHoy(); return true; }
     const hs = e.target.closest('[data-hset]'); if (hs) { const [i, j] = hs.dataset.hset.split(':').map(Number); hoyMarcar(i, j); return true; }
     const sr = e.target.closest('[data-hsr]'); if (sr) { const [i, d] = sr.dataset.hsr.split(':').map(Number), f = P.fue[i], n = Math.min(6, Math.max(1, f.sr + d)); if (n !== f.sr) cambio(dk, f.k, f.n, 'Series: ' + f.sr + ' → ' + n, { sr:n }); renderEntHoy(); return true; }
     const ds = e.target.closest('[data-hds]'); if (ds) { const [i, d] = ds.dataset.hds.split(':').map(Number), f = P.fue[i], cur = f.grp ? (f.descG || 90) : (f.desc != null ? f.desc : 60), n = Math.min(300, Math.max(30, cur + d)); if (n !== cur) cambio(dk, f.k, f.n, 'Descanso: ' + cur + ' → ' + n + ' s', { desc:n }); renderEntHoy(); return true; }
@@ -2566,7 +2573,7 @@
     const F = S.F[i];
     F.swap = { n:it.n, zona:'Zona musculación', kg:null, maq:'generic', tipo:it.tipo, bib:it.bib || null, elem:it.elem || null, paso:0, lado:false, pidio:false };
     F.kg = null; F.kgs = null; F.pideKg = true; F.pre = undefined;
-    $('#salaSheet').hidden = true; toast('Hoy hacés ' + it.n.toLowerCase() + '. Queda marcado: sin validar');
+    $('#salaSheet').hidden = true; avHoyMarca(); toast('Hoy hacés ' + it.n.toLowerCase() + '. Queda marcado: sin validar · Solo hoy, tu rutina, en Rutinas');
     renderSala(); renderEntHoy(); return true;
   }
   // "Pedirle a {profe} que lo mire": se ofrece una sola vez, en la serie 1 del ejercicio elegido

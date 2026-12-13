@@ -3,7 +3,7 @@
    Todo vive en memoria y se pierde al recargar. Los datos y su forma están en js/datos.js.
    Una regla de armado: al salir o cerrarse la sesión, #main queda vacío. Nada de un profe queda en la pantalla ni en el documento. */
 (function () {
-  var V = '17';   // versión publicada: también en index.html (?v=) y en la fila de T30 de docs/estado.md
+  var V = '18';   // versión publicada: también en index.html (?v=) y en la fila de T30 de docs/estado.md
   var PIN_DEMO = '1234';   // el ingreso (usuario, PIN, tablet compartida) lo resuelve Viva Gestión: el PIN no es un dato del modelo
   var VP = window.VP, DIA = VP.DIA, EJ = VP.EJ, MQ = VP.MAQUINAS, ymd = VP.ymd;
   var T2 = window.VPT2 = { vistas: {}, hojas: {} };   // la tanda 2 (buzón, mis alumnos, ejercicios, avisos) vive en js/tanda2.js y se engancha acá
@@ -424,6 +424,8 @@
     });
     if (rotas.length) av.push('Usa una máquina que hoy está fuera de servicio. ' + rotas.join(' · ') + '.');
     if (nz) av.push((nz === 1 ? 'Queda 1 ejercicio que carga' : 'Quedan ' + nz + ' ejercicios que cargan') + ' el ' + c.zona + ' que pidió cuidar.');
+    var mt = s.vivapp.perfil.diasPorSemana;   // T-R v192: la meta que eligió el socio; si no coincide con los días de la rutina, el aviso es del profe (al socio, nada)
+    if (mt && mt !== r.dias.length) av.push('Eligió ' + mt + (mt === 1 ? ' visita' : ' visitas') + ' por semana; esta rutina tiene ' + r.dias.length + (r.dias.length === 1 ? ' día' : ' días') + '.');
     var o = '<div class="hc gr"><div class="hh"><h2>Firmar la rutina de ' + h(s.nombre) + '</h2><button class="btn" data-a="hojaX">Seguir ajustando</button></div><div class="fg" data-sc="fg"><div class="fa">';
     o += '<label class="lbl" for="fTit">Nombre</label><div class="ftit"><input id="fTit" value="' + h(r.titulo) + '" maxlength="40" autocomplete="off"><span>· ' + r.dias.length + (r.dias.length === 1 ? ' día' : ' días') + '</span></div>';
     o += '<div class="resu">' + r.dias.map(function (d) { return '<div><b>' + d.clave + '</b><span>' + nomDia(d) + ' · ' + d.ejercicios.length + ' ejercicios</span><span>' + minDia(d) + ' min' + (nCorta(d) ? ' · corta ' + minDia(d, true) : '') + '</span></div>'; }).join('') + '</div>';

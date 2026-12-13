@@ -250,7 +250,7 @@
     ['Alta nueva, semana 1', { ant:'nueva', nv:1, fit:0 }, 'inicio', 'Nuevo', 2, 'Semana 1', 'Semana 1 de 8: lo acompaña su profe; Tu ritmo en Tranqui.'],
     ['Alta nueva, día 14 sin primera visita', { ant:'nueva', nv:2, aus:14, fit:0 }, 'inicio', 'Nuevo', 4, 'Día 14 sin primera visita', 'Sin ninguna visita en 14 días: la app lo invita, sin culpa.'],
     ['Alta nueva, revisión de la semana 4', { ant:'nueva', nv:4, fit:0 }, 'inicio', 'Nuevo', 5, 'Revisión de la semana 4', 'Semana 4: la revisión con su profe, mañana a las 18 h.'],
-    ['Habitual en FIRME: viene 2 por semana desde hace 2 meses', { exp:'habitual', cad:'firme', meta:2 }, 'inicio', 'Habitual', 1, 'En Firme (arranque de la demo)', 'Viene 2 por semana hace 2 meses: Firme, con la letra de ayer.'],   // T41 (Juanjo, 4/12): arranque de la demo al dueño; 8 semanas de 2 y 1 esta semana (ayer): 17 letras, FIRME, subiendo
+    ['Habitual en FIRME: meta 4, viene 2 por semana desde hace 2 meses', { exp:'habitual', cad:'firme', meta:4 }, 'inicio', 'Habitual', 1, 'En Firme (arranque de la demo)', 'Meta de 4 por semana; viene 2 hace 2 meses: Firme, con la letra de ayer.'],   // T41 (Juanjo, 4/12): arranque de la demo al dueño; 8 semanas de 2 y 1 esta semana (ayer): 17 letras, FIRME, subiendo
     ['Habitual que viene menos: 10 días sin venir', { exp:'habitual', est:2, aus:10 }, 'inicio', 'Habitual', 2, 'Viene menos', '10 días sin venir: se ve la semana apagada en Tu ritmo.'],   // T41: con historia (De siempre); con est 1 solo tenía un mes de entradas
     ['Habitual en la sala, noche llena, con auriculares', { exp:'habitual', mom:'sala', sl:1, voz:1, au:1 }, 'hoy', 'Habitual', 3, 'En la sala, noche llena, con auriculares', 'Sala llena, voz y auriculares; abre en Entrenar.'],
     ['Avanzado en VIVA Flow, semana cumplida', { ant:'1a', est:3, sem:'completa' }, 'inicio', 'Avanzado', 1, 'VIVA Flow, semana cumplida', 'Tu ritmo en VIVA Flow, con la palabra completa.'],
@@ -313,7 +313,7 @@
   function aplicar(c){
     c = Object.assign({}, BASE, c);
     if (NUEVO != null) nvAplicar(null);
-    META_PROX = null; META_SEM = c.meta || 2;   // T46 (buzón, T-R v169): cada escenario restaura su meta (la del arranque, 2, si no trae otra)
+    META_PROX = null; META_SEM = c.meta || (c.ant === 'nueva' || c.nv != null || c.rut === 'nada' || c.rut === 'base' ? 2 : rutinas.profe.dias.length);   // T-R v192: con la rutina de 4 días, meta 4; alta nueva y sin rutina, 2. T46 (buzón, T-R v169): cada escenario restaura su meta (la del arranque, 2, si no trae otra)
     if (NOENT) $('#noEnt').click();
     for (const k in LIM) delete LIM[k];
     setAnt(c.ant); dmTap('[data-exp="' + (c.exp || ANT_EXP[c.ant]) + '"]');
