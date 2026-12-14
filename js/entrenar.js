@@ -719,11 +719,14 @@
   // Una fila por ejercicio: nombre (una línea) con una flecha chica (tocar el renglón abre las series), dosis, "La vez pasada" en gris, la nota del profe y un solo control, el círculo de "todas hechas" (T-R v191).
   function hoyFila(f, F, i, ses, nuevo, cambiado){
     const kb = kBase(f.k), L = kb ? lib[kb] : null, op = HR === i, hechas = ses ? F.sets.filter(Boolean).length : 0, todas = ses && F.sets.length > 0 && hechas === F.sets.length, vez = vezHoy(f, F), cam = cambiado || f.cambiado;
-    return '<div class="hrep hrw' + (todas ? ' done' : '') + '"><button class="hrb2" data-hr="' + i + '" aria-expanded="' + op + '" aria-label="' + f.n + ': ' + (op ? 'cerrar las series' : 'ver las series') + '"><span class="hrt"><span class="hrnm">' + f.n + '</span><span class="hrser" aria-hidden="true">' + hch(op) + '</span></span>' +
-      '<span class="hrdos' + (todas ? ' hd' : '') + '">' + (todas ? 'Hecho: ' + dosisHecha(f, F) : dosisHoy(f, F)) + '</span>' +
-      (f.cam ? '<span class="hleg rcam">' + f.cam + '</span>' : cam ? '<span class="hleg">Solo por hoy, en lugar de ' + String(cam).toLowerCase() + '</span>' : '') +
+    // T-R v193 (ítem 15, decisión del 14/12): "Empezar acá" / "Hacer ahora", un enlace chico al final de la línea de la dosis, cerrado y abierto, una sola vez.
+    // La línea de la dosis sale del botón del renglón (un botón no puede llevar otro adentro); tocarla sigue abriendo las series (data-hr).
+    const dz = hoyDesde(f, F, i, ses, nuevo), lg = (f.cam ? '<span class="hleg rcam">' + f.cam + '</span>' : cam ? '<span class="hleg">Solo por hoy, en lugar de ' + String(cam).toLowerCase() + '</span>' : '') +
       (hechas && !todas ? '<span class="hleg"><span class="hd">' + hechas + ' de ' + F.sets.length + ' series hechas</span></span>' : '') +
-      (vez ? '<span class="hleg">La vez pasada: ' + vez + '</span>' : '') + '</button>' +
+      (vez ? '<span class="hleg">La vez pasada: ' + vez + '</span>' : '');
+    return '<div class="hrep hrw hrw3' + (todas ? ' done' : '') + '"><button class="hrb2" data-hr="' + i + '" aria-expanded="' + op + '" aria-label="' + f.n + ': ' + (op ? 'cerrar las series' : 'ver las series') + '"><span class="hrt"><span class="hrnm">' + f.n + '</span><span class="hrser" aria-hidden="true">' + hch(op) + '</span></span></button>' +
+      '<div class="hrdl"><span class="hrdos' + (todas ? ' hd' : '') + '" data-hr="' + i + '">' + (todas ? 'Hecho: ' + dosisHecha(f, F) : dosisHoy(f, F)) + '</span>' + (dz ? '<span class="hdlsep" aria-hidden="true"> · </span>' + dz.replace('class="hdesde"', 'class="hdesde hdl"') : '') + '</div>' +
+      (lg ? '<div class="hrlg" data-hr="' + i + '">' + lg + '</div>' : '') +
       (nuevo ? '' : '<button class="hall" data-hall="' + i + '" aria-pressed="' + todas + '" aria-label="' + f.n + ': todas las series hechas"><i></i></button>') +
       notaFila(f) + (op ? hrDet(f, F, i, L, ses) : '') + '</div>';
   }
@@ -1035,7 +1038,7 @@
     return ord.map((da, i) => { const d = D[(((i - (n - 1)) % D.length) + D.length) % D.length];
       const ej = d.ex.map(k => {
         const b = d.k === 'B' ? SALA_B.fue.find(f => f.k === k) : null, L = lib[k], H = hist[k] || [], seg = esTiempo(k), nn = b ? b.sr : L.sets.length, val = H.length ? H[Math.min(H.length - 1, i)][1] : null;
-        const series = Array.from({ length:nn }, (_, j) => ({ kg:seg || !val ? null : val, reps:seg ? val : b ? b.rep : parseInt(String(L.sets[Math.min(j, L.sets.length - 1)][2]), 10) || 12, seg:seg }));
+        const series = Array.from({ length:nn }, (_, j) => ({ kg:seg || !val || NUEVO != null ? null : val,   /* T-R v193: la alta solo marca Listo, sin kilos (11/12) */ reps:seg ? val : b ? b.rep : parseInt(String(L.sets[Math.min(j, L.sets.length - 1)][2]), 10) || 12, seg:seg }));
         return { k:k, n:b ? b.n : L.n, mus:L.mus.slice(), series:series }; });
       const nS = ej.reduce((a, e) => a + e.series.length, 0);
       return { da:da, dk:d.k, dn:d.n, modo:'guiada', ej:ej, partes:{ act:{ ind:d.k !== 'C', hecha:true }, fue:{ ind:nS, hechas:nS, decl:false }, car:{ ind:12, min:12, afuera:null } } }; });
@@ -1046,7 +1049,8 @@
     if (on && !REG_SEM) REG_SEM = regSembrar();
     // T37: una sesión registrada no puede ser más nueva que la última entrada (quien no vino en 90 días no tiene registros de este mes)
     const aus = typeof AUS_N === 'number' ? AUS_N : 0;
-    return (on ? REG_SEM.filter(s => s.da >= aus) : []).concat(REG_HOY || []);
+    let ad = 9999; try { if (NUEVO != null) ad = nvAltaDa(); } catch (_) {}   // T-R v193 (ítem 2): en la alta, nada anterior a su alta
+    return (on ? REG_SEM.filter(s => s.da >= aus && s.da <= ad) : []).concat(REG_HOY || []);
   }
   function regUlt(k){ const R = regTodas(); for (let i = R.length - 1; i >= 0; i--) { const e = R[i].ej.find(x => x.k === k && x.series.length); if (e) return e; } return null; }
   function regVeces(k){ return regTodas().filter(s => s.ej.some(x => x.k === k)).length; }
@@ -1062,6 +1066,9 @@
   // Semanas desde la primera sesión registrada en Vivapp (no desde el alta en EVO: los dos relojes, 29/11)
   function semReg(){ const R = regTodas().filter(Boolean); return R.length ? Math.floor(Math.max.apply(null, R.map(s => s.da)) / 7) : 0; }
   function nSes(){ return regTodas().filter(Boolean).length; }
+  // T-R v193 (ítem 6): "Hecho" = hay una sesión registrada de ese día de la rutina en esta semana (no el orden de los días)
+  function diasHechos(r){ const H = new Set(); let off = 0; try { off = (todayWd + 6) % 7; } catch (_) { return H; } if (typeof semKey !== 'undefined' && semKey === 'sinreg') return H; let R = []; try { R = regTodas(); } catch (_) {}
+    R.forEach(s => { if (s && s.modo !== 'solo' && s.da >= 0 && s.da <= off) { const i = r.dias.findIndex(d => d.k === s.dk); if (i >= 0) H.add(i); } }); return H; }
   // Al cerrar: lo hecho (no lo indicado) pasa al registro. "Voy solo" guarda el día, sin ejercicios. Si cambió de máquina, el nombre de lo que hizo.
   function regAnotar(S){
     const r = rutinas[actual], d = r.dias[r.next], decl = S.F.some(F => F.decl);
@@ -1772,7 +1779,7 @@
     if (hayProbar) h += '<p class="hleg">La carga, a probar: empezá liviano. La primera vez la elegís de la lista; después, con − y +.</p>';
     if (false) h += '<div class="hprow"><span>Series · descanso</span><span class="sadj"><button class="opt" data-hsr="' + i + ':-1" aria-label="Una serie menos">−</button><b>' + f.sr + '</b><button class="opt" data-hsr="' + i + ':1" aria-label="Una serie más">+</button></span><span class="sadj"><button class="opt" data-hds="' + i + ':-15" aria-label="Menos descanso">−</button><b>' + (f.grp ? (f.descG || 90) : (f.desc != null ? f.desc : 90)) + ' s</b><button class="opt" data-hds="' + i + ':15" aria-label="Más descanso">+</button></span><span class="spgap"></span></div>';
     const cb = '<button class="sacb" data-hpan="como" aria-expanded="' + (HPAN === 'como') + '">Cómo se hace ›</button>', cp = '<button class="sacb" data-hpan="cambiar" aria-expanded="' + (HPAN === 'cambiar') + '">Cambiar por otro</button>';
-    const dz = hoyDesde(f, F, i, ses, nuevo);   // T-R v191: "Empezar acá" / "Hacer ahora", primer botón del renglón abierto (como el del socio nuevo)
+    const dz = '';   // T-R v193 (ítem 15): sale el botón ancho; el enlace vive en la línea de la dosis (hoyFila)
     h += nuevo ? '<div class="hacc2"><button class="sacb go" data-hstart="' + i + '">Empezar acá</button>' + cb + '</div><div class="hacc1">' + cp + '</div>' : (dz ? '<div class="hacc1 hdz">' + dz + '</div>' : '') + '<div class="hacc2">' + cb + cp + '</div>';
     if (HPAN === 'como') h += '<div class="span"><span class="spt">Qué mirar</span><ul class="smira">' + (miraDe(f).length ? miraDe(f) : ['Tu profe te lo muestra en la sala.']).map(x => '<li>' + x + '</li>').join('') + '</ul>' + (men ? '<p class="shint">Tu profe te lo muestra en la sala.</p>' : '') + '<div class="svid"><span class="sfoto">Video de tu profe · muestra</span><svg width="44" height="44" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 8v8l6-4z" fill="currentColor"/></svg><span class="small">' + f.n + ' · 20 s, guardado en el teléfono</span></div>' +
       (L ? '<span class="spt">Qué trabaja</span><div class="smus"><svg class="bmap" viewBox="0 0 160 150" role="img" aria-label="Músculos que trabaja" data-mini="1" data-hoy="' + L.mus.join(',') + '" data-rec="' + L.sec.join(',') + '">' + bmapSvg(L.mus, L.sec, []) + '</svg><div class="stack" style="gap:6px"><span><b>Principal:</b> ' + L.mus.map(k => musName[k]).join(' · ') + '</span>' + (L.sec.length ? '<span class="muted">También: ' + L.sec.map(k => musName[k]).join(' · ') + '</span>' : '') + '<button class="link lime hcver" data-vercuerpo="ficha" data-tipo="mus" data-titulo="' + f.n + '" data-hoy="' + L.mus.join(',') + '" data-rec="' + L.sec.join(',') + '">Ver</button></div></div>' : '') + (bibFichaId(f) ? '<button class="link lime" data-bibficha="' + bibFichaId(f) + '">Ver la ficha completa ›</button>' : '') + '</div>';

@@ -253,7 +253,7 @@
     ['Habitual en FIRME: meta 4, viene 2 por semana desde hace 2 meses', { exp:'habitual', cad:'firme', meta:4 }, 'inicio', 'Habitual', 1, 'En Firme (arranque de la demo)', 'Meta de 4 por semana; viene 2 hace 2 meses: Firme, con la letra de ayer.'],   // T41 (Juanjo, 4/12): arranque de la demo al dueño; 8 semanas de 2 y 1 esta semana (ayer): 17 letras, FIRME, subiendo
     ['Habitual que viene menos: 10 días sin venir', { exp:'habitual', est:2, aus:10 }, 'inicio', 'Habitual', 2, 'Viene menos', '10 días sin venir: se ve la semana apagada en Tu ritmo.'],   // T41: con historia (De siempre); con est 1 solo tenía un mes de entradas
     ['Habitual en la sala, noche llena, con auriculares', { exp:'habitual', mom:'sala', sl:1, voz:1, au:1 }, 'hoy', 'Habitual', 3, 'En la sala, noche llena, con auriculares', 'Sala llena, voz y auriculares; abre en Entrenar.'],
-    ['Avanzado en VIVA Flow, semana cumplida', { ant:'1a', est:3, sem:'completa' }, 'inicio', 'Avanzado', 1, 'VIVA Flow, semana cumplida', 'Tu ritmo en VIVA Flow, con la palabra completa.'],
+    ['Avanzado en VIVA Flow', { ant:'1a', est:3, sem:'completa' }, 'inicio', 'Avanzado', 1, 'VIVA Flow', 'Tu ritmo en VIVA Flow, con la palabra completa. Miércoles, meta 4: lleva 2 de 4 (decisión del 14/12).'],
     ['Avanzado edita su rutina', { ant:'1a', dia:1 }, 'hoy', 'Avanzado', 2, 'Edita su rutina', 'Abre en Entrenar · Hoy, día B; desde ahí va a Rutinas.'],
     ['Vuelve de una pausa (4 semanas sin venir)', { exp:'habitual', et:'vuelvo', aus:28, sem:'cero' }, 'hoy', 'Vuelve', 1, 'Después de una pausa (4 semanas)', 'Tras 4 semanas sin venir: arranca al 80 % de la última vez.'],
     ['Menor de 18, rutina del profe', { et:'menor' }, 'hoy', 'Casos', 1, 'Menor de 18', 'Abre en Entrenar · Hoy, con la activación en 5 minutos.'],
@@ -263,7 +263,7 @@
     ['6 meses: Progreso con historia e Índice FIT', { ant:'6m', fit:3 }, 'progreso', 'Casos', 6, '6 meses con Progreso e Índice FIT', 'Abre en Progreso, con su informe de 4 semanas de registros.'],
     ['Plan que vence y saldo pendiente', { plan:true, saldo:true }, 'inicio', 'Casos', 4, 'Plan que vence y saldo pendiente', 'Inicio con "Tenés un saldo pendiente" en Tu plan.'],
     ['Socio de prueba: vuelve después de 3 meses', { ant:'1a', exp:'habitual', et:'vuelvo', aus:90, sem:'cero', rut:'nada', sinprofe:true }, 'inicio', 'Vuelve', 2, 'Después de 3 meses (Juanjo, el socio de prueba)', 'Sin rutina ni profe; Tu ritmo en Tranqui. Arranque del modo Uso real.']   // T38 (3/12): el caso de Juanjo; arranca la demo y es el de "Reiniciar". Va al final para no correr los índices de las sondas
-    ,['Alta nueva, semana 3: vino 4 veces', { ant:'nueva', nv:3, fit:0, ent:[1, 5, 9, 16], reg:1 }, 'inicio', 'Nuevo', 3, 'Semana 3, vino 4 veces', 'La primera vista del socio que el Norte pone primero.']   // T45: ayer, el viernes, el lunes de la semana anterior y la primera, hace 16 días (1 · 2 · 1 contra una meta de 3). Al final para no correr los índices de las sondas
+    ,['Alta nueva, semana 3: vino 4 veces', { ant:'nueva', nv:3, fit:0, ent:[1, 5, 9, 14], reg:1 }, 'inicio', 'Nuevo', 3, 'Semana 3, vino 4 veces', 'La primera vista del socio que el Norte pone primero.']   // T45: ayer, el viernes, el lunes de la semana anterior y la primera, hace 16 días (1 · 2 · 1 contra una meta de 3). Al final para no correr los índices de las sondas
   ];
   const ESC_J = ESCENARIOS.findIndex(e => e[0].startsWith('Socio de prueba'));   // T45: el escenario 17 va al final (no mueve los índices de las sondas); Juanjo ya no es el último
   // Juanjo, 4/12: para la demo al dueño, la maqueta arranca en "Habitual en FIRME" (antes del mismo día, "Habitual que viene menos"); el modo Uso real (T40) sigue arrancando con Juanjo
@@ -329,7 +329,7 @@
     if (c.nv != null) { dmTap('[data-exp="arranco"]'); nvAplicar(c.nv); setAus(c.aus); }
     if (c.ent) { entrenoDia.clear(); c.ent.forEach(d => entrenoDia.add(d)); nvRefresh(); renderHoy(); }   // T45: un escenario puede traer sus entradas (días hacia atrás): la semana 3 con cuatro visitas
     if (c.cad) { letCad(c.cad); if (c.meta) META_SEM = c.meta; renderForma(); renderHoy(); }   // T41 (4/12): un escenario puede traer su cadencia de entradas (la de la tira del panel) y su meta
-    RUT_E = c.rut || 'firmada'; SIN_RUT = false; PROFE_ASIG = !c.sinprofe; REG_ON = null; REG_SEM = null; if (c.reg && c.ent) { REG_ON = true; REG_SEM = regDeEntradas(c.ent); } EN_SALA = 3; NOTA_ON = true; t36Sync(); rutPintar(); renderMuralHome(); renderAvisos();   // T36: cada escenario, con su rutina (T38: y Tu mes y los avisos al día)
+    RUT_E = c.rut || 'firmada'; SIN_RUT = false; PROFE_ASIG = !c.sinprofe; REG_ON = null; REG_SEM = null; if (c.reg && c.ent) { REG_ON = true; REG_SEM = regDeEntradas(c.ent); } EN_SALA = 3; NOTA_ON = true; t36Sync(); rutPintar(); renderForma(); renderMuralHome(); renderAvisos();   /* T-R v193: con el registro del escenario ya puesto, la semana se vuelve a leer (semAlinear) */   // T36: cada escenario, con su rutina (T38: y Tu mes y los avisos al día)
   }
   recPintar();
   $('#escPick').addEventListener('click', e => { const b = e.target.closest('[data-esc]'); if (!b) return; const s = ESCENARIOS[+b.dataset.esc];
@@ -622,14 +622,14 @@
   // T41 (fila 2): la tira ya no es otra simulación: muestra las semanas que salen de las entradas y, al tocarla, las cambia (Tu semana, Tu mes y las letras se mueven juntos).
   const LET_PAT = [1, 3, 5, 2, 4, 6, 0];   // días de la semana (desde el lunes) en que se ponen las entradas simuladas
   function letPonerSem(w, e){   // w: semanas atrás (0 = la actual); e: 0 a 3 o 'P'
-    if (w === 0) { WK.vis = e === 'P' ? 0 : Math.min(e, letLun() + 1); if (letLun() >= 1) { if (WK.vis) entrenoDia.add(1); else entrenoDia.delete(1); } return; }   // la última entrada de la semana, la de ayer (R1)
+    if (w === 0) { WK.vis = e === 'P' ? 0 : Math.min(e, letLun() + 1); if (letLun() >= 1) { if (WK.vis) entrenoDia.add(1); else entrenoDia.delete(1); } semAlinear(); return; }   // T-R v193: el resto de la semana, de las entradas   // la última entrada de la semana, la de ayer (R1)
     const a = letLun() + 7 * (w - 1) + 1; for (let d = a; d < a + 7; d++) entrenoDia.delete(d);
     if (e === 'P') { PAUSA_SEM.add(w); return; } PAUSA_SEM.delete(w);
     LET_PAT.slice(0, e).forEach(x => { const d = a + 6 - x; if (!cerrado.has(d)) entrenoDia.add(d); });
   }
-  const LET_CAD = { firme:w => w === 0 ? 1 : w <= 8 ? 2 : 0, c2:() => 2, c4:() => 4, c5:() => 5, c1:() => 1, alt:w => w % 2 ? 0 : 2, f4:w => w % 4 ? 2 : 0, vac:w => w >= 1 && w <= 2 ? 0 : 2, deja:w => w <= 12 ? 0 : 2 };
+  const LET_CAD = { firme:w => w === 0 ? 2 : w <= 8 ? 2 : 0, c2:() => 2, c4:() => 4, c5:() => 5, c1:() => 1, alt:w => w % 2 ? 0 : 2, f4:w => w % 4 ? 2 : 0, vac:w => w >= 1 && w <= 2 ? 0 : 2, deja:w => w <= 12 ? 0 : 2 };
   const LET_NOM = { firme:'Habitual en FIRME', c2:'2 por semana', c4:'4 por semana', c5:'5 por semana', c1:'1 por semana', alt:'Semana por medio', f4:'Falta 1 de cada 4', vac:'Vacaciones (2 semanas)', deja:'Dejó de venir hace 3 meses' };
-  function letCad(k){ sacados.length = 0; ausente = false; PAUSA_SEM.clear(); const n = NUEVO != null ? NUEVO : 26; for (let w = n; w >= 0; w--) letPonerSem(w, LET_CAD[k](w)); LET.cad = k; LET.modo = 'datos'; }
+  function letCad(k){ sacados.length = 0; ausente = false; PAUSA_SEM.clear(); const n = NUEVO != null ? nvAltaW() : 26; for (let w = n; w >= 0; w--) letPonerSem(w, LET_CAD[k](w)); LET.cad = k; LET.modo = 'datos'; }
   function letPrev(){
     const LT = letEstado(), zs = zonas(), nom = zs[LT.ci][1], sem = letSemanas(), ser = letSerie();
     $('#letPrev').innerHTML = $('#formaViz').innerHTML;

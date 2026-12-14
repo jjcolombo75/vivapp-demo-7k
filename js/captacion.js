@@ -166,7 +166,7 @@
     $('#ptList').innerHTML = '<div class="card rut cur"><div class="between"><span class="pill ia">DE LOS PROFES DE VIVA</span><span class="pill">EN CURSO</span></div>' +
       '<div class="stack" style="gap:4px"><span class="h2">' + r.nombre + '</span><span class="small muted">' + r.sub + '</span></div>' +
       '<div class="days" style="grid-template-columns:repeat(' + r.dias.length + ',minmax(0,1fr))">' +
-      r.dias.map((d, i) => '<button class="day ' + (i < r.next ? 'done' : i === r.next ? 'today' : '') + '" data-pstart="' + i + '"><b>' + d.k + '</b><span>' + (i < r.next ? 'Hecho' : i === r.next ? 'Hoy' : d.lbl) + '</span></button>').join('') +
+      r.dias.map((d, i, _a, HH = diasHechos(r)) => '<button class="day ' + (HH.has(i) && i !== r.next ? 'done' : i === r.next ? 'today' : '') + '" data-pstart="' + i + '"><b>' + d.k + '</b><span>' + (HH.has(i) && i !== r.next ? 'Hecho' : i === r.next ? 'Hoy' : d.lbl) + '</span></button>').join('') +
       '</div><span class="small muted">Tocá un día para entrenar.</span></div>';
   }
   $('#ptList').addEventListener('click', e => { const b = e.target.closest('[data-pstart]'); if (b) startDay('ppu', +b.dataset.pstart); });

@@ -520,6 +520,14 @@ button.cjrp{gap:12px;border:none;background:none;color:var(--txt);font:inherit;f
 .hrw.done .hrnm{color:var(--muted)}
 .hrw{position:relative}
 /* T-R v191: "Empezar acá" / "Hacer ahora" adentro del renglón abierto, con la forma de los botones de ahí */
+.hrw3 .hrb2{grid-row:1;min-height:0;padding:6px 0 0}
+.hrw3 .hrdl{grid-column:1;grid-row:2;min-width:0;padding:2px 0 0}
+.hrw3 .hrdl{font-size:15px;line-height:1.35}.hrw3 .hrdl .hrdos{display:inline;overflow:visible;-webkit-line-clamp:unset;cursor:pointer}.hdlsep{color:var(--muted)}
+.hrw3 .hrlg{grid-column:1;grid-row:3;display:flex;flex-direction:column;gap:2px;padding:2px 0 6px;cursor:pointer;min-width:0}
+.hrw3 .hall{grid-row:1/span 2;align-self:center}
+.hrw3 .hrd,.hrw3 .rnota,.hrw3>:not(.hrb2):not(.hrdl):not(.hrlg):not(.hall){grid-column:1/-1}
+.hdl{display:inline;position:relative;border:0;background:none;color:var(--lime);font:inherit;font-size:14px;font-weight:600;padding:0;cursor:pointer;white-space:nowrap}
+.hdl::before{content:"";position:absolute;left:-8px;right:-8px;top:-13px;bottom:-13px}   /* T-R v193: 44 px de alto de toque sin agrandar la fila */
 .hdz .hdesde{min-height:44px;border:1px solid var(--lime);border-radius:12px;background:none;color:var(--lime);font:inherit;font-size:15px;font-weight:600;cursor:pointer;padding:0 14px}
 .hall{grid-column:2;grid-row:1;width:44px;height:44px;background:none;border:0;display:grid;place-items:center;padding:0;cursor:pointer;margin-top:2px}
 .hall i{width:30px;height:30px;border-radius:50%;border:2px solid var(--lime);display:grid;place-items:center;font-style:normal;color:#fff}

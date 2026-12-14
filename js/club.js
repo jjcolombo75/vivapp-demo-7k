@@ -83,7 +83,7 @@
   // ----- Tus premios (Club): solo por semanas cumplidas; se retiran en recepción. Club muestra solo lo que está para retirar (T3) -----
   function renderPremios(){
     if (!MUR) return;
-    const n = MUR.sem, P = [[12, 'Pin VIVA + InBody de control', 'rayo'], [24, 'Remera VIVA + InBody de control', 'corazon'], [36, 'InBody de control', 'mancuerna'], [48, 'InBody de control + premio VIVA', 'estrella']].filter(x => n >= x[0]);
+    const n = semAcum(), P = [[12, 'Pin VIVA + InBody de control', 'rayo'], [24, 'Remera VIVA + InBody de control', 'corazon'], [36, 'InBody de control', 'mancuerna'], [48, 'InBody de control + premio VIVA', 'estrella']].filter(x => n >= x[0]);
     const u = P[P.length - 1];
     $('#premList').innerHTML = u ? '<div class="prem"><span class="pi"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICO[u[2]] + '</svg></span><span class="stack" style="gap:2px;flex:1;min-width:0"><span style="font-weight:700">' + u[1] + '</span><span class="small muted" style="line-height:1.4">Por tus ' + u[0] + ' semanas cumplidas · en recepción de cualquier sede</span></span></div>' : '';
     $('#clubRetirar').hidden = !u;

@@ -112,7 +112,7 @@
     const el = $('#ritTira'); if (!el) return;
     const g = $('#formaGoal'); if (g) g.style.display = INI_DOS ? 'none' : '';   // la frase de Tu semana sale con ella
     renderComo();
-    el.hidden = !INI_DOS; if (!INI_DOS) return;
+    el.hidden = !INI_DOS || (typeof TODOS === 'function' && TODOS()); if (el.hidden) { el.innerHTML = ''; el.removeAttribute('aria-label'); return; }   // T-R v193 (ítem 11): si no se ve, no se anuncia
     // T44 (D6 a D8): cada semana, un bloque por visita de su meta (la de las semanas pasadas es la vigente: dato supuesto, para-gestion § 13, 20).
     // La visita de más se dice en la cifra ("5 de 4"), con la semana llena y un rayo, sin bloque extra. Solo "Esta semana" lleva rótulo.
     const m = META_SEM, S = tiraSem(), nS = S.length, col = eqFlow ? 'var(--txt)' : eqCol, gc = ' style="grid-template-columns:repeat(' + nS + ',minmax(0,1fr))"';
@@ -127,7 +127,7 @@
   // Sale solo del registro de la sesión (regTodas); sin registros, la caja no existe (la invitación es Tu rutina hoy).
   const DIA3 = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
   var HIST_SEL = -1;
-  function comoSes(){ let R = []; try { R = regTodas().filter(s => s && s.partes); } catch (_) {} return R; }
+  function comoSes(){ let R = []; if (semKey === 'sinreg') return R; try { R = regTodas().filter(s => s && s.partes); } catch (_) {} return R; }   // T-R v193 (ítem 9): "Sin registros" no muestra sesiones en ningún lado
   function mkBtn(x, R, sel){ return '<button class="cmmkb' + (sel ? ' sel' : '') + '" data-hist="' + R.indexOf(x) + '" aria-pressed="' + !!sel + '" aria-label="' + ultCuando(x.da) + ', día ' + x.dk + (sesCompleta(x) ? ', sesión completa' : '') + '. Ver qué hiciste">' + eqMarca(x.partes, { col:medCol }) + '<small>' + DIA3[diaAtras(x.da).getDay()] + '</small></button>'; }
   function renderComo(){
     const c = $('#comoCard'); if (!c) return;
@@ -524,14 +524,27 @@
     if (dv < 0) return 'Sube rápido cuando venís y baja despacio cuando faltás.';
     return null;
   }
+  // T-R v193 (ítem 14): el alta de la semana s del programa. Semana 1 = los 7 días desde el alta: en la semana 3, el alta fue hace 14 días (el miércoles 4/11).
+  function nvAltaDa(){ const s = NUEVO; return s == null ? 9999 : s <= 0 ? 0 : s === 1 ? 3 : (s - 1) * 7; }
+  function nvAltaW(){ const da = nvAltaDa(), L = letLun(); return da <= L ? 0 : Math.ceil((da - L) / 7); }   // semanas atrás de la semana del alta
+  var NV_PREV0 = null;
   function nvAplicar(s){
-    if (s == null) { if (NUEVO != null) { NUEVO = null; NV_VOLVIO = false; PR_MAS = false; entrenoDia.clear(); NV_PREV.dias.forEach(d => entrenoDia.add(d)); META_SEM = NV_PREV.meta; PROFE.firmaDa = NV_PREV.firma; META_PROX = null; NV_PREV = null; WK = semPreset(semKey); } }
+    NV_PREV0 = null;
+    if (s == null) { if (NUEVO != null) { NUEVO = null; NV_VOLVIO = false; PR_MAS = false; entrenoDia.clear(); NV_PREV.dias.forEach(d => entrenoDia.add(d)); META_SEM = NV_PREV.meta; PROFE.firmaDa = NV_PREV.firma; META_PROX = null;
+      if (NV_PREV.rut) { rutinas.profe.dias = NV_PREV.rut.dias; rutinas.profe.nombre = NV_PREV.rut.nombre; rutinas.profe.next = Math.min(rutinas.profe.next, rutinas.profe.dias.length - 1); }
+      if (NV_PREV.murk) { MURK = NV_PREV.murk; MUR = Object.assign(MURALES[MURK](), { cerrado:false }); muralNuevo = null; }
+      NV_PREV0 = NV_PREV; NV_PREV = null; WK = semPreset(semKey); } }
     else {
-      if (NUEVO == null) NV_PREV = { dias:[...entrenoDia], meta:META_SEM, firma:PROFE.firmaDa };   // T-R v169: la firma del profe, dos días después del alta (a lo sumo la de siempre)
+      if (NUEVO == null) NV_PREV = { dias:[...entrenoDia], meta:META_SEM, firma:PROFE.firmaDa, murk:MURK, rut:{ dias:rutinas.profe.dias, nombre:rutinas.profe.nombre } };   // T-R v193: también la rutina y el mural, que vuelven al salir de la alta   // T-R v169: la firma del profe, dos días después del alta (a lo sumo la de siempre)
       NUEVO = s; NV_VOLVIO = false; META_SEM = 2; META_PROX = null; PROFE.firmaDa = Math.min(NV_PREV.firma, Math.max(1, s * 7 - 2)); sacados.length = 0; ausente = false; AUS_N = 0;
-      entrenoDia.clear(); for (let d = 1; d < s * 7; d++) { const wd = ((todayWd - d) % 7 + 7) % 7; if ([1, 4].includes(wd) && !cerrado.has(d)) entrenoDia.add(d); }
+      // T-R v193 (ítems 2, 9 y 10): la alta ve solo lo suyo: su mural desde el alta, su rutina de 2 días (su meta, 2) y ninguna entrada anterior
+      { const P0 = NV_PREV.rut; rutinas.profe.dias = P0.dias.slice(0, 2); rutinas.profe.nombre = 'Arranque · 2 días'; rutinas.profe.next = Math.min(rutinas.profe.next, 1); }
+      MURK = 'nueva'; MUR = Object.assign(MURALES.nueva(), { alta:diaAtras(nvAltaDa()), sorp:[], cerrado:false }); muralNuevo = null;
+      entrenoDia.clear(); for (let d = 1; d <= nvAltaDa(); d++) { const wd = ((todayWd - d) % 7 + 7) % 7; if ([1, 4].includes(wd) && !cerrado.has(d)) entrenoDia.add(d); }
     }
-    nvRefresh();
+    if (s != null) { if (!('reg' in NV_PREV)) NV_PREV.reg = { on:REG_ON, sem:REG_SEM }; REG_ON = true; REG_SEM = regDeEntradas([...entrenoDia]); }   // T-R v193 (ítem 9): su registro, de sus visitas; el del escenario anterior no
+    else if (NV_PREV0 && NV_PREV0.reg) { REG_ON = NV_PREV0.reg.on; REG_SEM = NV_PREV0.reg.sem; }
+    nvRefresh(); if (typeof renderRoutines === 'function') { renderRoutines(); renderToday(); }
   }
   function nvVolvio(){ for (let d = 2; d <= 15; d++) if (entrenoDia.has(d)) { entrenoDia.delete(d); sacados.push(d); } entrenoDia.add(1); NV_VOLVIO = true; ausente = false; AUS_N = 0; nvRefresh(); }
   function nvRefresh(){
@@ -794,15 +807,14 @@
   }
   function tsDias(){   // la rutina vigente: qué día toca, cuál hizo hoy y cuáles hizo esta semana
     const r = rutinas[actual], len = r.dias.length, des = MOM === 'despues', toca = des && !sesHecha ? (r.next + 1) % len : r.next;
-    const hoyI = des ? (sesHecha ? (toca - 1 + len) % len : r.next) : -1, k = WK && WK.reg ? Math.min(WK.vis, len) : 0, hechos = new Set();
-    for (let i = 0; i < k; i++) hechos.add(((toca - i - 1) % len + len) % len);
+    const hoyI = des ? (sesHecha ? (toca - 1 + len) % len : r.next) : -1, hechos = diasHechos(r);   // T-R v193 (ítem 6): del registro, no del orden de los días
     return { r:r, len:len, toca:toca, hoyI:hoyI, hechos:hechos };
   }
   // ---- TU MES: el mes calendario, el mismo del Mes cumplido (la semana es del mes en que cae su jueves) ----
   function tmSemanas(){
     const L = letLun(), th = w => diaAtras(L + 7 * w - 3), M = th(0).getMonth(), nv = NUEVO != null, S = letSemanas(), out = [];
     for (let w = 5; w >= -2; w--) {
-      if ((nv && w > NUEVO) || th(w).getMonth() !== M) continue;
+      if ((nv && w > nvAltaW()) || th(w).getMonth() !== M) continue;   // T-R v193: la semana del alta, la de su día
       const s = S.find(x => x.w === w);
       out.push({ w:w, mon:diaAtras(L + 7 * w), dom:diaAtras(L + 7 * w - 6), e:s ? s.e : 0, pz:!!s && w > 0 && s.d < 4, fut:w < 0, hoy:w === 0 });
     }
@@ -815,10 +827,10 @@
     const T = tmSemanas(), S = T.S, nS = S.length, nv = NUEVO != null, m = META_SEM, mes = meses[T.M], ci = letEstado().ci;
     const col = eqFlow ? 'var(--txt)' : eqCol, gc = ' style="grid-template-columns:repeat(' + nS + ',minmax(0,1fr))"';
     const cumpl = !!MUR && nvVer('mes') && mesSemanas().length >= 3;   // "Mes cumplido ✓" solo al cumplirse (nunca un "1 de 3" a fin de mes, 13/11)
-    const cif = s => s.pz ? 'Pausa' : s.fut ? '' : nv && s.w === NUEVO && s.e < m ? (s.e ? s.e + (s.e === 1 ? ' visita' : ' visitas') : '')
-      : s.hoy && !s.e ? (letLun() === 0 ? 'arranca hoy' : '') : !s.e ? '' : nv && s.w === NUEVO ? s.e + ' visitas ✓' : s.e + ' de ' + m + (s.e > m ? RAYO_MAS : s.e === m ? ' ✓' : '');
+    const cif = s => s.pz ? 'Pausa' : s.fut ? '' : nv && s.w === nvAltaW() && s.e < m ? (s.e ? s.e + (s.e === 1 ? ' visita' : ' visitas') : '')
+      : s.hoy && !s.e ? (letLun() === 0 ? 'arranca hoy' : '') : !s.e ? '' : nv && s.w === nvAltaW() ? s.e + ' visitas ✓' : s.e + ' de ' + m + (s.e > m ? RAYO_MAS : s.e === m ? ' ✓' : '');
     const sub = nv ? Cap(mes) + ', desde tu alta · meta: ' + m + ' por semana' : 'Visitas de ' + mes + ' · meta: ' + m + ' por semana';
-    const svg = eqMesSvg(S.map(() => true), { est:EQ_EST, col:eqCol, flow:eqFlow, N:nS, bd:[.37, .55, .77, .8][ci], fl:.14, sub:S.map(s => ({ m:m, e:s.e, liso:s.pz || (!s.fut && !s.hoy && !s.e) })) });
+    const svg = eqMesSvg(S.map(() => true), { p:'tm', est:EQ_EST, col:eqCol, flow:eqFlow, N:nS,   /* T-R v193 (ítem 13): su propio degradé; el de la tira oculta no se pinta */ bd:[.37, .55, .77, .8][ci], fl:.14, sub:S.map(s => ({ m:m, e:s.e, liso:s.pz || (!s.fut && !s.hoy && !s.e) })) });
     c.innerHTML = '<div class="tmh"><span class="wktit"><span class="sig"><b>Tu</b> <i>mes</i></span>' + (cumpl ? '<span class="tmok">Mes cumplido ✓</span><span class="tmcart" aria-hidden="true">' + piezaSvg({ tipo:'mes', m:T.M, y:new Date().getFullYear(), t:ci, id:'tm' }, false) + '</span>' : '') + '</span><button class="link lime vdet" data-vd="mes" aria-label="Ver el detalle de Tu mes">Ver detalle ›</button></div>' +
       '<span class="tmsub">' + sub + '</span>' +
       '<button class="tmhit" data-vd="mes" aria-label="' + Cap(mes) + ', meta de ' + m + ' visitas por semana: ' + S.map(s => 'semana del ' + tmPer(s, T.M) + ', ' + (s.pz ? 'en pausa' : s.fut ? 'todavía no llegó' : s.e ? s.e + ' de ' + m : 'sin visitas')).join('; ') + '. Ver el detalle.">' +
@@ -855,11 +867,11 @@
       const sinRut = !R || (R.e === 'nada' && !R.ia);
       if (sinRut) h += row('HOY', null, nvRut() || 'Hoy podés pedirle a un profe en la sala que te muestre por dónde empezar.');
       else { const D = tsDias(), d = D.r.dias[D.toca], tt = diaTxt(d, D.toca === D.r.next && MOM !== 'despues');
-        h += row('HOY · DÍA ' + d.k, R.e === 'firmada' && !R.ia ? R.firmo : null, R.e === 'firmada' && !R.ia ? 'Te la armó <b>' + R.firmo + '</b>' : 'Rutina de arranque de Viva') +
-          '<span class="llz"><b>' + (tt.z.length ? tt.z.join(' · ') : d.n) + '</b> · ~' + tt.min + ' min</span>'; }
+        h += row('HOY', R.e === 'firmada' && !R.ia ? R.firmo : null, R.e === 'firmada' && !R.ia ? 'Te la armó <b>' + R.firmo + '</b>' : 'Rutina de arranque de Viva') +
+          '<span class="llz"><b>' + (typeof diaEtq === 'function' ? diaEtq(D.r, D.toca) : d.n) + '</b> · ' + tt.n + (tt.n === 1 ? ' ejercicio' : ' ejercicios') + ' · ~' + tt.min + ' min</span>'; }   // T-R v193 (ítem 10): el nombre del día, el de Hoy y Rutinas
     } else {
-      const S = letSemanas().filter(x => x.w > 0 && x.w <= s), cum = S.filter(x => x.e >= META_SEM).length, v = nvSemCount(0, s * 7);
-      h += row('DESDE TU ALTA · ' + fmtDM(diaAtras(s * 7)), null, '<b>' + v + (v === 1 ? ' visita' : ' visitas') + '</b> · ' + cum + (cum === 1 ? ' semana cumplida' : ' semanas cumplidas'));
+      const cum = semCerradas(26).filter(x => x.cu).length, v = nvSemCount(0, nvAltaDa());   // T-R v193: la misma cuenta que Tu mural y Progreso
+      h += row('DESDE TU ALTA · ' + fmtDM(diaAtras(nvAltaDa())), null, '<b>' + v + (v === 1 ? ' visita' : ' visitas') + '</b> · ' + cum + (cum === 1 ? ' semana cumplida' : ' semanas cumplidas'));
     }
     const aviso = dp === 'volvio' ? 'Volviste ⚡' : s === 1 && nvVino() ? 'Welcome to the club ⚡ Tu primera visita ya prendió la T.' : '';
     h += '<hr class="llsep">' + (aviso ? '<div class="llav">' + aviso + '</div>' : row('TU REVISIÓN · SEMANA ' + k, prof, 'Con <b>' + (prof || 'un profe de Viva') + '</b> · ' + nvRev(k), true) +
@@ -891,7 +903,7 @@
   function sdIr(id){ go('progreso'); setTimeout(() => { const c = $(id); if (c) c.scrollIntoView({ block:'start' }); }, 80); }
   function sdRender(){
     const host = $('#sdNew'), sc = $('#semana'); if (!host || !sc) return;
-    const L = letLun(), nv = NUEVO != null, wMax = nv ? Math.max(0, NUEVO - 1) : 7, w = Math.max(0, Math.min(sdW(), wMax)), monDa = L + 7 * w, m = META_SEM;
+    const L = letLun(), nv = NUEVO != null, wMax = nv ? nvAltaW() : 7, w = Math.max(0, Math.min(sdW(), wMax)), monDa = L + 7 * w, m = META_SEM;
     sc.dataset.w = w; sc.classList.add('sdt'); host.hidden = false;
     const all = comoSes(), a = Math.max(0, monDa - 6), S = all.filter(x => x.da >= a && x.da <= monDa).sort((p, q) => q.da - p.da);
     const reg = S.filter(x => x.modo !== 'solo'), solo = S.filter(x => x.modo === 'solo'), col = eqFlow ? 'var(--txt)' : eqCol;
@@ -903,7 +915,7 @@
     // 1 · Día por día
     let v = 0; const LT = 'LMMJVSD';
     const cel = Array.from({ length:7 }, (_, i) => { const da = monDa - i, fut = da < 0, ses = S.find(x => x.da === da), vis = !fut && (nvTiene(da) || !!ses); if (vis) v++;
-      return '<span class="sdd' + (da === 0 ? ' hoy' : '') + (fut ? ' fut' : '') + '"><span class="sdl">' + LT[i] + '</span><span class="sdn">' + diaAtras(da).getDate() + '</span><span class="sdk" style="color:' + col + '">' + (vis ? '✓' : '') + '</span><span class="sdx">' + (ses && ses.modo !== 'solo' ? String(ses.dn).split(/[ ,]/)[0] : '') + '</span></span>'; });
+      return '<span class="sdd' + (da === 0 ? ' hoy' : '') + (fut ? ' fut' : '') + '"><span class="sdl">' + LT[i] + '</span><span class="sdn">' + diaAtras(da).getDate() + '</span><span class="sdk" style="color:' + col + '">' + (vis ? '✓' : '') + '</span></span>'; });
     const lu = diaAtras(monDa), dm = diaAtras(monDa - 6), DN = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
     h += '<div class="card sdcard"><div class="between"><span class="lbl">Día por día</span><b class="sdv">' + v + ' de ' + m + (m === 1 ? ' visita' : ' visitas') + (v >= m ? ' ✓' : '') + '</b></div>' +
       '<span class="small muted">' + Cap(DN[lu.getDay()]) + ' ' + lu.getDate() + ' al ' + DN[dm.getDay()] + ' ' + fmtDM(dm) + '</span>' +
@@ -923,7 +935,7 @@
       const sube = []; reg.slice().reverse().forEach(s => s.ej.forEach(e => { const kg = Math.max.apply(null, e.series.map(x => x.kg || 0)); if (kg && prev[e.k] && kg > prev[e.k] && !sube.some(q => q.k === e.k)) sube.push({ k:e.k, n:e.n, de:prev[e.k], a:kg }); }));
       if (!base && sube.length) cs.push(cu('Subiste carga', sube.length + (sube.length === 1 ? ' ejercicio' : ' ejercicios'), sube[0].n + ' ' + String(sube[0].de).replace('.', ',') + ' → ' + String(sube[0].a).replace('.', ',') + ' kg' + (sube.length > 1 ? ' y ' + (sube.length - 1) + ' más' : ''), '', '#palCard', 'Subiste carga en ' + sube.length + ' ejercicios. Ver tu fuerza en Progreso'));
       let kg = 0; reg.forEach(s => s.ej.forEach(e => e.series.forEach(x => { if (x.kg && !x.seg) kg += x.kg * (x.reps || 0); })));
-      if (!base && kg) cs.push(cu('Kilos movidos', sdKg(kg) + ' kg', KG_LUD ? (kgMas(kg).txt ? 'Más que ' + kgMas(kg).txt : 'Camino a una vaca: 600 kg') : 'Peso × repeticiones de lo que confirmaste.', '', KG_LUD ? 'KG' : '#palCard', 'Kilos movidos: ' + sdKg(kg) + ' kg. ' + (KG_LUD ? 'Ver el detalle' : 'Ver tu fuerza en Progreso')));
+      if (!base && kg && !esMenor()) cs.push(cu('Kilos movidos',   /* T-R v193 (ítem 9): el menor no ve kilos movidos (8/12) */ sdKg(kg) + ' kg', KG_LUD ? (kgMas(kg).txt ? 'Más que ' + kgMas(kg).txt : 'Camino a una vaca: 600 kg') : 'Peso × repeticiones de lo que confirmaste.', '', KG_LUD ? 'KG' : '#palCard', 'Kilos movidos: ' + sdKg(kg) + ' kg. ' + (KG_LUD ? 'Ver el detalle' : 'Ver tu fuerza en Progreso')));
     }
     const car = reg.reduce((t, s) => t + (s.partes.car.min || 0), 0), afu = reg.filter(s => s.partes.car.afuera === 'si').length;
     if (reg.some(s => s.partes.car.ind || s.partes.car.min)) cs.push(cu('Cardio', car + ' min', afu ? 'En la sala · más ' + afu + (afu === 1 ? ' sesión afuera' : ' sesiones afuera') : 'En la sala', '<span class="sdbar">' + eqFila(Math.max(1, reg.reduce((t, s) => t + (s.partes.car.ind || 0), 0)), car, 'var(--m-car)', 8) + '</span>'));
@@ -971,7 +983,7 @@
     const evs = muralEventos().filter(e => e.tipo === 'mes'), n = semAcum(), al = MUR.alta, fx = fichaProx();
     let h = '<div class="card sdcard"><div class="between"><span class="mtitle sig"><b>Tu</b> <i>mural</i></span>' + (evs.length ? '<span class="small muted">' + evs.length + (evs.length === 1 ? ' mes' : ' meses') + '</span>' : '') + '</div>' +
       '<span class="lbl">Meses cumplidos</span>' +
-      (evs.length ? '<span class="small muted">Desde tu alta, en ' + meses[al.getMonth()] + ' de ' + al.getFullYear() + '</span><div class="mural" id="mdMural">' + muralSvg(evs, 360, 11) + '</div>'
+      (evs.length ? '<span class="small muted">' + muralDesde() + '</span><div class="mural" id="mdMural">' + muralSvg(evs, 360, 11) + '</div>'
         : '<span class="small" style="line-height:1.45">Tu primer cartel se enciende el mes que cumplas 3 semanas en tu meta.</span>') +
       '<span class="small muted" style="line-height:1.45">Un mes se cumple con 3 semanas en tu meta. Cada mes cumplido enciende su cartel.</span></div>';
     const gan = FICHAS.filter(f => f.n <= n), ev = f => ({ tipo:'ficha', f:f, d:ahora(), id:'f' + f.n });

@@ -211,7 +211,7 @@
     if (r.dias.length === 1) return bibSumarA(id, 0);
     const D = bibDiasCon(id);
     $('#salaSheetIn').innerHTML = '<span class="h2">¿A qué día lo sumás?</span><span class="small muted">' + (E.pro ? 'Es tu rutina: entra sin marca. Si ' + pN() + ' ya la validó, vuelve a sin validar.' : 'Entra al final, 3 × 12 y sin kilos. Queda sin validar.') + '</span>' +
-      r.dias.map((d, i) => { const lab = i < r.next ? 'Hecho' : i === r.next ? 'Hoy' : d.lbl, n = camDia(E.rid, i).length, ya = D.indexOf(i) >= 0;
+      r.dias.map((d, i, _a, HH = diasHechos(r)) => { const lab = HH.has(i) && i !== r.next ? 'Hecho' : i === r.next ? 'Hoy' : d.lbl, n = camDia(E.rid, i).length, ya = D.indexOf(i) >= 0;
         return '<button class="scmb"' + (ya ? ' disabled' : '') + ' data-bsd="' + id + ':' + i + '"><b>' + d.n + '</b><span>' + (ya ? 'Ya está' : [lab, n + (n === 1 ? ' ejercicio' : ' ejercicios')].filter(Boolean).join(' · ')) + '</span></button>'; }).join('') +
       '<button class="btn ghost" data-close>Cancelar</button>';
     $('#salaSheet').hidden = false;

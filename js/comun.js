@@ -175,6 +175,7 @@
   // T38 (59): sin ninguna entrada en las últimas 4 semanas (ni la de hoy) no hay ritmo que decir: ni tramo ni número ("Tranqui · 0 de 100" era un dato que no existe).
   function sinRitmo(){ if (hoyEntreno) return false; for (let d = 1; d <= 28; d++) if (entrenoDia.has(d)) return false; return true; }
   function renderForma(){
+    semAlinear();   // T-R v193: la semana en curso, una fuente
     const SR = !LET_ON && sinRitmo();   // T41: con letras, el estado sin ritmo es la palabra apagada
     const s = serie(), v0 = s[s.length - 1].f, dv0 = v0 - s[s.length - 8].f, g = metaSemana(v0), zs = zonas(), nom = V().nom;
     let v = v0, dv = dv0, z = zona(v0, s), vt = tv(v0, s); const LT = LET_ON ? letEstado() : null; // T41 · En letras por defecto; con 0 letras, la palabra apagada
@@ -468,7 +469,11 @@
   // L = una entrada por semana cumplida (true = completa, false = cumplida), hasta 4. o: est, col, flow, p (como eqSemanaSvg).
   function eqMesSvg(L, o){
     const p = o.p || '', NC = o.N || 4, n = L.length, BAR = o.est === 'barras', W = 340, H = BAR ? 16 : 18, GP = BAR ? 10 : 6, sw = (W - (NC - 1) * GP) / NC, F = o.flow ? 'url(#msFlow' + p + ')' : o.col;
-    let g = '<defs><linearGradient id="msFlow' + p + '" x1="0" x2="1"><stop offset="0" stop-color="var(--z1)"/><stop offset=".5" stop-color="var(--z2)"/><stop offset="1" stop-color="var(--z3)"/></linearGradient>' +
+    // T-R v193 (ítem 16, Juanjo 14/12): en VIVA FLOW el espectro abarca todo el ecualizador ('todo') o cada semana ('tramo'), no cada celda. Elegible en el panel.
+    const esp = o.flow ? (o.esp || EQ_ESP) : null, stops = '<stop offset="0" stop-color="var(--z1)"/><stop offset=".5" stop-color="var(--z2)"/><stop offset="1" stop-color="var(--z3)"/>';
+    const Fw = i => esp === 'tramo' ? 'url(#msFlowW' + i + p + ')' : F;
+    let g = '<defs><linearGradient id="msFlow' + p + '"' + (esp === 'todo' ? ' gradientUnits="userSpaceOnUse" x1="0" x2="' + W + '" y1="0" y2="0"' : ' x1="0" x2="1"') + '>' + stops + '</linearGradient>' +
+      (esp === 'tramo' ? Array.from({ length:NC }, (_, i) => '<linearGradient id="msFlowW' + i + p + '" gradientUnits="userSpaceOnUse" x1="' + (i * (sw + GP)).toFixed(1) + '" x2="' + (i * (sw + GP) + sw).toFixed(1) + '" y1="0" y2="0">' + stops + '</linearGradient>').join('') : '') +
       '<filter id="msBl' + p + '" filterUnits="userSpaceOnUse" x="-20" y="-20" width="' + (W + 40) + '" height="' + (H + 40) + '"><feGaussianBlur stdDeviation="3.2"/></filter><filter id="msBl2' + p + '" filterUnits="userSpaceOnUse" x="-20" y="-20" width="' + (W + 40) + '" height="' + (H + 40) + '"><feGaussianBlur stdDeviation="1.6"/></filter></defs>';
     // Realista: una ranura oscura con 4 LEDs; cumplida = encendida a media luz; completa = plena, con halo y rayo
     if (!BAR) g += '<rect class="rl-slot" x="-4" y="-4" width="' + (W + 8) + '" height="' + (H + 8) + '" rx="6"/>';
@@ -476,6 +481,7 @@
     if (o.sub) {   // T44 (D6 a D8): un bloque por visita de la meta de esa semana; vacíos apenas marcados; sin venir o en pausa, la ranura lisa y apagada
       o.sub.forEach((q, i) => {
         const x = i * (sw + GP), m = Math.max(1, q.m), on = Math.min(q.e, m), gb = m > 5 ? 2 : 2.5, bw = (sw - (m - 1) * gb) / m, Lz = eqLuz(1);
+        const F = Fw(i);
         if (q.liso) { g += '<rect x="' + x.toFixed(1) + '" y="0" width="' + sw.toFixed(1) + '" height="' + H + '" rx="2" fill="' + F + '" fill-opacity=".07"/>'; return; }
         for (let j = 0; j < m; j++) {
           const bx = x + j * (bw + gb);
@@ -489,7 +495,7 @@
       const fr = o.frac ? o.frac[i] : null;   // T42: la tira de Tu ritmo, encendida en proporción a la meta de esa semana
       const st = fr != null ? (fr > 0 ? 'half' : 'off') : i >= n ? 'off' : L[i] ? 'full' : 'half', x = i * (sw + GP), Lz = eqLuz(fr != null ? fr : st === 'full' ? 1 : st === 'half' ? .45 : 0);
       if (!BAR) {
-        g += eqCeldaFila(x, 0, sw, H, st !== 'off', F, Lz, 'msBl' + p);   // T16: la misma celda que usan los demás medidores
+        g += eqCeldaFila(x, 0, sw, H, st !== 'off', Fw(i), Lz, 'msBl' + p);   // T16: la misma celda que usan los demás medidores
       } else {
         const y = H / 2, x1 = (x + H / 2).toFixed(1), x2 = (x + sw - H / 2).toFixed(1), ln = (w, ex) => '<line x1="' + x1 + '" x2="' + x2 + '" y1="' + y + '" y2="' + y + '" stroke-width="' + w.toFixed(1) + '" stroke-linecap="round"' + ex + '/>';
         g += st === 'off'
@@ -539,6 +545,7 @@
   var INI_DOS = true;    // T42 · Inicio en dos cajas (Tu ritmo con su tira · Cómo entrenaste); false = como la v155 (panel)
   var MED_UNO = false, COMO_COL = false, MED_PAL = 'marca', MUS_SEM = true;   // T43 · panel: colores (marca · t42 · uno) y los músculos de la semana   // T42 · panel: "Cómo entrenaste: Columnas"   // T42 · panel: "Colores de las medidas: Uno solo" (las tres filas en blanco de luz)
   var INI_NUM = true;   // T41 v155 (PM, 4/12 tarde): Inicio con números a la vista; false = como la v154 (panel)
+  var EQ_ESP = 'todo';   // T-R v193 (ítem 16): el espectro de VIVA FLOW, 'todo' o 'tramo'
   var MH_POS = 'tumes'; let EQ_HALO = false, EQ_EST = 'real', eqCol = 'var(--z3)', eqFlow = false;
   function renderSemana(col, flow){
     if (col) { eqCol = col; eqFlow = !!flow; }
@@ -576,15 +583,38 @@
   }
   // Una sesión registrada en Entrenar: la visita (si todavía no entró hoy) y la fuerza. La rutina de hoy no tiene activación: llega con la sesión en tres partes.
   function semSesion(){ WK.fue++; WK.reg = true; }   // T38 (53): la visita la suma la entrada, que llega de noche
-  function semWeeks(){
-    // Últimas 8 semanas desde las entradas simuladas: cumplida con la meta; "completa" simulada en parte de las cumplidas
-    const off = (todayWd + 6) % 7, out = [];
-    for (let w = 8; w >= 1; w--) {
-      let n = 0; for (let c = 0; c < 7; c++) { const d = off + 1 + (w - 1) * 7 + c; if (entrenoDia.has(d)) n++; }
-      const lunes = new Date(+ahora() - (off + w * 7) * 864e5), cu = n >= META_SEM;
-      out.push({ n:n, cu:cu, co:cu && (w % 3 !== 2), f:lunes.getDate() + '/' + (lunes.getMonth() + 1) });
-    }
+  // T-R v193 (La verdad, ítems 1, 2 y 7): una sola cuenta. Cada semana cerrada sale de las entradas (entrenoDia) contra la meta del socio (META_SEM; la de semanas
+  // pasadas es la vigente, supuesto § 13, 20), y solo desde su alta. La usan Tu mural, TU MES (mes cumplido), la llegada de la alta y Progreso.
+  function usoOn(){ try { return !!(USO && USO.on); } catch (_) { return false; } }
+  function altaDa(){   // días atrás del alta; sin dato, más allá de lo que miramos
+    try { if (NUEVO != null) return nvAltaDa(); } catch (_) {}
+    try { if (MUR && MUR.alta && !usoOn()) return Math.max(0, Math.round((+ahora() - MUR.alta) / 864e5)); } catch (_) {}
+    return 9999;
+  }
+  function semCerradas(k){   // de la más vieja a la más nueva; w = semanas atrás (1 = la pasada)
+    const off = (todayWd + 6) % 7, ad = altaDa(), out = [];
+    for (let w = k; w >= 1; w--) { const ini = off + 7 * w;   // el lunes de esa semana, en días atrás
+      if (ini - 6 > ad) continue;   // terminó antes del alta
+      let n = 0; for (let c = 0; c < 7; c++) if (entrenoDia.has(ini - c)) n++;
+      const lunes = diaAtras(ini), cu = n >= META_SEM && !PAUSA_SEM.has(w);
+      out.push({ w:w, n:n, cu:cu, co:cu && (w % 3 !== 2), th:diaAtras(ini - 3), f:lunes.getDate() + '/' + (lunes.getMonth() + 1) }); }
     return out;
+  }
+  // Las últimas 8 semanas (Progreso, la tira del detalle de Tu semana); en la alta, solo las suyas
+  function semWeeks(){ return semCerradas(8); }
+  // La semana en curso (ítem 7, decisión del 14/12): las entradas de cada día, contra la meta; nunca más visitas que días pasados.
+  function semDiasPos(){ const off = (todayWd + 6) % 7, ad = altaDa(), aus = typeof AUS_N === 'number' && ausente ? AUS_N : 0, D = []; for (let d = 1; d <= off; d++) if (d <= ad && d > aus && !cerrado.has(d)) D.push(d); return D; }
+  function visSem(){ const off = (todayWd + 6) % 7; let n = hoyEntreno ? 1 : 0; for (let d = 1; d <= off; d++) if (entrenoDia.has(d)) n++; return n; }
+  function semAlinear(){ try { semAlinear0(); } catch (_) {} }   // antes de que corran todos los bloques, no hace nada
+  function semAlinear0(){   // fuera de Uso real: lo que pide la demo (WK.vis) se vuelve entradas de días que ya pasaron, y WK.vis se lee de ahí
+    if (!WK || usoOn()) return;
+    const off = (todayWd + 6) % 7, hoy = hoyEntreno ? 1 : 0, pos = semDiasPos(), ses = new Set();
+    try { regTodas().forEach(s => { if (s && s.da >= 1 && s.da <= off && !(semKey === 'sinreg')) ses.add(s.da); }); } catch (_) {}
+    const S = pos.filter(d => ses.has(d)), quiero = Math.max(S.length, Math.min(WK.vis - hoy, pos.length)), keep = new Set(S);   // una sesión registrada es una visita
+    for (const d of pos) { if (keep.size >= quiero) break; if (entrenoDia.has(d)) keep.add(d); }   // primero las entradas que ya están, de la más reciente
+    for (const d of pos) { if (keep.size >= quiero) break; keep.add(d); }
+    pos.forEach(d => { if (keep.has(d)) entrenoDia.add(d); else entrenoDia.delete(d); });
+    WK.vis = visSem(); WK.act = Math.min(WK.act, WK.vis); WK.fue = Math.min(WK.fue, WK.vis);
   }
   function renderSemanaDet(){
     if (typeof TODOS === 'function' && TODOS()) { sdRender(); return; } { const sc = $('#semana'); if (sc) sc.classList.remove('sdt'); const n = $('#sdNew'); if (n) n.hidden = true; }
@@ -660,6 +690,11 @@
     $$('#eqEst [data-ee]').forEach(x => x.setAttribute('aria-pressed', x === b));
     $('#demoSheet').hidden = true; semMarcarVisto(); renderForma(); go('inicio');
   });
+  $('#eqEsp').addEventListener('click', e => {   // T-R v193 (ítem 16)
+    const b = e.target.closest('[data-esp]'); if (!b) return; EQ_ESP = b.dataset.esp;
+    $$('#eqEsp [data-esp]').forEach(x => x.setAttribute('aria-pressed', x === b));
+    $('#demoSheet').hidden = true; renderForma(); go('inicio');
+  });
   function semMarcarVistoCero(){ semVisto = { vis:0, act:0, fue:0, car:0 }; }
   $('#eqPick').addEventListener('click', e => {
     const b = e.target.closest('[data-eq]'); if (!b) return; EQ_ON = b.dataset.eq === '1';
@@ -698,7 +733,7 @@
   function letSemanas(){
     const lun = letLun(), nv = NUEVO != null; let pz = false; try { pz = !!pausa; } catch (e) {}
     const sem = [];
-    for (let w = nv ? NUEVO : 26; w >= 1; w--) { const a = lun + 7 * (w - 1) + 1; let e = 0, c = 0;
+    for (let w = nv ? nvAltaW() : 26; w >= 1; w--) { const a = lun + 7 * (w - 1) + 1; let e = 0, c = 0;   // T-R v193: en la alta, desde la semana de su alta
       for (let d = a; d < a + 7; d++) { if (entrenoDia.has(d)) e++; if (cerrado.has(d)) c++; }
       sem.push({ e:e, d:PAUSA_SEM.has(w) ? 0 : 7 - c, w:w }); }
     sem.push({ e:WK ? Math.max(0, WK.vis) : 0, d:pz ? 0 : 7, w:0 });

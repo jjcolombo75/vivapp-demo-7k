@@ -64,9 +64,10 @@
       const head = r.tipo === 'profe' || r.tipo === 'propia'
         ? '<span class="stack" style="gap:0;flex:1"><span style="font-size:14px;font-weight:700">' + (RL ? RL.t : '') + '</span></span>'
         : '<span class="pill ia"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>GENERADA CON IA</span><span class="spacer"></span>';
+      const HH = typeof diasHechos === 'function' ? diasHechos(r) : new Set();   // T-R v193 (ítem 6): hecho = sesión registrada esta semana
       const days = r.dias.map((d, i) => {
-        const st = i < r.next ? 'done' : i === r.next ? (cur ? 'today' : 'nextd') : '';
-        const lab = i < r.next ? 'Hecho' : i === r.next ? (cur ? 'Hoy' : 'Sigue') : d.lbl;
+        const st = HH.has(i) && i !== r.next ? 'done' : i === r.next ? (cur ? 'today' : 'nextd') : '';
+        const lab = HH.has(i) && i !== r.next ? 'Hecho' : i === r.next ? (cur ? 'Hoy' : 'Sigue') : d.lbl;
         return '<button class="day ' + st + (RUT_VER === rid + ':' + i ? ' sel' : '') + '" data-ver="' + rid + ':' + i + '" aria-expanded="' + (RUT_VER === rid + ':' + i) + '" aria-label="' + d.n + '"><b>' + d.n + '</b><span>' + lab + '</span></button>';
       }).join('');
       return '<div class="card rut' + (cur ? ' cur' : '') + '">' +

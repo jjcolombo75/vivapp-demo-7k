@@ -241,11 +241,27 @@
   const MURALES = {
     nueva: () => ({ sem:0, alta:new Date(HOY_D.getTime() - 3 * 864e5), meses:[], sorp:[], prevMes:0 }),
     '3m': () => ({ sem:10, alta:semAtras(13), meses:[Object.assign(mesAtras(2), { t:1 }), Object.assign(mesAtras(1), { t:2 })], sorp:[['semcomp', semAtras(9)], ['afuera', semAtras(4)]], prevMes:2, prevW:[false, true] }),
-    '1a': () => ({ sem:49, alta:semAtras(54), meses:[[11,0],[10,1],[8,1],[7,2],[6,2],[4,2],[3,3],[2,3],[1,3]].map(([k, t]) => Object.assign(mesAtras(k), { t:t })), sorp:[['semcomp', semAtras(50)], ['afuera', semAtras(44)], ['inbody', semAtras(41)], ['record', semAtras(30)], ['sede', semAtras(12)]], prevMes:2, prevW:[true, false] })
+    '1a': () => ({ sem:49, antes:23, mesesAntes:[[11,0],[10,1],[8,1],[7,2]].map(([k, t]) => Object.assign(mesAtras(k), { t:t })), alta:semAtras(54),   /* T-R v193: antes, lo anterior a las 26 semanas de entradas (historia de EVO; fuera de Uso real) */ meses:[[11,0],[10,1],[8,1],[7,2],[6,2],[4,2],[3,3],[2,3],[1,3]].map(([k, t]) => Object.assign(mesAtras(k), { t:t })), sorp:[['semcomp', semAtras(50)], ['afuera', semAtras(44)], ['inbody', semAtras(41)], ['record', semAtras(30)], ['sede', semAtras(12)]], prevMes:2, prevW:[true, false] })
   };
   var MURK = '3m', MUR = Object.assign(MURALES['3m'](), { cerrado:false }), muralLista = false, muralNuevo = null;
   // Semanas cumplidas acumuladas: las cerradas + la de esta semana si ya está cumplida
-  const semAcum = () => MUR ? MUR.sem + (semCumplida() ? 1 : 0) : 0;
+  // T-R v193 (ítem 1): las semanas y los meses cumplidos salen de las entradas (semCerradas, comun.js), no de un número fijo del escenario
+  function cumpl(){
+    const uso = usoOn(), W = semCerradas(26), off = (todayWd + 6) % 7, viejo = altaDa() > off + 7 * 26;
+    const sem = W.filter(x => x.cu).length + (!uso && MUR && MUR.antes || 0);
+    const G = {}; W.forEach(x => { const k = x.th.getFullYear() * 12 + x.th.getMonth(); const g = G[k] = G[k] || { m:x.th.getMonth(), y:x.th.getFullYear(), c:0, w:99 }; if (x.cu) g.c++; g.w = Math.min(g.w, x.w); });
+    const hoyK = ahora().getFullYear() * 12 + ahora().getMonth(), ks = Object.keys(G).map(Number).sort((a, b) => a - b);
+    let ser = []; try { ser = letSerie(); } catch (_) {}
+    const out = (!uso && MUR && MUR.mesesAntes || []).map(x => Object.assign({}, x));
+    ks.forEach((k, i) => { if (k === hoyK || (i === 0 && viejo)) return; const g = G[k]; if (g.c >= 3) out.push({ m:g.m, y:g.y, t:ser.length ? letTramo(ser[ser.length - 1 - g.w] || 0) : 1 }); });   // un mes se cumple con 3 semanas en la meta
+    if (MUR && mesMarcas() >= 3) { let t = 1; try { t = letEstado().ci; } catch (_) {} out.push({ m:ahora().getMonth(), y:ahora().getFullYear(), t:t }); }   // el mes en curso, como TU MES
+    return { sem:sem, meses:out };
+  }
+  const semAcum = () => MUR ? cumpl().sem + (semCumplida() ? 1 : 0) : 0;
+  function muralDesde(){   // de cuándo es el mural: del alta; en Uso real, de la primera entrada que tiene la app
+    if (usoOn()) { const d = Math.max.apply(null, [0].concat([...entrenoDia])), f = diaAtras(d); return 'Desde tu primera entrada anotada, en ' + meses[f.getMonth()] + ' de ' + f.getFullYear(); }
+    const al = MUR.alta; return 'Desde tu alta, en ' + meses[al.getMonth()] + ' de ' + al.getFullYear();
+  }
   function fichaProx(){ if (!MUR) return null; const n = semAcum(); let f = FICHAS.find(x => x.n > n); if (!f) { const k = Math.floor(n / 48) + 1; f = { n:k * 48, k:'viva', nom:(k === 2 ? 'tu segundo VIVA' : 'tu VIVA número ' + k), art:(k === 2 ? 'tu segundo VIVA' : 'tu VIVA número ' + k) }; } return { f:f, falta:f.n - n, art:f.art }; }
   // El mes: semanas cumplidas que ya cerraron en este mes + la actual si está cumplida (cada semana cuenta para el mes de su jueves)
   function mesMarcas(){ if (!MUR) return 0; return MUR.cerrado ? 4 : Math.min(4, mesPrev().length + (semCumplida() ? 1 : 0)); }   // T41: de las entradas, como Inicio   // T37: como Inicio (T38): sin entradas en 4 semanas, sin semanas cumplidas
@@ -330,9 +346,10 @@
   // Logros con fecha, del más nuevo al más viejo
   function muralEventos(){
     const ev = [];
-    FICHAS.forEach(f => { if (f.n <= MUR.sem) ev.push({ tipo:'ficha', f:f, d:f.n === 0 ? MUR.alta : new Date(MUR.alta.getTime() + Math.round(f.n * 7 * 1.08) * 864e5), id:'f' + f.n }); });
-    MUR.meses.forEach(m => ev.push({ tipo:'mes', m:m.m, y:m.y, t:m.t, d:new Date(m.y, m.m + 1, 0), id:'m' + m.y + '-' + m.m }));
-    MUR.sorp.forEach(([k, d]) => ev.push({ tipo:'sorp', s:k, d:d, id:'s' + k }));
+    const C = cumpl(), nS = semAcum(), uso = usoOn();
+    FICHAS.forEach(f => { if (f.n <= nS) ev.push({ tipo:'ficha', f:f, d:f.n === 0 ? MUR.alta : new Date(MUR.alta.getTime() + Math.round(f.n * 7 * 1.08) * 864e5), id:'f' + f.n }); });
+    C.meses.forEach(m => ev.push({ tipo:'mes', m:m.m, y:m.y, t:m.t, d:new Date(m.y, m.m + 1, 0), id:'m' + m.y + '-' + m.m }));
+    if (!uso) MUR.sorp.forEach(([k, d]) => { if (d >= MUR.alta && (k !== 'semcomp' || nS > 0)) ev.push({ tipo:'sorp', s:k, d:d, id:'s' + k }); });   // T-R v193: solo lo que es suyo
     ev.sort((a, b) => b.d - a.d);
     const h = ev.findIndex(e => e.tipo !== 'sorp'); if (h > 0) ev.unshift(ev.splice(h, 1)[0]);
     return ev;
@@ -387,7 +404,7 @@
   }
   $('#muralLista').addEventListener('click', () => { muralLista = !muralLista; renderMural(); });
   $('#muralList').addEventListener('click', e => { const b = e.target.closest('[data-mshare]'); if (!b) return; const ev = muralEventos().find(x => x.id === b.dataset.mshare); if (ev) shareEv(ev); });
-  $('#muralShare').addEventListener('click', () => { const nm = MUR.meses.length + (MUR.cerrado ? 0 : 0);
+  $('#muralShare').addEventListener('click', () => { const nm = cumpl().meses.length;
     openStory({ type:'ach', a:{ big:String(semAcum()), unit:'SEMANAS CUMPLIDAS ⚡', cap:'mi mural VIVA' + (nm ? ': ' + nm + (nm === 1 ? ' mes cumplido' : ' meses cumplidos') : ''), feedT:'Mi mural VIVA' }, noSede:true }); });
   document.addEventListener('click', e => { if (e.target.closest('#mesHit')) { renderMural(); go('muralScr'); setTimeout(() => { const c = $('#muralCard'); if (c) c.scrollIntoView({ block:'start' }); }, 30); } });
 
@@ -457,7 +474,7 @@
   document.addEventListener('click', e => { const b = e.target.closest('[data-fv]'); if (b) { fvAbrir(b.dataset.fv); return; } if (e.target.closest('#prFichas')) fvAbrir(null); if (e.target.closest('#fvX') || (e.target.id === 'fvSheet')) $('#fvSheet').hidden = true; if (e.target.closest('#fvBack')) fvAbrir(null); });
   // Comentario del profe (simulado)
   const PROFE_MSGS = { arranco:{ fz:'', t:'Vi tus registros: ocho ejercicios nuevos y las series completas. Esta semana sumamos el día D. Si algo duele, me decís.' },
-    habitual:{ fz:'En remo, subí a 42,5 la próxima.', t:'Vi tus registros: en remo sentado mantenés 40 kg hace 4 sesiones con todas las repeticiones. En la próxima subí a 42,5. Piernas quedó corta la semana pasada: el día D también tiene sentadilla.' } };
+    habitual:{ fz:'En remo, desde la próxima: 40, 42,5 y 45 kg.', t:'Vi tus registros: en remo sentado mantenés 40 kg hace 4 sesiones con todas las repeticiones. Desde la próxima, subí en cada serie: 40, 42,5 y 45 kg. Piernas quedó corta la semana pasada: el día D también tiene sentadilla.' } };
   PROFE_MSGS.avanzado = PROFE_MSGS.habitual;
   const PROFE_MSG = { f:dmLbl(diaAtras(2)) };
   // § 11.9 · El cuerpo (v61): modelo anatómico (GLB, una malla por músculo con extras.vk = clave de Vivapp). Color continuo anclado en la banda del profe:
@@ -719,14 +736,14 @@
     const W = semWeeks(), cum = W.filter(w => w.cu).length, falta = Math.max(0, m - c), restan = 6 - off;
     const sesSem = new Set(); Object.keys(hR()).forEach(k => hR()[k].forEach(e => { if (diasDesde(e[0]) <= off) sesSem.add(e[0]); }));
     $('#prConsN').textContent = c; $('#prConsU').textContent = 'de ' + m + ' esta semana';
-    $('#prConsT').innerHTML = '<b>' + cum + ' de 8</b> semanas cumplidas';
+    $('#prConsT').innerHTML = '<b>' + cum + ' de ' + W.length + '</b> ' + (W.length === 1 ? 'semana cumplida' : 'semanas cumplidas');   // T-R v193: en la alta, las suyas
     $('#prConsS').textContent = 'Entradas por el molinete. Esta semana: ' + c + (c === 1 ? ' entrada' : ' entradas') + ', ' + sesSem.size + ' con series registradas. Tu meta la elegiste vos: ' + m + ' por semana.';
     // T12 (6/11, Dirección): sin lenguaje de déficit; se dice lo que hay
     $('#prConsH').innerHTML = (falta === 0 ? 'Meta de la semana cumplida.' : restan === 0 ? 'Esta semana viniste ' + c + (c === 1 ? ' vez' : ' veces') + '. La que viene arranca de cero.' : 'Llevás ' + c + ' de ' + m + ' esta semana. Cada vez que venís, cuenta.') + ' ' + fvLink('const', 'Ficha: constancia');
     // 2. Volumen por zona: la última semana cerrada (lunes a domingo) contra la banda; tendencia contra la semana anterior
     const S7 = seriesZona(off + 1, off + 8), S14 = seriesZona(off + 8, off + 15), tot7 = Object.values(S7).reduce((a, b) => a + b, 0), tot14 = Object.values(S14).reduce((a, b) => a + b, 0);
     $('#prVolN').textContent = fmtN(tot7); $('#prVolT').innerHTML = (tot7 === tot14 ? 'igual que' : (tot7 > tot14 ? '<b>+' : '<b>−') + fmtN(Math.abs(tot7 - tot14)) + '</b> contra') + ' la semana anterior';
-    $('#prVolSem').textContent = 'Semana del ' + W[7].f;
+    $('#prVolSem').textContent = W.length ? 'Semana del ' + W[W.length - 1].f : '';
     const mx = Math.max(24, ...ZONAS_PR.map(z => Math.max(S7[z[0]], bandaDe(z[0])[1])));
     let bajo = [], alto = []; var ZST = {};
     const J = juzga();
@@ -793,6 +810,7 @@
     return L.map(x => Object.assign(x, { dd:diasDesde(x.f) })).sort((a, b) => a.dd - b.dd);
   }
   function avancePalabras(){
+    if (NUEVO != null) return [];   // T-R v193 (ítem 2): la alta solo marca Listo, sin kilos (11/12)
     const hoyPrimero = k => hR()[k][hR()[k].length - 1][0] === hoyLbl ? 0 : 1;
     return Object.keys(hR()).sort((a, b) => hoyPrimero(a) - hoyPrimero(b)).map(k => {
       const h = hR()[k], a = h[0][1], b = h[h.length - 1][1]; if (b <= a) return null;
@@ -803,22 +821,26 @@
   function renderSemanas(){
     const off = (todayWd + 6) % 7; let c = hoyEntreno ? 1 : 0;
     for (let d = 1; d <= off; d++) if (entrenoDia.has(d)) c++;
-    const W = semWeeks().slice(1).map(x => ({ n:x.n, f:x.f })).concat([{ n:c, f:'Esta', now:true }]);
+    const W = semWeeks().slice(-7).map(x => ({ n:x.n, f:x.f })).concat([{ n:c, f:'Esta', now:true }]);   // T-R v193: en la alta, desde su alta
+    { const t = $('#wkChart').previousElementSibling, s = t && t.querySelector('span'); if (s) s.textContent = NUEVO != null ? 'Entradas por semana, desde tu alta' : 'Entradas por semana, últimas ' + W.length; }
     $('#wkChart').innerHTML = '<span class="goal"></span>' + W.map(x => '<i class="' + (x.now ? 'now' : x.n >= META_SEM ? 'hit' : '') + '" style="height:' + Math.max(4, Math.min(118, Math.round(x.n / META_SEM * 100))) + 'px;--h:' + Math.min(120, Math.round(x.n / META_SEM * 100)) + 'px"></i>').join('');
     { const NC = Math.max(1, Math.floor(1.2 * META_SEM)), ALTO = NC * 100 / META_SEM;   // T16: en Ecualizador, una celda = una entrada; hasta el alto del gráfico
       $('#wkChart').insertAdjacentHTML('beforeend', '<span class="eqcolbox" style="height:' + ALTO.toFixed(1) + 'px">' + eqColumnas(NC, W.map(x => ({ on:Math.min(NC, x.n), col:x.now ? 'var(--dat-dim)' : x.n >= META_SEM ? 'var(--dat)' : '#8f99ab' })), ALTO) + '</span>'); }
-    $('#wkChart').setAttribute('aria-label', 'Últimas 8 semanas: ' + W.map(x => x.n).join(', ') + ' entrenamientos. Meta: ' + META_SEM + ' por semana');
+    $('#wkChart').setAttribute('aria-label', (NUEVO != null ? 'Desde tu alta' : 'Últimas ' + W.length + ' semanas') + ': ' + W.map(x => x.n).join(', ') + ' entrenamientos. Meta: ' + META_SEM + ' por semana');
     $('#wkAxis').innerHTML = W.map(x => '<span>' + x.f + '</span>').join('');
     $('#wkMeta').textContent = 'Meta: ' + META_SEM;
   }
   function renderProg(){
     const x = expMas(), hoy = ahora(), dm = hoy.getDate(); let n = 0, mins = 0;
-    for (let d = 1; d < dm; d++) if (entrenoDia.has(d)) { n++; mins += durDia(d); }
-    if (hoyEntreno) { n++; mins += PROG_MIN || 55; }
+    for (let d = 1; d < dm; d++) if (entrenoDia.has(d)) n++;
+    if (hoyEntreno) n++;
+    let nMin = 0; try { comoSes().forEach(s => { const mm = s.da < dm ? sdMin(s) : 0; if (mm) { nMin++; mins += mm; } }); } catch (_) {}   // T-R v193 (ítem 8): minutos del registro de la sesión; sin registro, no se muestra
     $('#mesCount').textContent = n; $('#mesLbl').textContent = 'entrenamientos en ' + mesTxt(hoy.getMonth());
     const pv = primerasVeces();
     if (x === 'arranco') { $('#tile3n').textContent = pv.length; $('#tile3l').textContent = pv.length === 1 ? 'primera vez' : 'primeras veces'; }
-    else { $('#tile3n').textContent = n ? Math.round(mins / n) : '—'; $('#tile3l').textContent = 'min por sesión'; }
+    else { $('#tile3n').textContent = nMin ? Math.round(mins / nMin) : ''; $('#tile3l').textContent = 'min por sesión'; }
+    $('#tile3n').parentElement.hidden = x !== 'arranco' && !nMin;
+    $('#semAcum').textContent = semAcum();   // T-R v193 (ítem 1): la misma cuenta que Tu mural
     renderSemanas();
     $('#bienCard').hidden = x !== 'arranco'; $('#palCard').hidden = x !== 'habitual';
     $('#avCard').hidden = x !== 'avanzado'; $('#recBox').hidden = x !== 'avanzado'; $('#prVol').hidden = x === 'arranco'; $('#prEvo').hidden = x !== 'avanzado' || !nIB;
